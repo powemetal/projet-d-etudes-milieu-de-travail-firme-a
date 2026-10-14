@@ -1,0 +1,52 @@
+name: "Bug"
+description: "Un comportement incorrect du produit, trouvé par l'équipe ou signalé par le client."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: etapes
+    attributes:
+      label: "Étapes pour reproduire"
+      value: |
+        1. Aller à ...
+        2. Cliquer sur ...
+        3. Constater ...
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: "Comportement attendu"
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: "Comportement obtenu"
+      description: "Ajoutez une capture d'écran si possible, sans aucune donnée réelle."
+    validations:
+      required: true
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: "Gravité"
+      options:
+        - "Bloquant : empêche d'utiliser une fonctionnalité du contrat"
+        - "Majeur : fonctionnalité dégradée, contournement possible"
+        - "Mineur : cosmétique ou inconfort"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: "Signalé par"
+      options:
+        - "L'équipe"
+        - "Le client (démo ou recette)"
+    validations:
+      required: true
+  - type: input
+    id: environnement
+    attributes:
+      label: "Environnement"
+      placeholder: "Version déployée / local, navigateur, appareil"

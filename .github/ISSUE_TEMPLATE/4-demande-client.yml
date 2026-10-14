@@ -1,0 +1,54 @@
+name: "Demande client"
+description: "Toute demande reçue du client dans Teams : nouvelle fonctionnalité, changement, question, plainte."
+title: "[Client] "
+labels: ["demande-client"]
+body:
+  - type: input
+    id: lien
+    attributes:
+      label: "Message d'origine"
+      description: "Lien vers le message du client dans Teams."
+      placeholder: "https://teams.microsoft.com/..."
+    validations:
+      required: true
+  - type: textarea
+    id: citation
+    attributes:
+      label: "Ce que le client a dit"
+      description: "Citez le client mot pour mot."
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: interpretation
+    attributes:
+      label: "Ce que nous comprenons"
+      description: "Reformulez le besoin réel derrière la demande. Si c'est flou, posez la question au client avant d'aller plus loin."
+    validations:
+      required: true
+  - type: dropdown
+    id: portee
+    attributes:
+      label: "Impact sur la portée du contrat"
+      options:
+        - "Dans la portée : aucun changement au contrat"
+        - "Hors portée : avenant requis"
+        - "À clarifier avec le client"
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: "Impact estimé"
+      description: "Effort, coût, échéancier, risques, enjeux légaux ou éthiques."
+  - type: dropdown
+    id: decision
+    attributes:
+      label: "Décision"
+      options:
+        - "À analyser"
+        - "Acceptée"
+        - "Acceptée avec avenant"
+        - "Refusée (réponse argumentée envoyée au client)"
+    validations:
+      required: true

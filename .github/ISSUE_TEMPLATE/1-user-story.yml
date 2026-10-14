@@ -1,0 +1,54 @@
+name: "User story"
+description: "Une fonctionnalité du point de vue d'un utilisateur, validée par le client."
+title: "[US] "
+labels: ["user-story"]
+body:
+  - type: textarea
+    id: histoire
+    attributes:
+      label: "User story"
+      description: "Qui ? Quoi ? Pourquoi ?"
+      value: |
+        En tant que [type d'utilisateur],
+        je veux [action],
+        afin de [bénéfice].
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: "Critères d'acceptation"
+      description: "Des conditions vérifiables, idéalement au format Étant donné / Quand / Alors. Elles serviront à la recette avec le client."
+      value: |
+        - [ ] Étant donné ..., quand ..., alors ...
+        - [ ] Étant donné ..., quand ..., alors ...
+    validations:
+      required: true
+  - type: dropdown
+    id: priorite
+    attributes:
+      label: "Priorité (MoSCoW)"
+      options:
+        - "Doit avoir (prévu au contrat)"
+        - "Devrait avoir"
+        - "Pourrait avoir"
+        - "N'aura pas cette fois-ci"
+    validations:
+      required: true
+  - type: input
+    id: validation
+    attributes:
+      label: "Validation du client"
+      description: "Lien vers le message Teams ou référence à la fiche de validation signée."
+      placeholder: "https://teams.microsoft.com/..."
+  - type: textarea
+    id: donnees
+    attributes:
+      label: "Renseignements personnels"
+      description: "Cette story collecte, affiche ou conserve-t-elle des renseignements personnels ? Lesquels, et pour quelle finalité ? (Loi 25)"
+      placeholder: "Aucun / Nom et courriel du client, pour envoyer la confirmation..."
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Notes et maquettes"
+      description: "Liens vers les maquettes, questions ouvertes, dépendances."

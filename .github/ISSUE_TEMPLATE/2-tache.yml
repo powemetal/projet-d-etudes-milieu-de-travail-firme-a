@@ -1,0 +1,35 @@
+name: "Tâche"
+description: "Un travail non technique : préparer une entrevue, rédiger le mandat, analyser le contrat, préparer une démo..."
+title: "[Tâche] "
+labels: ["tâche"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: "Description"
+      description: "Que faut-il faire, et pourquoi ?"
+    validations:
+      required: true
+  - type: textarea
+    id: livrable
+    attributes:
+      label: "Livrable attendu"
+      description: "Qu'est-ce qui existera une fois la tâche terminée ? Où sera-t-il déposé ?"
+      placeholder: "Mandat rédigé dans docs/mandat.md, relu par un coéquipier"
+    validations:
+      required: true
+  - type: textarea
+    id: termine
+    attributes:
+      label: "Définition de terminé"
+      description: "Comment saura-t-on que la tâche est terminée ?"
+      value: |
+        - [ ] ...
+        - [ ] Relu par un coéquipier
+    validations:
+      required: true
+  - type: input
+    id: echeance
+    attributes:
+      label: "Échéance"
+      placeholder: "Lundi 9 novembre, 8 h"

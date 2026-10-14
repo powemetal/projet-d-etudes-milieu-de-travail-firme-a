@@ -1,0 +1,31 @@
+# Dépendances
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+
+# Variables d'environnement : ne JAMAIS versionner les secrets
+.env
+.env*.local
+
+# Journaux
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Bases de données locales (données de test : fictives seulement)
+*.sqlite
+*.sqlite3
+*.db
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vercel
+.vercel
