@@ -141,5 +141,5 @@
 | Émile Valade | | Toutes |
 
 - [x] Tous les membres ont relu le dossier
-- [ ] Les deux comptes rendus sont dans `docs/`
-- [ ] Le ticket « Dossier de découverte » est fermé
+- [x] Les deux comptes rendus sont dans `docs/`
+- [x] Le ticket « Dossier de découverte » est fermé
