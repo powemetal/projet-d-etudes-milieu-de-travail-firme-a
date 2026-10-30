@@ -7,16 +7,16 @@
 
 | Nom | Rôle dans la firme | Utilisateur GitHub |
 |---|---|---|
-| Françis Boivert | Chargé de compte | @powemetal |
-| Clément Laflamme | Chef de projet | @clementlaflamme |
-| Mathieu Gosselin | Analyste / UX | @Grindy |
-| Jean-Simon Cyr | Responsable technique | @jaska28 |
-| Émille Valade | Responsable conformité | @Kkiriya |
+| Françis Boivert | Chargé de compte | [@powemetal](https://github.com/powemetal) |
+| Clément Laflamme | Chef de projet | [@clementlaflamme](https://github.com/clementlaflamme) |
+| Mathieu Gosselin | Analyste / UX | [@grindy](https://github.com/grindy) |
+| Jean-Simon Cyr | Responsable technique | [@jaska28](https://github.com/jaska28) |
+| Émille Valade | Responsable conformité | [@Kkiriya](https://github.com/Kkiriya) |
 
 ## 🔗 Liens utiles
 
-- **Tableau du projet (GitHub Projects) :** [lien]
-- **Canal Teams avec le client :** [lien]
+- **Tableau du projet (GitHub Projects) :** [Tableau](https://github.com/orgs/cmaisonneuve-420-946-a26/projects/2)
+- **Canal Teams avec le client :** [Canal](https://teams.microsoft.com/l/chat/19%3Ada668db534be426db1f2b2d3cbb5c49c%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D)
 - **Application déployée :** [lien, à partir du sprint 1]
 
 ## 📁 Structure du dépôt
