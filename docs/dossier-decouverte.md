@@ -6,16 +6,17 @@
 
 | | |
 |---|---|
-| **Firme** | Firme _ |
-| **Client** | |
+| **Firme** | Pheonix Reboot |
+| **Client** | Studio Pirouette |
 | **Entrevues** | Découverte : lundi 26 octobre · Suivi : vendredi 30 octobre |
-| **Chargé de compte** | |
+| **Chargé de compte** | Francis Boisvert |
 
 ---
 
 ## 1. Résumé (5 lignes au maximum)
 
-*Qui est le client, quel est son vrai problème, et ce que nous proposons de régler en priorité.*
+*Qui est le client, quel est son vrai problème, et ce que nous proposons de régler en priorité.*  
+*Le client est une école de danse située a laval. Leur vrai problème est qu'ils doivent gérer les inscriptions et les horraires manuellement et téléphoner ou envoyer des courriels a chaque changement d'horraire. Ils voudraient aussi gérer les paiments en ligne pour les inscriptions. Nous proposons de régler en priot*
 
 ---
 
@@ -25,9 +26,10 @@
 
 | Étape | Qui | Outil | Problème observé |
 |---|---|---|---|
-| 1. | | | |
-| 2. | | | |
-| 3. | | | |
+| 1. | Clients/Administration | Téléphone | Inscription faite manuellement, doit parler à chaque client |
+| 2. | Clients/Administration | Carte de guichet/Credit/Cash | Le paiment des clients doit être effectué un par un |
+| 3. | Clients/Administration | Courriel/Téléphone | Lors d'un changement a l'horraire, les clients doient etre contactés par telephone ou par courriel |
+| 4. |  | | |
 
 ---
 
