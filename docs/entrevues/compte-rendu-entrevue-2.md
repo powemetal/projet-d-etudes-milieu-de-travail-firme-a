@@ -1,4 +1,4 @@
-# Compte rendu — Entrevue de découverte n° 1
+# Compte rendu — Entrevue de découverte n° 2
 
 > **Qui remplit ce fichier ?** La personne qui prend les notes, **pendant** l'entrevue, en suivant l'ordre du guide d'entrevue.
 > Les autres membres complètent les parties 11 à 13 **juste après**, pendant la synthèse.
