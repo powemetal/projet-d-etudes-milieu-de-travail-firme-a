@@ -1,4 +1,4 @@
-# [Nom de la firme] — Projet pour [Nom du client]
+# Phoenix Reboot — Projet pour Studio Pirouette
 
 > Dépôt du projet de session du cours **420-946-MA — Projet d'étude sur le milieu de travail** (Collège de Maisonneuve, automne 2026).
 > Remplacez les éléments entre crochets dès la 2ᵉ séance.
@@ -7,11 +7,11 @@
 
 | Nom | Rôle dans la firme | Utilisateur GitHub |
 |---|---|---|
-| [Nom] | Chargé de compte | @[utilisateur] |
-| [Nom] | Chef de projet | @[utilisateur] |
-| [Nom] | Analyste / UX | @[utilisateur] |
-| [Nom] | Responsable technique | @[utilisateur] |
-| [Nom] | Responsable conformité | @[utilisateur] |
+| Françis Boivert | Chargé de compte | @powemetal |
+| Clément Laflamme | Chef de projet | @clementlaflamme |
+| Mathieu Gosselin | Analyste / UX | @Grindy |
+| Jean-Simon Cyr | Responsable technique | @jaska28 |
+| Émille Valade | Responsable conformité | @Kkiriya |
 
 ## 🔗 Liens utiles
 
