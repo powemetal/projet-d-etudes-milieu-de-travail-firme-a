@@ -1,4 +1,4 @@
-# [Nom de la firme] — Projet pour [Nom du client]
+# Phoenix Reboot — Projet pour Studio Pirouette
 
 > Dépôt du projet de session du cours **420-946-MA — Projet d'étude sur le milieu de travail** (Collège de Maisonneuve, automne 2026).
 > Remplacez les éléments entre crochets dès la 2ᵉ séance.
@@ -7,16 +7,16 @@
 
 | Nom | Rôle dans la firme | Utilisateur GitHub |
 |---|---|---|
-| [Nom] | Chargé de compte | @[utilisateur] |
-| [Nom] | Chef de projet | @[utilisateur] |
-| [Nom] | Analyste / UX | @[utilisateur] |
-| [Nom] | Responsable technique | @[utilisateur] |
-| [Nom] | Responsable conformité | @[utilisateur] |
+| Françis Boivert | Chargé de compte | [@powemetal](https://github.com/powemetal) |
+| Clément Laflamme | Chef de projet | [@clementlaflamme](https://github.com/clementlaflamme) |
+| Mathieu Gosselin | Analyste / UX | [@grindy](https://github.com/grindy) |
+| Jean-Simon Cyr | Responsable technique | [@jaska28](https://github.com/jaska28) |
+| Émille Valade | Responsable conformité | [@Kkiriya](https://github.com/Kkiriya) |
 
 ## 🔗 Liens utiles
 
-- **Tableau du projet (GitHub Projects) :** [lien]
-- **Canal Teams avec le client :** [lien]
+- **Tableau du projet (GitHub Projects) :** [Tableau](https://github.com/orgs/cmaisonneuve-420-946-a26/projects/2)
+- **Canal Teams avec le client :** [Canal](https://teams.microsoft.com/l/chat/19%3Ada668db534be426db1f2b2d3cbb5c49c%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D)
 - **Application déployée :** [lien, à partir du sprint 1]
 
 ## 📁 Structure du dépôt
