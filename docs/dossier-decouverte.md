@@ -15,9 +15,9 @@
 
 ## 1. Résumé (5 lignes au maximum)
 
-*Qui est le client, quel est son vrai problème, et ce que nous proposons de régler en priorité.* 
+*Qui est le client, quel est son vrai problème, et ce que nous proposons de régler en priorité.*  
 
-    Le client est une école de danse située à Laval. Leur vrai problème est qu'ils doivent gérer les inscriptions et les horaires manuellement et téléphoner ou envoyer des courriels à chaque changement d'horaire. Ils voudraient gérer les inscriptions et paiements en ligne. Nous proposons de régler en priorité l'automatisation des inscriptions, le contrôle des places disponibles, le paiement en ligne avec options de versements, et l'accès sécurisé aux fiches médicales des élèves pour le personnel.
+Le client est une école de danse située à Laval. Leur vrai problème est qu'ils doivent gérer les inscriptions et les horaires manuellement et téléphoner ou envoyer des courriels à chaque changement d'horaire. Ils voudraient gérer les inscriptions et paiements en ligne. Nous proposons de régler en priorité l'automatisation des inscriptions, le contrôle des places disponibles, le paiement en ligne avec options de versements, et l'accès sécurisé aux fiches médicales des élèves pour le personnel.
 
 ---
 
@@ -103,9 +103,9 @@
 
 | # | User story | Besoin couvert |
 |---|---|---|
-| US1 | En tant que parent, je veux inscrire mes enfants et payer en ligne (avec versements) afin de garantir leur place sans me déplacer au studio. | B1, B2 |
-| US2 | En tant que professeur, je veux consulter la liste de mes élèves et leurs allergies à partir du système afin d'assurer leur sécurité en classe. | B3 |
-| US3 | En tant qu'administrateur, je veux visualiser les inscriptions en temps réel afin d'éviter les surplus et gérer la liste d'attente automatiquement. | B1 |
+| US1 | Proffesseur au Studio Pirouette, je veux consulter la liste de ems éleves afin de voir lesquels ont des allergies | B1, B2 |
+| US2 | Professeur au Studio Pirouette, je veux consulter la liste de mes éleves afin de voir lesquels ont des allergies | B3 |
+| US3 | En tant qu'administrateur, je veux que la liste d'attente se gère automatiquement afin d'avoir plus de temps pour d'autres tachesautomatiquement. | B1 |
 
 **Hors portée (phase 2 ou backlog), et pourquoi :**
 
