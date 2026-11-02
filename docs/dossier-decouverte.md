@@ -103,9 +103,9 @@ Le client est une école de danse située à Laval. Leur vrai problème est qu'i
 
 | # | User story | Besoin couvert |
 |---|---|---|
-| US1 | Proffesseur au Studio Pirouette, je veux consulter la liste de ems éleves afin de voir lesquels ont des allergies | B1, B2 |
-| US2 | Professeur au Studio Pirouette, je veux consulter la liste de mes éleves afin de voir lesquels ont des allergies | B3 |
-| US3 | En tant qu'administrateur, je veux que la liste d'attente se gère automatiquement afin d'avoir plus de temps pour d'autres tachesautomatiquement. | B1 |
+| US1 | En tant que parent, je veux inscrire mes enfants et payer leurs cours en ligne, afin d'éviter de me déplacer. | B1, B2 |
+| US2 | En tant que professeur, je veux consulter la fiche médicale de mes éleves, afin de pouvoir intervenir rapidement en cas d'urgence. | B3 |
+| US3 | En tant qu'administrateur, je veux que la liste d'attente se gère automatiquement, afin de consacrer mon temps à d'autres tâches. | B1 |
 
 **Hors portée (phase 2 ou backlog), et pourquoi :**
 
