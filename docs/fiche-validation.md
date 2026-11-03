@@ -48,7 +48,7 @@ En tant que professeur au Studio Pirouette, je veux consulter la fiche médicale
 
 Critères d'acceptation :
 - [ ] Étant donné que je suis assigné comme enseignant à un cours actif, quand j'ouvre la liste des élèves de ce groupe, alors je vois le nom de chaque participant ainsi que ses allergies et conditions médicales.
-- [ ] Étant donné que je ne suis pas l'enseignant assigné à un groupe, quand je tente d'accéder à la liste des élèves de ce cours, alors l'accès m'est refusé et un message d'erreur d'autorisation s'affiche.
+- [ ] Étant donné que je ne suis pas l'enseignant assigné à un groupe donné, quand j'accède à l'espace professeur, alors ce groupe et ses étudiants ne sont pas accessibles.
 - [ ] Étant donné que la session d'un cours est terminée et archivée, quand je tente de consulter le dossier médical des élèves de ce groupe, alors l'accès est bloqué pour protéger la confidentialité des données personnelles.
 
 Renseignements personnels recueillis : prénom et nom des élèves, conditions médicales et liste des allergies
@@ -75,7 +75,7 @@ Corrections demandées par le client :
 *Ce que le client a demandé et qui n'est pas retenu pour l'instant : backlog ou phase 2.*
 
 - Gestion avancée des horaires et des disponibilités des enseignants
-- Système de messagerie directe / clavardage entre parents et professeurs
+- Système de communication efficace et automatisé avec la clientèle
 - Gestion des présences en temps réel par scan de présence ou code QR
 
 ---
