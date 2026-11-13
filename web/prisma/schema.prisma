@@ -45,7 +45,7 @@ enum Saison {
   AUTOMNE
 }
 
-// Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal
+// Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal pour l'argent
 model CompteUtilisateur {
   compteId       Int         @id @default(autoincrement())
   prenom         String
@@ -130,6 +130,7 @@ model InscriptionEleve {
   eleve           Eleve             @relation(fields: [eleveId], references: [eleveId])
   cours           Cours             @relation(fields: [coursId], references: [coursId])
 
+  @@unique([commandeId, eleveId, coursId]) // Évite les doublons d'inscription pour la même personne dans le même cours.
   @@index([commandeId])
   @@index([eleveId])
   @@index([coursId])
