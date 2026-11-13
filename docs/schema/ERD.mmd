@@ -1,11 +1,12 @@
 ﻿erDiagram
     COMPTE_UTILISATEUR {
         int CompteID PK
+        string ClerkID UK
         string Prenom
         string Nom
         string Email UK
         string AdressePostale
-        string Role "parent, admin, professeur ou combinaison de ces roles"
+        Role[] Roles "parent, admin, professeur ou combinaison de ces roles"
     }
 
     ELEVE {
@@ -31,26 +32,24 @@
         string Discipline
         string Description
         string Image
-        string JourSemaine
+        JourSemaine JourSemaine
         time HeureDebut
         int DureeMinutes
         int NombreCours
         int Capacite "Max d'élèves inscrits au cours(Peut être plus bas que la capacité de la salle)"
-        decimal PrixSession
-        string Session "hiver, printemps, été ou automne"
+        int PrixSession
+        Saison Session "hiver, printemps, été ou automne"
         int Annee
     }
 
     COMMANDE {
         int CommandeID PK
         int CompteID FK
-        decimal MontantTotal
-        decimal MontantRabais "Rabais auto de 10 % au moins 2 enfants inscrits"
-        string ModePaiement "unique ou versements mensuels"
-        string Statut "panier, en attente de paiement, payée ou annulée"
+        int MontantTotal
+        int MontantRabais "Rabais auto de 10 % au moins 2 enfants inscrits"
+        ModePaiement ModePaiement "unique ou versements mensuels"
+        StatutCommande Statut "panier, en attente de paiement, payée ou annulée"
     }
-
-    %% Versements mensuels offerts si MontantTotal dépasse le seuil configure.
 
     INSCRIPTION_ELEVE {
         int InscriptionID PK
@@ -58,19 +57,18 @@
         int EleveID FK
         int CoursID FK
         datetime DateInscription
-        decimal PrixInscription "Prix du cours au moment de l'achat"
-        string Statut "en attente de paiement, confirmée ou annulée"
+        int PrixInscription "Prix du cours au moment de l'achat"
+        StatutInscription Statut "en attente de paiement, confirmée ou annulée"
     }
 
     PAIEMENT {
         int PaiementID PK
         int CommandeID FK
-        int NumeroVersement
-        decimal Montant
+        int Montant
         date DateEcheance
-        datetime DatePaiement
-        string Statut "en attente, payé ou échoué"
-        string ReferencePaiement "Stripe"
+        datetime DatePaiement "Facultative"
+        StatutPaiement Statut "en attente, payé ou échoué"
+        string ReferencePaiement "Stripe, facultative"
     }
 
     SALLE {
