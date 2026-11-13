@@ -1,0 +1,92 @@
+﻿erDiagram
+    COMPTE_UTILISATEUR {
+        int CompteID PK
+        string Prenom
+        string Nom
+        string Email UK
+        string AdressePostale
+        string Role "parent, admin, professeur ou combinaison de ces roles"
+    }
+
+    ELEVE {
+        int EleveID PK
+        int CompteID FK
+        string Prenom
+        string Nom
+        date DateNaissance "Calculer pour savoir si un enfant"
+    }
+
+    PROFESSEUR {
+        int ProfesseurID PK
+        int CompteID FK, UK
+        string Prenom
+        string Nom
+    }
+
+    COURS {
+        int CoursID PK
+        int SalleID FK
+        int ProfesseurID FK
+        string Nom
+        string Discipline
+        string Description
+        string Image
+        string JourSemaine
+        time HeureDebut
+        int DureeMinutes
+        int NombreCours
+        int Capacite "Max d'élèves inscrits au cours(Peut être plus bas que la capacité de la salle)"
+        decimal PrixSession
+        string Session "hiver, printemps, été ou automne"
+        int Annee
+    }
+
+    COMMANDE {
+        int CommandeID PK
+        int CompteID FK
+        decimal MontantTotal
+        decimal MontantRabais "Rabais auto de 10 % si plus de 2 enfants inscrits"
+        string ModePaiement "unique ou versements mensuels"
+        string Statut "panier, en attente de paiement, payée ou annulée"
+    }
+
+    %% Versements mensuels offerts si MontantTotal dépasse le seuil configure.
+
+    INSCRIPTION_ELEVE {
+        int InscriptionID PK
+        int CommandeID FK
+        int EleveID FK
+        int CoursID FK
+        datetime DateInscription
+        decimal PrixInscription "Prix du cours au moment de l'achat"
+        string Statut "en attente de paiement, confirmée ou annulée"
+    }
+
+    PAIEMENT {
+        int PaiementID PK
+        int CommandeID FK
+        int NumeroVersement
+        decimal Montant
+        date DateEcheance
+        datetime DatePaiement
+        string Statut "en attente, payé ou échoué"
+        string ReferencePaiement "Stripe"
+    }
+
+    SALLE {
+        int SalleID PK
+        string Nom
+        int Capacite "Max de personnes dans la salle"
+    }
+
+
+
+    COMPTE_UTILISATEUR ||--o{ ELEVE : "Gère les profils"
+    COMPTE_UTILISATEUR ||--o| PROFESSEUR : "Est professeur"
+    COMPTE_UTILISATEUR ||--o{ COMMANDE : "Passe"
+    COMMANDE ||--o{ INSCRIPTION_ELEVE : "Regroupe"
+    COMMANDE ||--o{ PAIEMENT : "Est réglée par"
+    ELEVE ||--o{ INSCRIPTION_ELEVE : "S'inscrit"
+    COURS ||--o{ INSCRIPTION_ELEVE : "Reçoit les inscriptions"
+    SALLE ||--o{ COURS : "Accueille"
+    PROFESSEUR ||--o{ COURS : "Donne"
