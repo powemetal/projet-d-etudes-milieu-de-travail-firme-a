@@ -84,8 +84,6 @@ model Eleve {
 model Professeur {
   professeurId Int               @id @default(autoincrement())
   compteId     Int               @unique
-  prenom       String
-  nom          String
   compte       CompteUtilisateur @relation(fields: [compteId], references: [compteId])
   cours        Cours[]
 }
