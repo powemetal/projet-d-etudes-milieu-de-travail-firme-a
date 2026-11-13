@@ -62,7 +62,7 @@ model CompteUtilisateur {
   prenom         String
   nom            String
   email          String      @unique
-  adressePostale String
+  telephone      String
   roles          Role[]
   eleves         Eleve[]
   professeur     Professeur?
