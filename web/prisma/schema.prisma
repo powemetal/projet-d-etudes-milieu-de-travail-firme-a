@@ -48,6 +48,7 @@ enum Saison {
 // Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal pour l'argent
 model CompteUtilisateur {
   compteId       Int         @id @default(autoincrement())
+  clerkId        String      @unique
   prenom         String
   nom            String
   email          String      @unique
@@ -139,7 +140,6 @@ model InscriptionEleve {
 model Paiement {
   paiementId        Int            @id @default(autoincrement())
   commandeId        Int
-  numeroVersement   Int
   montant           Int
   dateEcheance      DateTime       @db.Date
   datePaiement      DateTime?
