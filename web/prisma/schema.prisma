@@ -32,6 +32,16 @@ enum StatutPaiement {
   ECHOUE
 }
 
+enum JourSemaine {
+  LUNDI
+  MARDI
+  MERCREDI
+  JEUDI
+  VENDREDI
+  SAMEDI
+  DIMANCHE
+}
+
 // Versement mensuel offert si le total atteint un seuil.
 enum ModePaiement {
   UNIQUE
@@ -88,7 +98,7 @@ model Cours {
   discipline   String
   description  String
   image        String
-  jourSemaine  String
+  jourSemaine  JourSemaine
   heureDebut   DateTime           @db.Time(0)
   dureeMinutes Int
   nombreCours  Int
@@ -144,7 +154,7 @@ model Paiement {
   dateEcheance      DateTime       @db.Date
   datePaiement      DateTime?
   statut            StatutPaiement @default(EN_ATTENTE)
-  referencePaiement String?
+  referencePaiement String? // Identifiant du paiment dans Stripe.
   commande          Commande       @relation(fields: [commandeId], references: [commandeId])
 
   @@index([commandeId])
