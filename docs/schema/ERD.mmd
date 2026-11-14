@@ -1,0 +1,99 @@
+erDiagram
+    COMPTE_UTILISATEUR {
+        int CompteID PK
+        string ClerkID UK
+        string Prenom
+        string Nom
+        string Email UK
+        string Telephone
+    }
+
+    ROLE {
+        int RoleID PK
+        NomRole Nom UK "PARENT, ADMIN, PROFESSEUR"
+    }
+
+    COMPTE_UTILISATEUR_ROLE {
+        int CompteID PK, FK
+        int RoleID PK, FK
+    }
+
+    ELEVE {
+        int EleveID PK
+        int CompteID FK
+        string Prenom
+        string Nom
+        date DateNaissance "Calculer pour savoir si un enfant"
+    }
+
+    PROFESSEUR {
+        int ProfesseurID PK
+        int CompteID FK, UK
+    }
+
+    COURS {
+        int CoursID PK
+        int SalleID FK
+        int ProfesseurID FK
+        string Nom
+        string Discipline
+        string Description
+        string Image
+        JourSemaine JourSemaine
+        time HeureDebut
+        int DureeMinutes
+        int NombreCours
+        int Capacite "Max d'élèves inscrits au cours(Peut être plus bas que la capacité de la salle)"
+        int PrixSessionCents
+        Saison Session "hiver, printemps, été ou automne"
+        int Annee
+    }
+
+    COMMANDE {
+        int CommandeID PK
+        int CompteID FK
+        int MontantTotalCents
+        int MontantRabaisCents "Rabais auto de 10 % au moins 2 enfants inscrits"
+        ModePaiement ModePaiement "unique ou versements mensuels"
+        StatutCommande Statut "panier, en attente de paiement, payée ou annulée"
+    }
+
+    INSCRIPTION_ELEVE {
+        int InscriptionID PK
+        int CommandeID FK
+        int EleveID FK
+        int CoursID FK
+        datetime DateInscription
+        int PrixInscriptionCents "Prix du cours au moment de l'achat"
+        StatutInscription Statut "en attente de paiement, confirmée ou annulée"
+    }
+
+    PAIEMENT {
+        int PaiementID PK
+        int CommandeID FK
+        int MontantCents
+        date DateEcheance
+        datetime DatePaiement "Facultative"
+        StatutPaiement Statut "en attente, payé ou échoué"
+        string ReferencePaiement "Stripe, facultative"
+    }
+
+    SALLE {
+        int SalleID PK
+        string Nom
+        int Capacite "Max de personnes dans la salle"
+    }
+
+
+
+    COMPTE_UTILISATEUR ||--o{ ELEVE : "Gère les profils"
+    COMPTE_UTILISATEUR ||--o{ COMPTE_UTILISATEUR_ROLE : "Possède"
+    ROLE ||--o{ COMPTE_UTILISATEUR_ROLE : "Est attribué"
+    COMPTE_UTILISATEUR ||--o| PROFESSEUR : "Est professeur"
+    COMPTE_UTILISATEUR ||--o{ COMMANDE : "Passe"
+    COMMANDE ||--o{ INSCRIPTION_ELEVE : "Regroupe"
+    COMMANDE ||--o{ PAIEMENT : "Est réglée par"
+    ELEVE ||--o{ INSCRIPTION_ELEVE : "S'inscrit"
+    COURS ||--o{ INSCRIPTION_ELEVE : "Reçoit les inscriptions"
+    SALLE ||--o{ COURS : "Accueille"
+    PROFESSEUR ||--o{ COURS : "Donne"

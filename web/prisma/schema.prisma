@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum NomRole {
+  PARENT
+  ADMIN
+  PROFESSEUR
+}
+
+enum StatutCommande {
+  PANIER
+  EN_ATTENTE_PAIEMENT
+  PAYEE
+  ANNULEE
+}
+
+enum StatutInscription {
+  EN_ATTENTE_PAIEMENT
+  CONFIRMEE
+  ANNULEE
+}
+
+enum StatutPaiement {
+  EN_ATTENTE
+  PAYE
+  ECHOUE
+}
+
+enum JourSemaine {
+  LUNDI
+  MARDI
+  MERCREDI
+  JEUDI
+  VENDREDI
+  SAMEDI
+  DIMANCHE
+}
+
+// Versement mensuel offert si le total atteint un seuil.
+enum ModePaiement {
+  UNIQUE
+  VERSEMENTS_MENSUELS
+}
+
+enum Saison {
+  HIVER
+  PRINTEMPS
+  ETE
+  AUTOMNE
+}
+
+// Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal pour l'argent
+model CompteUtilisateur {
+  compteId   Int                     @id @default(autoincrement())
+  clerkId    String                  @unique
+  prenom     String
+  nom        String
+  email      String                  @unique
+  telephone  String
+  roles      CompteUtilisateurRole[]
+  eleves     Eleve[]
+  professeur Professeur?
+  commandes  Commande[]
+}
+
+model Role {
+  roleId  Int                     @id @default(autoincrement())
+  nom     NomRole                 @unique
+  comptes CompteUtilisateurRole[]
+}
+
+model CompteUtilisateurRole {
+  compteId Int
+  roleId   Int
+  compte   CompteUtilisateur @relation(fields: [compteId], references: [compteId])
+  role     Role              @relation(fields: [roleId], references: [roleId])
+
+  @@id([compteId, roleId])
+  @@index([roleId])
+}
+
+model Eleve {
+  eleveId       Int                @id @default(autoincrement())
+  compteId      Int
+  prenom        String
+  nom           String
+  dateNaissance DateTime           @db.Date
+  compte        CompteUtilisateur  @relation(fields: [compteId], references: [compteId])
+  inscriptions  InscriptionEleve[]
+
+  @@index([compteId])
+}
+
+model Professeur {
+  professeurId Int               @id @default(autoincrement())
+  compteId     Int               @unique
+  compte       CompteUtilisateur @relation(fields: [compteId], references: [compteId])
+  cours        Cours[]
+}
+
+model Cours {
+  coursId          Int                @id @default(autoincrement())
+  salleId          Int
+  professeurId     Int
+  nom              String
+  discipline       String
+  description      String
+  image            String
+  jourSemaine      JourSemaine
+  heureDebut       DateTime           @db.Time(0)
+  dureeMinutes     Int
+  nombreCours      Int
+  capacite         Int
+  prixSessionCents Int
+  session          Saison
+  annee            Int
+  salle            Salle              @relation(fields: [salleId], references: [salleId])
+  professeur       Professeur         @relation(fields: [professeurId], references: [professeurId])
+  inscriptions     InscriptionEleve[]
+
+  @@index([salleId])
+  @@index([professeurId])
+}
+
+model Commande {
+  commandeId         Int                @id @default(autoincrement())
+  compteId           Int
+  montantTotalCents  Int
+  montantRabaisCents Int                @default(0)
+  modePaiement       ModePaiement       @default(UNIQUE)
+  statut             StatutCommande     @default(PANIER)
+  compte             CompteUtilisateur  @relation(fields: [compteId], references: [compteId])
+  inscriptions       InscriptionEleve[]
+  paiements          Paiement[]
+
+  // Le rabais de 10 % et quand c'est un versements sont calculés dans l'app.
+  @@index([compteId])
+}
+
+model InscriptionEleve {
+  inscriptionId        Int               @id @default(autoincrement())
+  commandeId           Int
+  eleveId              Int
+  coursId              Int
+  dateInscription      DateTime          @default(now())
+  prixInscriptionCents Int
+  statut               StatutInscription @default(EN_ATTENTE_PAIEMENT)
+  commande             Commande          @relation(fields: [commandeId], references: [commandeId])
+  eleve                Eleve             @relation(fields: [eleveId], references: [eleveId])
+  cours                Cours             @relation(fields: [coursId], references: [coursId])
+
+  @@unique([commandeId, eleveId, coursId]) // Évite les doublons d'inscription pour la même personne dans le même cours.
+  @@index([commandeId])
+  @@index([eleveId])
+  @@index([coursId])
+}
+
+model Paiement {
+  paiementId        Int            @id @default(autoincrement())
+  commandeId        Int
+  montantCents      Int
+  dateEcheance      DateTime       @db.Date
+  datePaiement      DateTime?
+  statut            StatutPaiement @default(EN_ATTENTE)
+  referencePaiement String? // Identifiant du paiment dans Stripe.
+  commande          Commande       @relation(fields: [commandeId], references: [commandeId])
+
+  @@index([commandeId])
+}
+
+model Salle {
+  salleId  Int     @id @default(autoincrement())
+  nom      String
+  capacite Int
+  cours    Cours[]
+}
