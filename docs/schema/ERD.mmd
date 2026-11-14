@@ -1,4 +1,4 @@
-﻿erDiagram
+erDiagram
     COMPTE_UTILISATEUR {
         int CompteID PK
         string ClerkID UK
@@ -35,7 +35,7 @@
         int DureeMinutes
         int NombreCours
         int Capacite "Max d'élèves inscrits au cours(Peut être plus bas que la capacité de la salle)"
-        int PrixSession
+        int PrixSessionCents
         Saison Session "hiver, printemps, été ou automne"
         int Annee
     }
@@ -43,8 +43,8 @@
     COMMANDE {
         int CommandeID PK
         int CompteID FK
-        int MontantTotal
-        int MontantRabais "Rabais auto de 10 % au moins 2 enfants inscrits"
+        int MontantTotalCents
+        int MontantRabaisCents "Rabais auto de 10 % au moins 2 enfants inscrits"
         ModePaiement ModePaiement "unique ou versements mensuels"
         StatutCommande Statut "panier, en attente de paiement, payée ou annulée"
     }
@@ -55,14 +55,14 @@
         int EleveID FK
         int CoursID FK
         datetime DateInscription
-        int PrixInscription "Prix du cours au moment de l'achat"
+        int PrixInscriptionCents "Prix du cours au moment de l'achat"
         StatutInscription Statut "en attente de paiement, confirmée ou annulée"
     }
 
     PAIEMENT {
         int PaiementID PK
         int CommandeID FK
-        int Montant
+        int MontantCents
         date DateEcheance
         datetime DatePaiement "Facultative"
         StatutPaiement Statut "en attente, payé ou échoué"
