@@ -6,7 +6,16 @@ erDiagram
         string Nom
         string Email UK
         string Telephone
-        Role[] Roles "parent, admin, professeur ou combinaison de ces roles"
+    }
+
+    ROLE {
+        int RoleID PK
+        NomRole Nom UK "PARENT, ADMIN, PROFESSEUR"
+    }
+
+    COMPTE_UTILISATEUR_ROLE {
+        int CompteID PK, FK
+        int RoleID PK, FK
     }
 
     ELEVE {
@@ -78,6 +87,8 @@ erDiagram
 
 
     COMPTE_UTILISATEUR ||--o{ ELEVE : "Gère les profils"
+    COMPTE_UTILISATEUR ||--o{ COMPTE_UTILISATEUR_ROLE : "Possède"
+    ROLE ||--o{ COMPTE_UTILISATEUR_ROLE : "Est attribué"
     COMPTE_UTILISATEUR ||--o| PROFESSEUR : "Est professeur"
     COMPTE_UTILISATEUR ||--o{ COMMANDE : "Passe"
     COMMANDE ||--o{ INSCRIPTION_ELEVE : "Regroupe"

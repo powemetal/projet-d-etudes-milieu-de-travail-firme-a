@@ -5,7 +5,9 @@ Le projet utilise PostgreSQL pour la base de données hébergée par Neon et Pri
 
 | Table | Description |
 |---|---|
-| `CompteUtilisateur` | Contient les informations d'un utilisateur, comme son nom, son courriel, son téléphone et ses rôles. L'identifiant Clerk permet de l'associer à son compte de connexion. |
+| `CompteUtilisateur` | Contient les informations d'un utilisateur, comme son nom, son courriel et son téléphone. L'identifiant Clerk permet de l'associer à son compte de connexion. |
+| `Role` | Contient les rôles possibles : PARENT, ADMIN et PROFESSEUR. |
+| `CompteUtilisateurRole` | Relie les comptes aux rôles. Chaque association compte-rôle est unique. |
 | `Eleve` | Contient le prénom, le nom et la date de naissance d'un élève. Chaque élève est associé à un compte utilisateur. |
 | `Professeur` | Associe un professeur à un compte utilisateur. Un professeur peut donner plusieurs cours. |
 | `Cours` | Contient les informations d'un cours, comme son nom, son horaire, sa capacité et son prix. Chaque cours est associé à une salle et à un professeur. |
@@ -18,6 +20,7 @@ Le projet utilise PostgreSQL pour la base de données hébergée par Neon et Pri
 
 - Un élève peut être un enfant ou un adulte. Un parent peut donc inscrire ses enfants et s’inscrire lui-même.
 - Un compte utilisateur peut avoir plusieurs rôles, par exemple parent et professeur.
+- Les rôles sont attribués dans la table de liaison `CompteUtilisateurRole`. Les listes de relations `[]` dans Prisma ne sont pas des listes stockées dans une colonne.
 - Chaque professeur doit être associé à un compte utilisateur.
 - Tous les montants sont enregistrés en cents. Par exemple, 2500 représente 25 $.
 - Une commande au statut PANIER contient les inscriptions en attente de paiement.

@@ -7,7 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Role {
+enum NomRole {
   PARENT
   ADMIN
   PROFESSEUR
@@ -57,16 +57,32 @@ enum Saison {
 
 // Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal pour l'argent
 model CompteUtilisateur {
-  compteId   Int         @id @default(autoincrement())
-  clerkId    String      @unique
+  compteId   Int                     @id @default(autoincrement())
+  clerkId    String                  @unique
   prenom     String
   nom        String
-  email      String      @unique
+  email      String                  @unique
   telephone  String
-  roles      Role[]
+  roles      CompteUtilisateurRole[]
   eleves     Eleve[]
   professeur Professeur?
   commandes  Commande[]
+}
+
+model Role {
+  roleId  Int                     @id @default(autoincrement())
+  nom     NomRole                 @unique
+  comptes CompteUtilisateurRole[]
+}
+
+model CompteUtilisateurRole {
+  compteId Int
+  roleId   Int
+  compte   CompteUtilisateur @relation(fields: [compteId], references: [compteId])
+  role     Role              @relation(fields: [roleId], references: [roleId])
+
+  @@id([compteId, roleId])
+  @@index([roleId])
 }
 
 model Eleve {
