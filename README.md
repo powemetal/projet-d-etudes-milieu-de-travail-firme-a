@@ -21,6 +21,7 @@
 
 ## 🧰 Stack technique
 
+
 | Besoin | Outil |
 |---|---|
 | Application web | [Next.js](https://nextjs.org/) 16 (App Router, TypeScript) + [Tailwind CSS](https://tailwindcss.com/) 4 |
