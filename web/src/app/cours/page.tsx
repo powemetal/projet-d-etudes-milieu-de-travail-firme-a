@@ -13,35 +13,54 @@ import { placesRestantesPourCours } from "@/lib/places.serveur"
 export const metadata: Metadata = { title: "Nos cours" }
 export const dynamic = "force-dynamic"
 
+async function chargerCours() {
+  const dernier = await prisma.cours.findFirst({
+    orderBy: { dateDebutSession: "desc" },
+    select: { session: true, annee: true },
+  })
+  if (!dernier) return []
+  return prisma.cours.findMany({
+    where: { session: dernier.session, annee: dernier.annee },
+    orderBy: [{ jourSemaine: "asc" }, { heureDebut: "asc" }],
+    include: {
+      professeur: {
+        include: { compte: { select: { prenom: true, nom: true } } },
+      },
+    },
+  })
+}
+
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ discipline?: string | string[] }>
 }) {
-  // La session courante est celle du cours dont la date de début est la plus récente.
-  const dernier = await prisma.cours.findFirst({
-    orderBy: { dateDebutSession: "desc" },
-    select: { session: true, annee: true },
-  })
-
-  const cours = dernier
-    ? await prisma.cours.findMany({
-        where: { session: dernier.session, annee: dernier.annee },
-        orderBy: [{ jourSemaine: "asc" }, { heureDebut: "asc" }],
-        include: {
-          professeur: {
-            include: { compte: { select: { prenom: true, nom: true } } },
-          },
-        },
-      })
-    : []
+  const { discipline: demandee } = await searchParams
+  let cours: Awaited<ReturnType<typeof chargerCours>>
+  let places: Map<number, number>
+  let filtre: string | null
+  try {
+    cours = await chargerCours()
+    filtre = disciplineValide(
+      demandee,
+      cours.map((c) => c.discipline),
+    )
+    const visibles = filtre ? cours.filter((c) => c.discipline === filtre) : cours
+    places = await placesRestantesPourCours(visibles.map((c) => c.coursId))
+  } catch (erreur) {
+    console.error("Catalogue : lecture de la base de données impossible", erreur)
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <h1 className="text-2xl font-bold text-marque">Nos cours</h1>
+        <p role="alert" className="mt-4">
+          Impossible de charger les cours pour le moment. Réessayez plus tard.
+        </p>
+      </div>
+    )
+  }
 
   const disciplines = [...new Set(cours.map((c) => c.discipline))].sort()
-  const { discipline: demandee } = await searchParams
-  const filtre = disciplineValide(demandee, disciplines)
   const visibles = filtre ? cours.filter((c) => c.discipline === filtre) : cours
-  const places = await placesRestantesPourCours(visibles.map((c) => c.coursId))
-
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <h1 className="text-2xl font-bold text-marque">Nos cours</h1>

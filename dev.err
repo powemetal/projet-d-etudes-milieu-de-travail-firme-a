@@ -1,0 +1,24 @@
+Clerk - DEPRECATION WARNING: "createRouteMatcher" is deprecated and will be removed in the next major release.
+Use resource-based auth checks instead. Move auth checks into each page, layout, API route, or Server Function that accesses protected data. Middleware-based auth checks rely on path matching, which can diverge from how Next.js routes requests and leave protected resources reachable. For a migration guide, see: https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher
+Catalogue : lecture de la base de données impossible Error [PrismaClientKnownRequestError]: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].cours.findFirst()` invocation in
+C:\Users\jsimc\RustroverProjects\Test\copilot-worktrees\firme-a\jaska28-laughing-winner\web\.next\dev\server\chunks\ssr\[root-of-the-server]__1vfgkm338gou-._.js:46:156
+
+  43 };
+  44 const dynamic = "force-dynamic";
+  45 async function chargerCours() {
+→ 46     const dernier = await __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].cours.findFirst(
+
+    at async chargerCours (src\app\cours\page.tsx:17:19)
+    at async Page (src\app\cours\page.tsx:43:13)
+  15 |
+  16 | async function chargerCours() {
+> 17 |   const dernier = await prisma.cours.findFirst({
+     |                   ^
+  18 |     orderBy: { dateDebutSession: "desc" },
+  19 |     select: { session: true, annee: true },
+  20 |   }) {
+  code: 'ECONNREFUSED',
+  meta: { modelName: 'Cours' },
+  clientVersion: '7.10.1'
+}

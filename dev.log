@@ -1,0 +1,15 @@
+
+> web@0.1.0 dev
+> next dev -p 3058
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3058
+- Network:       http://192.168.56.1:3058
+✓ Ready in 541ms
+✓ Running next.config.ts took 54ms
+
+Attention: Clerk collects telemetry data from its SDKs when connected to development instances.
+The data collected is used to inform Clerk's product roadmap.
+To learn more, including how to opt-out from the telemetry program, visit: https://clerk.com/docs/telemetry.
+
+ GET /cours 200 in 1444ms (next.js: 812ms, proxy.ts: 130ms, application-code: 501ms)

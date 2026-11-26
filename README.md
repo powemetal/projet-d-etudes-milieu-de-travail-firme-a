@@ -134,6 +134,14 @@ Depuis le dossier `web/` :
 | `npx prisma db seed` | Réinitialise les données fictives |
 | `npx prisma studio` | Ouvre une interface pour consulter la base de données |
 
+### Dépannage : la page `/cours` affiche une erreur ou aucun cours
+
+1. `web/.env` existe (copié depuis `web/.env.exemple`) et `DATABASE_URL` pointe vers une base accessible.
+2. Les clés Clerk de **développement** (`pk_test_…`, `sk_test_…`) sont renseignées, puis le serveur a été redémarré.
+3. Les tables existent : `npx prisma migrate dev` (nécessite `DATABASE_URL_UNPOOLED`).
+4. Des cours existent : `npx prisma db seed`. Sans données, la page affiche « Aucun cours disponible pour le moment. »
+5. Si la base est injoignable ou non migrée, la page affiche « Impossible de charger les cours » et l'erreur détaillée apparaît dans le terminal de `npm run dev`.
+
 Pour les paiements, utilisez uniquement les [cartes de test Stripe](https://docs.stripe.com/testing), par exemple `4242 4242 4242 4242`.
 
 ## ⚖️ Règles d'or
