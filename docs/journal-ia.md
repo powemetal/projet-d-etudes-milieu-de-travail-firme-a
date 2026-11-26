@@ -6,3 +6,4 @@
 | 2026-11-26 | #36 | GitHub Copilot | Installation de Zod et Vitest, `src/lib/env.ts` et son test | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #37 | GitHub Copilot | Layout racine, entête, bandeau, pied de page et page d'accueil | Vérification visuelle (ordinateur et mobile), `npm run lint`, `npm run build` |
 | 2026-11-26 | #79 | GitHub Copilot | Layout et navigation /admin, tableau de bord, client Prisma, garde d'accès temporaire | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #80 | GitHub Copilot | CRUD des salles (schéma Zod, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
