@@ -7,6 +7,7 @@
 | 2026-11-26 | #37 | GitHub Copilot | Layout racine, entête, bandeau, pied de page et page d'accueil | Vérification visuelle (ordinateur et mobile), `npm run lint`, `npm run build` |
 | 2026-11-26 | #79 | GitHub Copilot | Layout et navigation /admin, tableau de bord, client Prisma, garde d'accès temporaire | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #80 | GitHub Copilot | CRUD des salles (schéma Zod, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #81 | GitHub Copilot | Gestion des professeurs (nommer/retirer, Server Actions, page admin) | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #56 | GitHub Copilot | Calcul des places restantes (`places.ts`, `places.serveur.ts`), client Prisma et tests | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #57 | GitHub Copilot | Page catalogue `/cours` avec filtre par discipline et utilitaires de formatage | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #58 | GitHub Copilot | Installation de Clerk, ClerkProvider, proxy.ts, pages de connexion/inscription, boutons dans l'entête | `npm run lint`, `npm run build` |
