@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db"
-import { placesRestantes, STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
+import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
+import { placesRestantesPourCours } from "@/lib/places.serveur"
 
 export const dynamic = "force-dynamic"
 
@@ -17,6 +18,8 @@ export default async function TableauDeBord() {
       },
     },
   })
+
+  const places = await placesRestantesPourCours(cours.map((c) => c.coursId))
 
   return (
     <div>
@@ -43,7 +46,7 @@ export default async function TableauDeBord() {
                   <td className="py-2">{c._count.inscriptions}</td>
                   <td className="py-2">{c.capacite}</td>
                   <td className="py-2 font-medium">
-                    {placesRestantes(c.capacite, c._count.inscriptions)}
+                    {places.get(c.coursId) ?? 0}
                   </td>
                 </tr>
               ))}
