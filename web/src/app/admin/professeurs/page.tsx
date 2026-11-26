@@ -1,12 +1,12 @@
 import BoutonSupprimer from "@/components/BoutonSupprimer"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { retirerProfesseur } from "./actions"
 import FormulaireNommer from "./FormulaireNommer"
 
 export const dynamic = "force-dynamic"
 
 export default async function Page() {
-  const professeurs = await db.professeur.findMany({
+  const professeurs = await prisma.professeur.findMany({
     orderBy: { compte: { nom: "asc" } },
     include: { compte: true, _count: { select: { cours: true } } },
   })

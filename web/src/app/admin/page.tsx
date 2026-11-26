@@ -1,10 +1,10 @@
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { placesRestantes, STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
 
 export const dynamic = "force-dynamic"
 
 export default async function TableauDeBord() {
-  const cours = await db.cours.findMany({
+  const cours = await prisma.cours.findMany({
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     select: {
       coursId: true,
