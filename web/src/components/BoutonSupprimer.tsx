@@ -6,9 +6,14 @@ import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
 type Props = {
   action: (etat: EtatFormulaire) => Promise<EtatFormulaire>
   confirmation: string
+  libelle?: string
 }
 
-export default function BoutonSupprimer({ action, confirmation }: Props) {
+export default function BoutonSupprimer({
+  action,
+  confirmation,
+  libelle = "Supprimer",
+}: Props) {
   const [etat, formAction, enCours] = useActionState(action, {})
 
   return (
@@ -23,7 +28,7 @@ export default function BoutonSupprimer({ action, confirmation }: Props) {
         disabled={enCours}
         className="text-red-700 hover:underline disabled:opacity-60"
       >
-        Supprimer
+        {libelle}
       </button>
       {etat.message && (
         <p role="alert" className="mt-1 max-w-xs text-xs text-red-700">
