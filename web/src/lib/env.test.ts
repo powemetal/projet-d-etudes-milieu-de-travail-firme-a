@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 const valide = {
   DATABASE_URL: "postgresql://localhost/test",
+  DATABASE_URL_UNPOOLED: "postgresql://localhost/test",
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_x",
   CLERK_SECRET_KEY: "sk_test_x",
   STRIPE_SECRET_KEY: "sk_test_y",
@@ -23,11 +24,19 @@ describe("env", () => {
     expect(env.DATABASE_URL).toBe(valide.DATABASE_URL)
   })
 
-  it("échoue clairement quand une variable manque", async () => {
+  it("échoue clairement quand une variable requise manque", async () => {
     const { lireEnv } = await importerEnv(valide)
     const incomplet: Record<string, string | undefined> = { ...valide }
-    delete incomplet.STRIPE_SECRET_KEY
-    expect(() => lireEnv(incomplet)).toThrow(/STRIPE_SECRET_KEY/)
+    delete incomplet.DATABASE_URL_UNPOOLED
+    expect(() => lireEnv(incomplet)).toThrow(/DATABASE_URL_UNPOOLED/)
+  })
+
+  it("accepte l'absence des clés Stripe (US-07 pas encore implémenté)", async () => {
+    const { lireEnv } = await importerEnv(valide)
+    const sansStripe: Record<string, string | undefined> = { ...valide }
+    delete sansStripe.STRIPE_SECRET_KEY
+    delete sansStripe.STRIPE_WEBHOOK_SECRET
+    expect(() => lireEnv(sansStripe)).not.toThrow()
   })
 
   it("refuse une valeur vide", async () => {
