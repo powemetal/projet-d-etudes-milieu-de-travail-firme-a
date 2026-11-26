@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { exigerAdmin } from "@/lib/acces-admin"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { schemaCourrielProfesseur } from "@/lib/validation/professeur"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 
@@ -14,14 +14,14 @@ export async function nommerProfesseur(
   const r = schemaCourrielProfesseur.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
-  const compte = await db.compteUtilisateur.findFirst({
+  const compte = await prisma.compteUtilisateur.findFirst({
     where: { email: { equals: r.data.courriel, mode: "insensitive" } },
     include: { professeur: true },
   })
   if (!compte) return { message: "Aucun compte ne correspond à ce courriel." }
   if (compte.professeur) return { message: "Ce compte est déjà professeur." }
 
-  await db.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const role = await tx.role.upsert({
       where: { nom: "PROFESSEUR" },
       update: {},
@@ -43,7 +43,7 @@ export async function retirerProfesseur(
   professeurId: number,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
-  const prof = await db.professeur.findUnique({
+  const prof = await prisma.professeur.findUnique({
     where: { professeurId },
     include: { _count: { select: { cours: true } } },
   })
@@ -54,9 +54,9 @@ export async function retirerProfesseur(
     }
   }
 
-  await db.$transaction([
-    db.professeur.delete({ where: { professeurId } }),
-    db.compteUtilisateurRole.deleteMany({
+  await prisma.$transaction([
+    prisma.professeur.delete({ where: { professeurId } }),
+    prisma.compteUtilisateurRole.deleteMany({
       where: { compteId: prof.compteId, role: { nom: "PROFESSEUR" } },
     }),
   ])

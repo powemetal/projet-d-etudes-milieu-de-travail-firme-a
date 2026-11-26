@@ -1,13 +1,13 @@
 import Link from "next/link"
 import BoutonSupprimer from "@/components/BoutonSupprimer"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { centsEnDollars } from "@/lib/validation/cours"
 import { supprimerCours } from "./actions"
 
 export const dynamic = "force-dynamic"
 
 export default async function Page() {
-  const cours = await db.cours.findMany({
+  const cours = await prisma.cours.findMany({
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     include: {
       salle: true,

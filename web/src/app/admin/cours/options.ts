@@ -1,9 +1,9 @@
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 
 export async function optionsFormulaireCours() {
   const [salles, profs] = await Promise.all([
-    db.salle.findMany({ orderBy: { nom: "asc" } }),
-    db.professeur.findMany({
+    prisma.salle.findMany({ orderBy: { nom: "asc" } }),
+    prisma.professeur.findMany({
       orderBy: { compte: { nom: "asc" } },
       include: { compte: true },
     }),

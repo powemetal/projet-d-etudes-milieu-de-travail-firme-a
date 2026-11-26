@@ -9,3 +9,8 @@
 | 2026-11-26 | #80 | GitHub Copilot | CRUD des salles (schéma Zod, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #81 | GitHub Copilot | Gestion des professeurs (nommer/retirer, Server Actions, page admin) | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #82 | GitHub Copilot | CRUD des cours (schéma Zod, RM-01, prix en cents, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #56 | GitHub Copilot | Calcul des places restantes (`places.ts`, `places.serveur.ts`), client Prisma et tests | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #57 | GitHub Copilot | Page catalogue `/cours` avec filtre par discipline et utilitaires de formatage | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #58 | GitHub Copilot | Installation de Clerk, ClerkProvider, proxy.ts, pages de connexion/inscription, boutons dans l'entête | `npm run lint`, `npm run build` |
+| 2026-11-26 | #59 | GitHub Copilot | `obtenirCompteCourant()`, création du compte à la première connexion, formulaire de profil validé par Zod et tests | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #60 | GitHub Copilot | `exigerRole`, logique des rôles, page « Accès refusé », layout `/prof` et tests | `npm test`, `npm run lint`, `npm run build` |

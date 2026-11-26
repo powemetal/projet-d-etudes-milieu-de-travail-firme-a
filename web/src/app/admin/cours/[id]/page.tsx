@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { centsEnDollars } from "@/lib/validation/cours"
 import FormulaireCours from "../FormulaireCours"
 import { modifierCours } from "../actions"
@@ -11,7 +11,7 @@ export default async function Page({ params }: PageProps<"/admin/cours/[id]">) {
   const coursId = Number((await params).id)
   if (!Number.isInteger(coursId)) notFound()
 
-  const c = await db.cours.findUnique({ where: { coursId } })
+  const c = await prisma.cours.findUnique({ where: { coursId } })
   if (!c) notFound()
   const { salles, professeurs } = await optionsFormulaireCours()
 

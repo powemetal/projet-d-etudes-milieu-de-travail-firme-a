@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { exigerAdmin } from "@/lib/acces-admin"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
 import { schemaCours, verifierCapacite } from "@/lib/validation/cours"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
@@ -20,8 +20,8 @@ async function valider(formData: FormData, coursId?: number) {
   const { prix, heureDebut, dateDebutSession, ...reste } = r.data
 
   const [salle, professeur] = await Promise.all([
-    db.salle.findUnique({ where: { salleId: reste.salleId } }),
-    db.professeur.findUnique({ where: { professeurId: reste.professeurId } }),
+    prisma.salle.findUnique({ where: { salleId: reste.salleId } }),
+    prisma.professeur.findUnique({ where: { professeurId: reste.professeurId } }),
   ])
   if (!salle) return { etat: { erreurs: { salleId: ["Cette salle n'existe pas."] } } }
   if (!professeur) {
@@ -31,7 +31,7 @@ async function valider(formData: FormData, coursId?: number) {
   const actives =
     coursId === undefined
       ? 0
-      : await db.inscriptionEleve.count({
+      : await prisma.inscriptionEleve.count({
           where: { coursId, statut: { in: STATUTS_INSCRIPTION_ACTIVE } },
         })
   const erreurCapacite = verifierCapacite(reste.capacite, salle.capacite, actives)
@@ -55,7 +55,7 @@ export async function creerCours(
   const { etat, donnees } = await valider(formData)
   if (!donnees) return etat!
 
-  await db.cours.create({ data: donnees })
+  await prisma.cours.create({ data: donnees })
   rafraichir()
   redirect("/admin/cours")
 }
@@ -66,25 +66,25 @@ export async function modifierCours(
   formData: FormData,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
-  if (!(await db.cours.findUnique({ where: { coursId } }))) {
+  if (!(await prisma.cours.findUnique({ where: { coursId } }))) {
     return { message: "Ce cours n'existe plus." }
   }
   const { etat, donnees } = await valider(formData, coursId)
   if (!donnees) return etat!
 
-  await db.cours.update({ where: { coursId }, data: donnees })
+  await prisma.cours.update({ where: { coursId }, data: donnees })
   rafraichir()
   redirect("/admin/cours")
 }
 
 export async function supprimerCours(coursId: number): Promise<EtatFormulaire> {
   await exigerAdmin()
-  const nb = await db.inscriptionEleve.count({ where: { coursId } })
+  const nb = await prisma.inscriptionEleve.count({ where: { coursId } })
   if (nb > 0) {
     return { message: `Suppression refusée : ${nb} inscription(s) liée(s) à ce cours.` }
   }
 
-  await db.cours.deleteMany({ where: { coursId } })
+  await prisma.cours.deleteMany({ where: { coursId } })
   rafraichir()
   return {}
 }

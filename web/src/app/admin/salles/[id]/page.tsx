@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { db } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import FormulaireSalle from "../FormulaireSalle"
 import { modifierSalle } from "../actions"
 
@@ -9,7 +9,7 @@ export default async function Page({ params }: PageProps<"/admin/salles/[id]">) 
   const salleId = Number((await params).id)
   if (!Number.isInteger(salleId)) notFound()
 
-  const salle = await db.salle.findUnique({ where: { salleId } })
+  const salle = await prisma.salle.findUnique({ where: { salleId } })
   if (!salle) notFound()
 
   return (

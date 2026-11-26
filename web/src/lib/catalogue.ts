@@ -1,0 +1,47 @@
+const formatArgent = new Intl.NumberFormat("fr-CA", {
+  style: "currency",
+  currency: "CAD",
+})
+
+// Les prix sont stockés en cents.
+export function formaterPrix(cents: number): string {
+  return formatArgent.format(cents / 100)
+}
+
+// Les heures sont stockées en @db.Time : seule la partie UTC compte.
+export function formaterHeure(heure: Date): string {
+  const h = String(heure.getUTCHours()).padStart(2, "0")
+  const m = String(heure.getUTCMinutes()).padStart(2, "0")
+  return `${h} h ${m}`
+}
+
+const JOURS: Record<string, string> = {
+  LUNDI: "Lundi",
+  MARDI: "Mardi",
+  MERCREDI: "Mercredi",
+  JEUDI: "Jeudi",
+  VENDREDI: "Vendredi",
+  SAMEDI: "Samedi",
+  DIMANCHE: "Dimanche",
+}
+
+export function formaterJour(jour: string): string {
+  return JOURS[jour] ?? jour
+}
+
+// Seuil d'admissibilité aux versements mensuels : 500 $.
+export const SEUIL_VERSEMENTS_CENTS = 50000
+
+export function admissibleVersements(prixCents: number): boolean {
+  return prixCents >= SEUIL_VERSEMENTS_CENTS
+}
+
+// Retourne la discipline demandée seulement si elle existe dans la liste.
+export function disciplineValide(
+  demandee: string | string[] | undefined,
+  disciplines: string[],
+): string | null {
+  return typeof demandee === "string" && disciplines.includes(demandee)
+    ? demandee
+    : null
+}
