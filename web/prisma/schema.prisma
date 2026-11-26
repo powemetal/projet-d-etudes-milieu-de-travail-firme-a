@@ -17,19 +17,30 @@ enum StatutCommande {
   PANIER
   EN_ATTENTE_PAIEMENT
   PAYEE
+  EN_COURS_VERSEMENTS
+  EN_RETARD
   ANNULEE
+  REMBOURSEE
 }
 
 enum StatutInscription {
   EN_ATTENTE_PAIEMENT
   CONFIRMEE
   ANNULEE
+  REMBOURSEE
 }
 
 enum StatutPaiement {
   EN_ATTENTE
   PAYE
   ECHOUE
+}
+
+enum StatutRemboursement {
+  DEMANDEE
+  APPROUVEE
+  REFUSEE
+  REMBOURSEE
 }
 
 enum JourSemaine {
@@ -57,16 +68,19 @@ enum Saison {
 
 // Tout ce qui est prix est en cennes. On ne doit pas utiliser de float ou de decimal pour l'argent
 model CompteUtilisateur {
-  compteId   Int                     @id @default(autoincrement())
-  clerkId    String                  @unique
-  prenom     String
-  nom        String
-  email      String                  @unique
-  telephone  String
-  roles      CompteUtilisateurRole[]
-  eleves     Eleve[]
-  professeur Professeur?
-  commandes  Commande[]
+  compteId         Int                     @id @default(autoincrement())
+  clerkId          String                  @unique
+  prenom           String
+  nom              String
+  email            String                  @unique
+  telephone        String?
+  stripeCustomerId String?                 @unique
+  anonymiseLe      DateTime?
+  creeLe           DateTime                @default(now())
+  roles            CompteUtilisateurRole[]
+  eleves           Eleve[]
+  professeur       Professeur?
+  commandes        Commande[]
 }
 
 model Role {
@@ -119,6 +133,7 @@ model Cours {
   capacite         Int
   prixSessionCents Int
   session          Saison
+  dateDebutSession DateTime           @db.Date // Sert à la règle RM-07.
   annee            Int
   salle            Salle              @relation(fields: [salleId], references: [salleId])
   professeur       Professeur         @relation(fields: [professeurId], references: [professeurId])
@@ -129,18 +144,30 @@ model Cours {
 }
 
 model Commande {
-  commandeId         Int                @id @default(autoincrement())
-  compteId           Int
-  montantTotalCents  Int
-  montantRabaisCents Int                @default(0)
-  modePaiement       ModePaiement       @default(UNIQUE)
-  statut             StatutCommande     @default(PANIER)
-  compte             CompteUtilisateur  @relation(fields: [compteId], references: [compteId])
-  inscriptions       InscriptionEleve[]
-  paiements          Paiement[]
+  commandeId              Int                    @id @default(autoincrement())
+  compteId                Int
+  numero                  String                 @unique
+  sousTotalCents          Int
+  rabaisCents             Int                    @default(0)
+  tpsCents                Int                    @default(0)
+  tvqCents                Int                    @default(0)
+  totalCents              Int
+  modePaiement            ModePaiement           @default(UNIQUE)
+  statut                  StatutCommande         @default(PANIER)
+  stripeCheckoutSessionId String?                @unique
+  stripeSubscriptionId    String?                @unique
+  finPeriodeCourante      DateTime?
+  expireLe                DateTime
+  creeLe                  DateTime               @default(now())
+  compte                  CompteUtilisateur      @relation(fields: [compteId], references: [compteId])
+  inscriptions            InscriptionEleve[]
+  paiements               Paiement[]
+  demandesRemboursement   DemandeRemboursement[]
 
   // Le rabais de 10 % et quand c'est un versements sont calculés dans l'app.
   @@index([compteId])
+  @@index([statut])
+  @@index([expireLe])
 }
 
 model InscriptionEleve {
@@ -150,6 +177,10 @@ model InscriptionEleve {
   coursId              Int
   dateInscription      DateTime          @default(now())
   prixInscriptionCents Int
+  nomCoursSnapshot     String // Snapshot RM-08 : valeurs conservées au moment de l'achat.
+  rabaisCents          Int               @default(0)
+  tpsCents             Int               @default(0)
+  tvqCents             Int               @default(0)
   statut               StatutInscription @default(EN_ATTENTE_PAIEMENT)
   commande             Commande          @relation(fields: [commandeId], references: [commandeId])
   eleve                Eleve             @relation(fields: [eleveId], references: [eleveId])
@@ -162,14 +193,15 @@ model InscriptionEleve {
 }
 
 model Paiement {
-  paiementId        Int            @id @default(autoincrement())
-  commandeId        Int
-  montantCents      Int
-  dateEcheance      DateTime       @db.Date
-  datePaiement      DateTime?
-  statut            StatutPaiement @default(EN_ATTENTE)
-  referencePaiement String? // Identifiant du paiment dans Stripe.
-  commande          Commande       @relation(fields: [commandeId], references: [commandeId])
+  paiementId            Int            @id @default(autoincrement())
+  commandeId            Int
+  montantCents          Int
+  dateEcheance          DateTime       @db.Date
+  datePaiement          DateTime?
+  statut                StatutPaiement @default(EN_ATTENTE)
+  stripePaymentIntentId String?        @unique
+  stripeInvoiceId       String?
+  commande              Commande       @relation(fields: [commandeId], references: [commandeId])
 
   @@index([commandeId])
 }
@@ -179,4 +211,25 @@ model Salle {
   nom      String
   capacite Int
   cours    Cours[]
+}
+
+model DemandeRemboursement {
+  demandeId    Int                 @id @default(autoincrement())
+  commandeId   Int
+  motif        String
+  montantCents Int
+  statut       StatutRemboursement @default(DEMANDEE)
+  demandeLe    DateTime            @default(now())
+  traiteLe     DateTime?
+  commande     Commande            @relation(fields: [commandeId], references: [commandeId])
+
+  @@index([commandeId])
+  @@index([statut])
+}
+
+// Idempotence des webhooks Stripe : id = identifiant de l'événement Stripe (sans défaut).
+model EvenementWebhook {
+  id     String   @id
+  type   String
+  recuLe DateTime @default(now())
 }

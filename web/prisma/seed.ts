@@ -11,6 +11,8 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({
 // debut du seed - vidage de tables
 async function main(){
     await prisma.$transaction([
+        prisma.evenementWebhook.deleteMany(),
+        prisma.demandeRemboursement.deleteMany(),
         prisma.paiement.deleteMany(),
         prisma.inscriptionEleve.deleteMany(),
         prisma.commande.deleteMany(),
@@ -18,8 +20,15 @@ async function main(){
         prisma.eleve.deleteMany(),
         prisma.professeur.deleteMany(),
         prisma.salle.deleteMany(),
+        prisma.compteUtilisateurRole.deleteMany(),
         prisma.compteUtilisateur.deleteMany(),
+        prisma.role.deleteMany(),
     ]);
+
+    //ROLES DES COMPTES UTILISATEURS
+    await prisma.role.createMany({
+        data: [{nom: "PARENT"}, {nom: "PROFESSEUR"}, {nom: "ADMIN"}],
+    });
 
     //UTILISATEURS
     const anne = await prisma.compteUtilisateur.create({
@@ -29,7 +38,9 @@ async function main(){
             nom: "Aubé",
             email: "anne@mail.com",
             telephone: "555-745-3549",
-            roles: ["PARENT"],
+            roles: {
+                create: [{role: {connect: {nom: "PARENT"}}}],
+            },
         }
     });
 
@@ -40,7 +51,9 @@ async function main(){
             nom: "Bobinsky",
             email: "boris@mail.com",
             telephone: "555-745-2608",
-            roles: ["PARENT"],
+            roles: {
+                create: [{role: {connect: {nom: "PARENT"}}}],
+            },
         }
     })
 
@@ -51,7 +64,9 @@ async function main(){
             nom: "Carmoni",
             email: "carl@mail.com",
             telephone: "555-745-3608",
-            roles: ["PROFESSEUR"],
+            roles: {
+                create: [{role: {connect: {nom: "PROFESSEUR"}}}],
+            },
         }
     })
 
@@ -62,7 +77,9 @@ async function main(){
             nom: "Dalton",
             email: "daphnee@mail.com",
             telephone: "555-745-4326",
-            roles: ["PROFESSEUR", "PARENT"],
+            roles: {
+                create: [{role: {connect: {nom: "PARENT"}}}, {role: {connect: {nom: "PROFESSEUR"}}}],
+            },
         }
     })
 
@@ -73,7 +90,9 @@ async function main(){
             nom: "Nguyen",
             email: "patrick@mail.com",
             telephone: "555-745-3383",
-            roles: ["ADMIN"],
+            roles: {
+                create: [{role: {connect: {nom: "ADMIN"}}}],
+            },
         }
     })
 
@@ -163,9 +182,10 @@ async function main(){
             dureeMinutes: 55,
             nombreCours: 12,
             capacite: 24,
-            prixSession: 8500,
+            prixSessionCents: 8500,
             session: "HIVER",
             annee: 2027,
+            dateDebutSession: new Date("2027-01-14"),
         }
     })
 
@@ -182,9 +202,10 @@ async function main(){
             dureeMinutes: 55,
             nombreCours: 14,
             capacite: 8,
-            prixSession: 12000,
+            prixSessionCents: 12000,
             session: "HIVER",
             annee: 2027,
+            dateDebutSession: new Date("2027-01-12"),
         }
     })
 
@@ -193,10 +214,18 @@ async function main(){
     const commandeAnne = await prisma.commande.create({
         data: {
             compteId: anne.compteId,
-            montantTotal: coursBallet.prixSession,
-            montantRabais: 0,
+            numero: "CMD-2026-0001",
+            sousTotalCents: 12000,
+            rabaisCents: 0,
+            tpsCents: 600,
+            tvqCents: 1197,
+            totalCents: 13797,
             modePaiement: "VERSEMENTS_MENSUELS",
-            statut: "PAYEE",
+            statut: "EN_COURS_VERSEMENTS",
+            stripeCheckoutSessionId: "cs_local_anne",
+            stripeSubscriptionId: "sub_local_anne",
+            finPeriodeCourante: new Date("2027-01-13"),
+            expireLe: new Date("2026-11-13"),
         }
     })
 
@@ -204,10 +233,16 @@ async function main(){
     const commandeBoris = await prisma.commande.create({
         data: {
             compteId: boris.compteId,
-            montantTotal: 2 * coursHipHop.prixSession,
-            montantRabais: 2 * coursHipHop.prixSession * 10 / 100, // 2 inscrits: 10 % de rabais sur les deux inscriptions
+            numero: "CMD-2026-0002",
+            sousTotalCents: 17000,
+            rabaisCents: 1700, // 2 inscrits: 10 % de rabais sur les deux inscriptions
+            tpsCents: 765,
+            tvqCents: 1526,
+            totalCents: 17591,
             modePaiement: "UNIQUE",
             statut: "PAYEE",
+            stripeCheckoutSessionId: "cs_local_boris",
+            expireLe: new Date("2026-10-31"),
         }
     })
 
@@ -215,10 +250,15 @@ async function main(){
     const commandeDaphnee = await prisma.commande.create({
         data: {
             compteId: daphnee.compteId,
-            montantTotal: coursHipHop.prixSession + coursBallet.prixSession,
-            montantRabais: 0,
+            numero: "CMD-2026-0003",
+            sousTotalCents: 20500,
+            rabaisCents: 0,
+            tpsCents: 1025,
+            tvqCents: 2045,
+            totalCents: 23570,
             modePaiement: "UNIQUE",
             statut: "PANIER",
+            expireLe: new Date("2026-12-31"),
         }
     })
 
@@ -228,7 +268,10 @@ async function main(){
             commandeId: commandeAnne.commandeId,
             eleveId: annabelle.eleveId,
             coursId: coursBallet.coursId,
-            prixInscription: coursBallet.prixSession,
+            prixInscriptionCents: coursBallet.prixSessionCents,
+            nomCoursSnapshot: coursBallet.nom,
+            tpsCents: 600,
+            tvqCents: 1197,
             statut: "CONFIRMEE",
         }
     })
@@ -238,7 +281,11 @@ async function main(){
             commandeId: commandeBoris.commandeId,
             eleveId: billy.eleveId,
             coursId: coursHipHop.coursId,
-            prixInscription: coursHipHop.prixSession * 90 / 100,
+            prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            nomCoursSnapshot: coursHipHop.nom,
+            rabaisCents: 850,
+            tpsCents: 383,
+            tvqCents: 763,
             statut: "CONFIRMEE",
         }
     })
@@ -248,7 +295,11 @@ async function main(){
             commandeId: commandeBoris.commandeId,
             eleveId: bobby.eleveId,
             coursId: coursHipHop.coursId,
-            prixInscription: coursHipHop.prixSession * 90 / 100,
+            prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            nomCoursSnapshot: coursHipHop.nom,
+            rabaisCents: 850,
+            tpsCents: 382,
+            tvqCents: 763,
             statut: "CONFIRMEE",
         }
     })
@@ -258,7 +309,10 @@ async function main(){
             commandeId: commandeDaphnee.commandeId,
             eleveId: delphine.eleveId,
             coursId: coursBallet.coursId,
-            prixInscription: coursBallet.prixSession,
+            prixInscriptionCents: coursBallet.prixSessionCents,
+            nomCoursSnapshot: coursBallet.nom,
+            tpsCents: 600,
+            tvqCents: 1197,
         }
     })
 
@@ -267,7 +321,10 @@ async function main(){
             commandeId: commandeDaphnee.commandeId,
             eleveId: delphine.eleveId,
             coursId: coursHipHop.coursId,
-            prixInscription: coursHipHop.prixSession,
+            prixInscriptionCents: coursHipHop.prixSessionCents,
+            nomCoursSnapshot: coursHipHop.nom,
+            tpsCents: 425,
+            tvqCents: 848,
         }
     })
 
@@ -275,46 +332,61 @@ async function main(){
     const PaiementAnne = await prisma.paiement.create({
         data: {
             commandeId: commandeAnne.commandeId,
-            montant: commandeAnne.montantTotal - commandeAnne.montantRabais,
+            montantCents: commandeAnne.totalCents / 3,
             dateEcheance: new Date("2026-11-13"),
             datePaiement: new Date("2026-11-13"),
             statut: "PAYE",
-            referencePaiement: "local_ref_paiement_anne"
+            stripePaymentIntentId: "pi_local_anne",
+            stripeInvoiceId: "in_local_anne"
         }
     })
 
     const PaiementBoris = await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
-            montant: commandeBoris.montantTotal - commandeBoris.montantRabais,
+            montantCents: commandeBoris.totalCents,
             dateEcheance: new Date("2026-10-31"),
             datePaiement: new Date("2026-10-31"),
             statut: "PAYE",
-            referencePaiement: "local_ref_paiement_boris_ok"
+            stripePaymentIntentId: "pi_local_boris_ok"
         }
     })
 
     const PaiementBorisAnnule = await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
-            montant: commandeBoris.montantTotal - commandeBoris.montantRabais,
+            montantCents: commandeBoris.totalCents,
             dateEcheance: new Date("2026-10-30"),
             datePaiement: new Date("2026-10-30"),
             statut: "ECHOUE",
-            referencePaiement: "local_ref_paiement_boris_annule"
+            stripePaymentIntentId: "pi_local_boris_echec"
         }
     })
 
     const PaiementDaphnee = await prisma.paiement.create({
         data: {
             commandeId: commandeDaphnee.commandeId,
-            montant: commandeDaphnee.montantTotal - commandeDaphnee.montantRabais,
+            montantCents: commandeDaphnee.totalCents,
             dateEcheance: new Date("2026-11-13"),
             statut: "EN_ATTENTE",
-            referencePaiement: "local_ref_paiement_daphnee"
+            stripePaymentIntentId: "pi_local_daphnee"
         }
     })
 
+    //DEMANDE DE REMBOURSEMENT
+    await prisma.demandeRemboursement.create({
+        data: {
+            commandeId: commandeBoris.commandeId,
+            motif: "Bobby est malade pour toute la session.",
+            montantCents: 8795,
+            statut: "DEMANDEE",
+        }
+    })
+
+    //EVENEMENTS WEBHOOK
+    await prisma.evenementWebhook.create({
+        data: { id: "evt_local_boris_paye", type: "checkout.session.completed" }
+    })
 }
 
 main()
