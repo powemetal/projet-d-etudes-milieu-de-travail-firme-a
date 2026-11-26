@@ -8,6 +8,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts"
   },
   datasource: {
-    // Valeur vide tolérée pour que `prisma generate` (postinstall) marche avant la création du .env\n    url: process.env.DATABASE_URL_UNPOOLED ?? "",
+    // Valeur vide tolérée pour que `prisma generate` (postinstall) marche avant la création du .env
+    url: process.env.DATABASE_URL_UNPOOLED ?? "",
   },
 });
