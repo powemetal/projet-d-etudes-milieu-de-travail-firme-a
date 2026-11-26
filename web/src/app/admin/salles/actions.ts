@@ -39,7 +39,6 @@ export async function modifierSalle(
 
 export async function supprimerSalle(
   salleId: number,
-  _etat: EtatFormulaire,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
   const nbCours = await db.cours.count({ where: { salleId } })
