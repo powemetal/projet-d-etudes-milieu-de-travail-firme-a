@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 
+import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import { aUnDesRoles } from "@/lib/roles";
+
 const liens = [
   { href: "/prof", libelle: "Espace prof" },
   { href: "/cours", libelle: "Nos cours" },
   { href: "/espace-client", libelle: "Mon espace client" },
 ];
 
-export default function Entete() {
+export default async function Entete() {
+  const compte = await obtenirCompteCourant();
+  const estAdmin = compte ? aUnDesRoles(compte.roles, ["ADMIN"]) : false;
+
   return (
     <header className="bg-accent">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
@@ -36,6 +42,11 @@ export default function Entete() {
               {lien.libelle}
             </Link>
           ))}
+          {estAdmin && (
+            <Link href="/admin" className="hover:text-marque">
+              Administration
+            </Link>
+          )}
           <Link
             href="/panier"
             aria-label="Panier"

@@ -17,3 +17,4 @@
 | 2026-11-26 | #57 | GitHub Copilot | Correctif page blanche /cours : gestion d'erreur, error.tsx, dépannage README | Reproduction en dev, `npm test`, `npm run lint` |
 | 2026-11-26 | #57 | GitHub Copilot | Correctif migrations Prisma (BOM, 3 init redondantes), .gitattributes, README | PGlite (Postgres WASM) ; seed non validé sur vrai Postgres |
 | 2026-11-26 | #57 | GitHub Copilot | Seed : client Prisma périmé, ajout postinstall prisma generate, config tolérante | migrate deploy + db seed + migrate diff sur vrai Postgres local (embedded-postgres) ; migrate reset non lancé (consentement utilisateur requis) |
+| 2026-11-26 | Lien admin | GitHub Copilot | Lien « Administration » dans l'entête, visible pour le rôle ADMIN | `npm test`, `npm run lint`, `npm run build` |
