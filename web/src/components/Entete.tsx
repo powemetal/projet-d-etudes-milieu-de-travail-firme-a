@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 
 const liens = [
   { href: "/prof", libelle: "Espace prof" },
@@ -56,6 +57,24 @@ export default function Entete() {
               <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6" />
             </svg>
           </Link>
+          <Show when="signed-out">
+            <SignInButton>
+              <button type="button" className="hover:text-marque">
+                Connexion
+              </button>
+            </SignInButton>
+            <SignUpButton>
+              <button
+                type="button"
+                className="rounded bg-marque px-3 py-1 text-white hover:bg-marque-fonce"
+              >
+                Créer un compte
+              </button>
+            </SignUpButton>
+          </Show>
+          <Show when="signed-in">
+            <UserButton />
+          </Show>
         </nav>
       </div>
     </header>

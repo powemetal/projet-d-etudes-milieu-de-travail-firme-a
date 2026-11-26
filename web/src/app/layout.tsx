@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { frFR } from "@clerk/localizations";
 import { Geist, Geist_Mono } from "next/font/google";
 import Bandeau from "@/components/Bandeau";
 import Entete from "@/components/Entete";
@@ -26,16 +28,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <Entete />
-        <Bandeau />
-        <main className="flex-1">{children}</main>
-        <PiedDePage />
-      </body>
-    </html>
+    <ClerkProvider localization={frFR}>
+      <html
+        lang="fr"
+        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      >
+        <body className="min-h-full flex flex-col">
+          <Entete />
+          <Bandeau />
+          <main className="flex-1">{children}</main>
+          <PiedDePage />
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

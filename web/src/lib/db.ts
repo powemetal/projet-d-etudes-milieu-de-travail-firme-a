@@ -1,13 +1,15 @@
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@/generated/prisma/client"
 
-const globale = globalThis as unknown as { prisma?: PrismaClient }
+const globalPourPrisma = globalThis as unknown as { prisma?: PrismaClient }
 
-// Une seule instance en développement (le rechargement à chaud recréerait des connexions).
-export const db =
-  globale.prisma ??
+// Instance unique, réutilisée entre les rechargements à chaud en développement.
+export const prisma =
+  globalPourPrisma.prisma ??
   new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   })
 
-if (process.env.NODE_ENV !== "production") globale.prisma = db
+if (process.env.NODE_ENV !== "production") {
+  globalPourPrisma.prisma = prisma
+}
