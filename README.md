@@ -142,6 +142,10 @@ Depuis le dossier `web/` :
 4. Des cours existent : `npx prisma db seed`. Sans données, la page affiche « Aucun cours disponible pour le moment. »
 5. Si la base est injoignable ou non migrée, la page affiche « Impossible de charger les cours » et l'erreur détaillée apparaît dans le terminal de `npm run dev`.
 
+**Erreur `P3018` / `42601` « syntax error at or near "\ufeff" »** : un `migration.sql` commence par un BOM UTF-8 (typiquement créé par une redirection PowerShell `>`). Réécrivez-le en UTF-8 **sans BOM**. Le `.gitattributes` force LF, et l'historique ne contient maintenant qu'**une seule** migration `init`.
+
+**Base déjà migrée avec d'anciennes migrations** (`20261113174036_init`, `20261113214915_init`) : elles ont été supprimées au profit de `20261126000000_init`. Utilisez une base vide, ou `npx prisma migrate reset` (efface les données), puis `npx prisma db seed`.
+
 Pour les paiements, utilisez uniquement les [cartes de test Stripe](https://docs.stripe.com/testing), par exemple `4242 4242 4242 4242`.
 
 ## ⚖️ Règles d'or
