@@ -116,6 +116,8 @@ STRIPE_WEBHOOK_SECRET=
 
 > ⚠️ Les variables préfixées `NEXT_PUBLIC_` sont visibles dans le navigateur. **Ne jamais** y mettre une clé secrète.
 > Sur Vercel, les mêmes variables se configurent dans *Project Settings → Environment Variables*.
+>
+> Les variables sont validées avec Zod dans `web/src/lib/env.ts` : l'application échoue avec un message clair si l'une d'elles manque.
 
 ## ▶️ Lancement
 
@@ -127,6 +129,7 @@ Depuis le dossier `web/` :
 | `npm run build` | Compile l'application pour la production |
 | `npm run start` | Lance la version compilée (après `npm run build`) |
 | `npm run lint` | Vérifie le code avec ESLint |
+| `npm test` | Lance les tests Vitest (calculs en cents, règles métier, configuration) |
 | `npx prisma migrate dev` | Applique les changements de `schema.prisma` à votre base |
 | `npx prisma db seed` | Réinitialise les données fictives |
 | `npx prisma studio` | Ouvre une interface pour consulter la base de données |
