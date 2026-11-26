@@ -8,3 +8,4 @@
 | 2026-11-26 | #56 | GitHub Copilot | Calcul des places restantes (`places.ts`, `places.serveur.ts`), client Prisma et tests | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #57 | GitHub Copilot | Page catalogue `/cours` avec filtre par discipline et utilitaires de formatage | `npm test`, `npm run lint`, `npm run build` |
 | 2026-11-26 | #58 | GitHub Copilot | Installation de Clerk, ClerkProvider, proxy.ts, pages de connexion/inscription, boutons dans l'entête | `npm run lint`, `npm run build` |
+| 2026-11-26 | #59 | GitHub Copilot | `obtenirCompteCourant()`, création du compte à la première connexion, formulaire de profil validé par Zod et tests | `npm test`, `npm run lint`, `npm run build` |
