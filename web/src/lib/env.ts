@@ -2,10 +2,12 @@ import { z } from "zod"
 
 const schemaEnv = z.object({
   DATABASE_URL: z.string().min(1),
+  DATABASE_URL_UNPOOLED: z.string().min(1),
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
-  STRIPE_SECRET_KEY: z.string().min(1),
-  STRIPE_WEBHOOK_SECRET: z.string().min(1),
+  // Optionnelles tant que le paiement (US-07) n'est pas implémenté : elles deviendront obligatoires avec US-07.
+  STRIPE_SECRET_KEY: z.string().min(1).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
 })
 
 export type Env = z.infer<typeof schemaEnv>
