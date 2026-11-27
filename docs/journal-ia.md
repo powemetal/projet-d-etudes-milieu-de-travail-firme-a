@@ -18,3 +18,4 @@
 | 2026-11-26 | #57 | GitHub Copilot | Correctif migrations Prisma (BOM, 3 init redondantes), .gitattributes, README | PGlite (Postgres WASM) ; seed non validé sur vrai Postgres |
 | 2026-11-26 | #57 | GitHub Copilot | Seed : client Prisma périmé, ajout postinstall prisma generate, config tolérante | migrate deploy + db seed + migrate diff sur vrai Postgres local (embedded-postgres) ; migrate reset non lancé (consentement utilisateur requis) |
 | 2026-11-26 | Lien admin | GitHub Copilot | Lien « Administration » dans l'entête, visible pour le rôle ADMIN | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-27 | #61 | Claude Code | Page /espace-client (carte détenteur du compte), coordonnées déplacées vers /espace-client/coordonnees, redirection /compte/profil, route protégée dans proxy.ts | `tsc`, `npm run lint`, `npm test`, `npm run build`, redirections vérifiées déconnecté ; parcours connecté à tester manuellement |

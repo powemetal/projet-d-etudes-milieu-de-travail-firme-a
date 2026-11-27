@@ -96,9 +96,6 @@ export default async function Entete() {
             </SignUpButton>
           </Show>
           <Show when="signed-in">
-            <Link href="/compte/profil" className="hover:text-marque">
-              Mon profil
-            </Link>
             <UserButton />
           </Show>
         </nav>
