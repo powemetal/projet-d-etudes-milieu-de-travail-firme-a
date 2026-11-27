@@ -12,8 +12,8 @@ describe("calculerPlacesRestantes", () => {
         capaciteCours: 10,
         capaciteSalle: 20,
         inscriptions: [
-          { statut: "CONFIRMEE", commandeExpireLe: passe },
-          { statut: "CONFIRMEE", commandeExpireLe: futur },
+          { statut: "CONFIRMEE", commandeStatut: "PAYEE", commandeExpireLe: passe },
+          { statut: "CONFIRMEE", commandeStatut: "PAYEE", commandeExpireLe: futur },
         ],
       },
       maintenant,
@@ -35,8 +35,8 @@ describe("calculerPlacesRestantes", () => {
         capaciteCours: 5,
         capaciteSalle: 5,
         inscriptions: [
-          { statut: "EN_ATTENTE_PAIEMENT", commandeExpireLe: passe },
-          { statut: "EN_ATTENTE_PAIEMENT", commandeExpireLe: futur },
+          { statut: "EN_ATTENTE_PAIEMENT", commandeStatut: "EN_ATTENTE_PAIEMENT", commandeExpireLe: passe },
+          { statut: "EN_ATTENTE_PAIEMENT", commandeStatut: "EN_ATTENTE_PAIEMENT", commandeExpireLe: futur },
         ],
       },
       maintenant,
@@ -50,8 +50,8 @@ describe("calculerPlacesRestantes", () => {
         capaciteCours: 5,
         capaciteSalle: 5,
         inscriptions: [
-          { statut: "ANNULEE", commandeExpireLe: futur },
-          { statut: "REMBOURSEE", commandeExpireLe: futur },
+          { statut: "ANNULEE", commandeStatut: "PAYEE", commandeExpireLe: futur },
+          { statut: "REMBOURSEE", commandeStatut: "PAYEE", commandeExpireLe: futur },
         ],
       },
       maintenant,
@@ -65,12 +65,27 @@ describe("calculerPlacesRestantes", () => {
         capaciteCours: 1,
         capaciteSalle: 1,
         inscriptions: [
-          { statut: "CONFIRMEE", commandeExpireLe: futur },
-          { statut: "CONFIRMEE", commandeExpireLe: futur },
+          { statut: "CONFIRMEE", commandeStatut: "PAYEE", commandeExpireLe: futur },
+          { statut: "CONFIRMEE", commandeStatut: "PAYEE", commandeExpireLe: futur },
         ],
       },
       maintenant,
     )
     expect(places).toBe(0)
+  })
+
+  it("ignore les articles encore dans le panier (non passés à la caisse)", () => {
+    const places = calculerPlacesRestantes(
+      {
+        capaciteCours: 3,
+        capaciteSalle: 3,
+        inscriptions: [
+          { statut: "EN_ATTENTE_PAIEMENT", commandeStatut: "PANIER", commandeExpireLe: futur },
+          { statut: "EN_ATTENTE_PAIEMENT", commandeStatut: "EN_ATTENTE_PAIEMENT", commandeExpireLe: futur },
+        ],
+      },
+      maintenant,
+    )
+    expect(places).toBe(2)
   })
 })
