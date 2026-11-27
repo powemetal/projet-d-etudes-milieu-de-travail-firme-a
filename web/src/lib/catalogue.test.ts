@@ -3,7 +3,9 @@ import {
   admissibleVersements,
   disciplineValide,
   formaterHeure,
+  formaterHeureCourte,
   formaterPrix,
+  formaterPrixCourt,
 } from "./catalogue"
 
 describe("catalogue", () => {
@@ -24,5 +26,16 @@ describe("catalogue", () => {
     expect(disciplineValide("Ballet", ["Ballet", "Hip-Hop"])).toBe("Ballet")
     expect(disciplineValide("Tango", ["Ballet"])).toBeNull()
     expect(disciplineValide(undefined, ["Ballet"])).toBeNull()
+  })
+
+  it("formate l'heure courte des cards", () => {
+    expect(formaterHeureCourte(new Date("1970-01-01T19:00:00Z"))).toBe("19h00")
+    expect(formaterHeureCourte(new Date("1970-01-01T08:05:00Z"))).toBe("8h05")
+  })
+
+  it("formate le prix court des cards", () => {
+    expect(formaterPrixCourt(12000)).toBe("120$")
+    expect(formaterPrixCourt(12050)).toBe("120,50$")
+    expect(formaterPrixCourt(8505)).toBe("85,05$")
   })
 })

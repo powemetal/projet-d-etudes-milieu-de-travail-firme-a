@@ -1,14 +1,15 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { prisma } from "@/lib/db"
-import {
-  admissibleVersements,
-  disciplineValide,
-  formaterHeure,
-  formaterJour,
-  formaterPrix,
-} from "@/lib/catalogue"
+import { formaterHeureCourte, formaterJour, formaterPrixCourt } from "@/lib/catalogue"
+import { obtenirCompteCourant } from "@/lib/compte.serveur"
+import { listerElevesDuCompte } from "@/lib/eleves.serveur"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
+import { aUnDesRoles } from "@/lib/roles"
+import CatalogueCours, {
+  type CoursCatalogue,
+  type EleveCatalogue,
+  type EtatCompte,
+} from "./CatalogueCours"
 
 export const metadata: Metadata = { title: "Nos cours" }
 export const dynamic = "force-dynamic"
@@ -22,126 +23,61 @@ async function chargerCours() {
   return prisma.cours.findMany({
     where: { session: dernier.session, annee: dernier.annee },
     orderBy: [{ jourSemaine: "asc" }, { heureDebut: "asc" }],
-    include: {
-      professeur: {
-        include: { compte: { select: { prenom: true, nom: true } } },
-      },
+    select: {
+      coursId: true,
+      nom: true,
+      image: true,
+      jourSemaine: true,
+      heureDebut: true,
+      prixSessionCents: true,
     },
   })
 }
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ discipline?: string | string[] }>
-}) {
-  const { discipline: demandee } = await searchParams
-  let cours: Awaited<ReturnType<typeof chargerCours>>
-  let places: Map<number, number>
-  let filtre: string | null
+// Seuls l'identifiant et le nom de l'élève sont envoyés au navigateur (Loi 25).
+async function chargerEleves(): Promise<{ etat: EtatCompte; eleves: EleveCatalogue[] }> {
+  const compte = await obtenirCompteCourant()
+  if (!compte) return { etat: "anonyme", eleves: [] }
+  if (!aUnDesRoles(compte.roles, ["PARENT"])) return { etat: "sansEleve", eleves: [] }
+  const eleves = (await listerElevesDuCompte(compte.compteId)).map((e) => ({
+    eleveId: e.eleveId,
+    nomComplet: `${e.prenom} ${e.nom}`,
+  }))
+  return { etat: eleves.length > 0 ? "pret" : "sansEleve", eleves }
+}
+
+export default async function Page() {
+  let cours: CoursCatalogue[]
+  let etat: EtatCompte
+  let eleves: EleveCatalogue[]
   try {
-    cours = await chargerCours()
-    filtre = disciplineValide(
-      demandee,
-      cours.map((c) => c.discipline),
-    )
-    const visibles = filtre ? cours.filter((c) => c.discipline === filtre) : cours
-    places = await placesRestantesPourCours(visibles.map((c) => c.coursId))
+    const [lus, compte] = await Promise.all([chargerCours(), chargerEleves()])
+    const places = await placesRestantesPourCours(lus.map((c) => c.coursId))
+    cours = lus.map((c) => ({
+      coursId: c.coursId,
+      nom: c.nom,
+      image: c.image,
+      ligneHoraire: `${formaterJour(c.jourSemaine)} ${formaterHeureCourte(c.heureDebut)} • ${formaterPrixCourt(c.prixSessionCents)}`,
+      complet: (places.get(c.coursId) ?? 0) <= 0,
+    }))
+    etat = compte.etat
+    eleves = compte.eleves
   } catch (erreur) {
     console.error("Catalogue : lecture de la base de données impossible", erreur)
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-10">
-        <h1 className="text-2xl font-bold text-marque">Nos cours</h1>
-        <p role="alert" className="mt-4">
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+        <h1 className="texte-titre-1 text-SP2">Nos cours</h1>
+        <p role="alert" className="mt-4 text-red-700">
           Impossible de charger les cours pour le moment. Réessayez plus tard.
         </p>
       </div>
     )
   }
 
-  const disciplines = [...new Set(cours.map((c) => c.discipline))].sort()
-  const visibles = filtre ? cours.filter((c) => c.discipline === filtre) : cours
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <h1 className="text-2xl font-bold text-marque">Nos cours</h1>
-      <p className="mt-2 text-sm">
-        10 % de rabais sur les inscriptions multiples. Paiement en versements
-        mensuels offert pour un total de 500 $ et plus.
-      </p>
-
-      {disciplines.length > 0 && (
-        <nav aria-label="Filtrer par discipline" className="mt-6 flex flex-wrap gap-2">
-          <Link
-            href="/cours"
-            aria-current={filtre ? undefined : "page"}
-            className={`rounded-full px-4 py-1 text-sm font-medium ${
-              filtre ? "bg-accent text-marque-fonce" : "bg-marque text-white"
-            }`}
-          >
-            Toutes
-          </Link>
-          {disciplines.map((d) => (
-            <Link
-              key={d}
-              href={`/cours?discipline=${encodeURIComponent(d)}`}
-              aria-current={filtre === d ? "page" : undefined}
-              className={`rounded-full px-4 py-1 text-sm font-medium ${
-                filtre === d ? "bg-marque text-white" : "bg-accent text-marque-fonce"
-              }`}
-            >
-              {d}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {visibles.length === 0 ? (
-        <p className="mt-8">Aucun cours disponible pour le moment.</p>
-      ) : (
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibles.map((c) => {
-            const restantes = places.get(c.coursId) ?? 0
-            return (
-              <li
-                key={c.coursId}
-                className="flex flex-col overflow-hidden rounded-lg border border-accent bg-white shadow-sm"
-              >
-                {c.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.image} alt="" className="h-40 w-full object-cover" />
-                ) : (
-                  <div aria-hidden="true" className="h-40 w-full bg-accent" />
-                )}
-                <div className="flex flex-1 flex-col gap-1 p-4">
-                  <h2 className="text-lg font-bold text-marque-fonce">{c.nom}</h2>
-                  <p className="text-sm text-marque">{c.discipline}</p>
-                  <p className="text-sm">
-                    {formaterJour(c.jourSemaine)}, {formaterHeure(c.heureDebut)} ·{" "}
-                    {c.dureeMinutes} min · {c.nombreCours} cours
-                  </p>
-                  <p className="text-sm">
-                    Professeur : {c.professeur.compte.prenom} {c.professeur.compte.nom}
-                  </p>
-                  <p className="mt-2 text-lg font-bold">
-                    {formaterPrix(c.prixSessionCents)}{" "}
-                    <span className="text-xs font-normal">avant taxes</span>
-                  </p>
-                  {admissibleVersements(c.prixSessionCents) && (
-                    <p className="text-xs">Admissible aux versements mensuels</p>
-                  )}
-                  {restantes === 0 ? (
-                    <p className="mt-2 font-bold text-red-700">Complet</p>
-                  ) : (
-                    <p className="mt-2 text-sm">
-                      {restantes} {restantes > 1 ? "places restantes" : "place restante"}
-                    </p>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+      <h1 className="texte-titre-1 mb-6 text-SP2">Nos cours</h1>
+      <CatalogueCours cours={cours} eleves={eleves} etat={etat} />
     </div>
   )
 }
