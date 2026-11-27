@@ -1,6 +1,6 @@
 "use client"
 
-export default function Erreur({ reset }: { error: Error; reset: () => void }) {
+export default function Erreur({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <h1 className="text-2xl font-bold text-marque">Une erreur est survenue</h1>
@@ -9,7 +9,7 @@ export default function Erreur({ reset }: { error: Error; reset: () => void }) {
       </p>
       <button
         type="button"
-        onClick={reset}
+        onClick={() => retry()}
         className="mt-4 rounded bg-marque px-4 py-2 text-white hover:bg-marque-fonce"
       >
         Réessayer
