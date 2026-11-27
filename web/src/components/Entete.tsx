@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 
+import MenuCompte from "@/components/MenuCompte";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
 import { aUnDesRoles } from "@/lib/roles";
 
-const liens = [
-  { href: "/prof", libelle: "Espace prof" },
-  { href: "/cours", libelle: "Nos cours" },
-  { href: "/espace-client", libelle: "Mon espace client" },
-];
+const classeLien =
+  "texte-titre-2 uppercase text-SP3 transition-colors hover:text-SP4";
 
 // L'en-tête est rendu sur toutes les pages (layout racine) : une erreur ici
 // rendrait tout le site inaccessible aux utilisateurs connectés (#103).
@@ -28,81 +26,71 @@ async function lireCompteSansEchec() {
 export default async function Entete() {
   const compte = await lireCompteSansEchec();
   const estAdmin = compte ? aUnDesRoles(compte.roles, ["ADMIN"]) : false;
+  const estProf = compte ? aUnDesRoles(compte.roles, ["PROFESSEUR"]) : false;
+  const lienEspacePro = estAdmin ? "/admin" : estProf ? "/prof" : null;
 
   return (
-    <header className="bg-accent">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-        <Link
-          href="/"
-          className="flex items-center gap-3"
-          aria-label="Studio Pirouette, accueil"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-marque text-xl font-bold text-white sm:h-16 sm:w-16"
-          >
-            SP
-          </span>
-          <span className="text-lg font-bold text-marque-fonce sm:text-2xl">
-            Studio Pirouette
-          </span>
-        </Link>
-
-        <nav
-          aria-label="Navigation principale"
-          className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium"
-        >
-          {liens.map((lien) => (
-            <Link key={lien.href} href={lien.href} className="hover:text-marque">
-              {lien.libelle}
-            </Link>
-          ))}
-          {estAdmin && (
-            <Link href="/admin" className="hover:text-marque">
-              Administration
+    <header className="bg-SP1">
+      <nav
+        aria-label="Navigation principale"
+        className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:gap-x-8 sm:px-8"
+      >
+        <div>
+          {lienEspacePro && (
+            <Link
+              href={lienEspacePro}
+              className={`${classeLien} inline-flex items-center gap-2`}
+            >
+              Espace prof / admin
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <path d="M15.5 2a6.5 6.5 0 0 0-6.17 8.55L2.3 17.6a1 1 0 0 0-.3.7V21a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1v-1h1a1 1 0 0 0 1-1v-1h1a1 1 0 0 0 .7-.3l1.5-1.5A6.5 6.5 0 1 0 15.5 2Zm1.5 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" />
+              </svg>
             </Link>
           )}
+        </div>
+
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-8">
+          <Link href="/cours" className={classeLien}>
+            Nos cours
+          </Link>
+          <Show when="signed-out">
+            <Link href="/connexion" className={classeLien}>
+              Connexion
+            </Link>
+          </Show>
+          <Show when="signed-in">
+            <Link href="/espace-client" className={classeLien}>
+              Mon espace client
+            </Link>
+          </Show>
           <Link
             href="/panier"
             aria-label="Panier"
-            className="rounded p-1 text-marque hover:text-marque-fonce"
+            className="text-SP3 transition-colors hover:text-SP4"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-6 w-6"
+              fill="currentColor"
+              className="h-8 w-8"
               aria-hidden="true"
             >
-              <circle cx="9" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" />
-              <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6" />
+              <path d="M2 3a1 1 0 0 1 1-1h1.6a1.5 1.5 0 0 1 1.46 1.16L6.3 4H20a1 1 0 0 1 .97 1.24l-1.8 7.2A2 2 0 0 1 17.23 14H8.1l.3 1.5H18a1 1 0 1 1 0 2H7.6a1.5 1.5 0 0 1-1.47-1.2L4.3 4H3a1 1 0 0 1-1-1Z" />
+              <circle cx="9" cy="20" r="1.6" />
+              <circle cx="17" cy="20" r="1.6" />
             </svg>
           </Link>
-          <Show when="signed-out">
-            <SignInButton>
-              <button type="button" className="hover:text-marque">
-                Connexion
-              </button>
-            </SignInButton>
-            <SignUpButton>
-              <button
-                type="button"
-                className="rounded bg-marque px-3 py-1 text-white hover:bg-marque-fonce"
-              >
-                Créer un compte
-              </button>
-            </SignUpButton>
-          </Show>
           <Show when="signed-in">
-            <UserButton />
+            <MenuCompte />
           </Show>
-        </nav>
-      </div>
+        </div>
+      </nav>
     </header>
   );
 }

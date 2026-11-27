@@ -1,7 +1,8 @@
-import type { StatutInscription } from "@/generated/prisma/enums"
+import type { StatutCommande, StatutInscription } from "@/generated/prisma/enums"
 
 export type InscriptionPourPlaces = {
   statut: StatutInscription
+  commandeStatut: StatutCommande
   commandeExpireLe: Date
 }
 
@@ -17,14 +18,18 @@ export function capaciteEffective(capaciteCours: number, capaciteSalle: number):
 }
 
 // Une inscription occupe une place si elle est confirmée, ou en attente de
-// paiement dans une commande qui n'a pas expiré.
+// paiement dans une commande passée à la caisse (EN_ATTENTE_PAIEMENT) qui n'a
+// pas expiré (RM-02). Un article encore dans le panier ne réserve rien.
 export function occupeUnePlace(
   inscription: InscriptionPourPlaces,
   maintenant: Date,
 ): boolean {
   if (inscription.statut === "CONFIRMEE") return true
   if (inscription.statut === "EN_ATTENTE_PAIEMENT") {
-    return inscription.commandeExpireLe.getTime() > maintenant.getTime()
+    return (
+      inscription.commandeStatut === "EN_ATTENTE_PAIEMENT" &&
+      inscription.commandeExpireLe.getTime() > maintenant.getTime()
+    )
   }
   return false
 }

@@ -12,11 +12,11 @@ export default async function Page() {
   if (!compte) redirect("/connexion")
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <Link href="/espace-client" className="text-sm hover:text-marque">
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+      <Link href="/espace-client" className="text-sm hover:text-SP2">
         ← Retour à mon espace client
       </Link>
-      <h1 className="mt-2 text-2xl font-bold text-marque">Mes coordonnées</h1>
+      <h1 className="mt-2 texte-titre-1 text-SP1">Mes coordonnées</h1>
       <p className="mt-2 text-sm">Courriel : {compte.email}</p>
       <FormulaireProfil
         prenom={compte.prenom}
