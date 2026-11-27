@@ -196,6 +196,8 @@ export type ArticlePanier = {
   eleve: { prenom: string; nom: string }
   coursId: number
   nomCours: string
+  jourSemaine: string
+  heureDebut: Date
   prixCents: number
 }
 
@@ -221,7 +223,9 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
           eleveId: true,
           coursId: true,
           eleve: { select: { prenom: true, nom: true } },
-          cours: { select: { nom: true, prixSessionCents: true } },
+          cours: {
+            select: { nom: true, jourSemaine: true, heureDebut: true, prixSessionCents: true },
+          },
         },
       },
     },
@@ -234,6 +238,8 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
     eleve: i.eleve,
     coursId: i.coursId,
     nomCours: i.cours.nom,
+    jourSemaine: i.cours.jourSemaine,
+    heureDebut: i.cours.heureDebut,
     prixCents: i.cours.prixSessionCents,
   }))
   return {
