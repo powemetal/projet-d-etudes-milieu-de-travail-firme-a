@@ -103,6 +103,7 @@ async function main(){
             prenom: "Annabelle",
             nom: "Aubé",
             dateNaissance: new Date("2018-06-06"),
+            consentementLe: new Date(),
         }
     })
 
@@ -112,6 +113,7 @@ async function main(){
             prenom: "Billy",
             nom: "Bobinsky",
             dateNaissance: new Date("2018-07-12"),
+            consentementLe: new Date(),
         }
     })
 
@@ -121,6 +123,7 @@ async function main(){
             prenom: "Bobby",
             nom: "Bobinsky",
             dateNaissance: new Date("2018-07-12"),
+            consentementLe: new Date(),
         }
     })
 
@@ -130,6 +133,7 @@ async function main(){
             prenom: "Delphine",
             nom: "Dalton",
             dateNaissance: new Date("2019-01-24"),
+            consentementLe: new Date(),
         }
     })
 
