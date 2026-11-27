@@ -45,3 +45,17 @@ export function disciplineValide(
     ? demandee
     : null
 }
+
+// Format compact des cards du catalogue : « 19h00 ».
+export function formaterHeureCourte(heure: Date): string {
+  const h = String(heure.getUTCHours())
+  const m = String(heure.getUTCMinutes()).padStart(2, "0")
+  return `${h}h${m}`
+}
+
+// Format compact des cards du catalogue : « 120$ », ou « 120,50$ » s'il y a des cents.
+export function formaterPrixCourt(cents: number): string {
+  const dollars = Math.trunc(cents / 100)
+  const reste = Math.abs(cents % 100)
+  return reste === 0 ? `${dollars}$` : `${dollars},${String(reste).padStart(2, "0")}$`
+}
