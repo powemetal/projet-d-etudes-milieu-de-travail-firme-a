@@ -5,7 +5,10 @@ erDiagram
         string Prenom
         string Nom
         string Email UK
-        string Telephone
+        string Telephone "Facultatif"
+        string StripeCustomerID UK "Facultatif"
+        datetime AnonymiseLe "Facultatif (Loi 25)"
+        datetime CreeLe
     }
 
     ROLE {
@@ -47,15 +50,41 @@ erDiagram
         int PrixSessionCents
         Saison Session "hiver, printemps, été ou automne"
         int Annee
+        date DateDebutSession "Sert à la règle RM-07"
     }
 
     COMMANDE {
         int CommandeID PK
         int CompteID FK
-        int MontantTotalCents
-        int MontantRabaisCents "Rabais auto de 10 % au moins 2 enfants inscrits"
+        string Numero UK
+        int SousTotalCents
+        int RabaisCents "Rabais auto de 10 % au moins 2 enfants inscrits"
+        int TpsCents
+        int TvqCents
+        int TotalCents
         ModePaiement ModePaiement "unique ou versements mensuels"
-        StatutCommande Statut "panier, en attente de paiement, payée ou annulée"
+        StatutCommande Statut "panier, en attente de paiement, payée, en cours de versements, en retard, annulée ou remboursée"
+        string StripeCheckoutSessionID UK "Facultative"
+        string StripeSubscriptionID UK "Facultative"
+        datetime FinPeriodeCourante "Facultative"
+        datetime ExpireLe
+        datetime CreeLe
+    }
+
+    DEMANDE_REMBOURSEMENT {
+        int DemandeID PK
+        int CommandeID FK
+        string Motif
+        int MontantCents
+        StatutRemboursement Statut "demandée, approuvée, refusée ou remboursée"
+        datetime DemandeLe
+        datetime TraiteLe "Facultative"
+    }
+
+    EVENEMENT_WEBHOOK {
+        string ID PK "ID de l'événement Stripe"
+        string Type
+        datetime RecuLe
     }
 
     INSCRIPTION_ELEVE {
@@ -65,7 +94,11 @@ erDiagram
         int CoursID FK
         datetime DateInscription
         int PrixInscriptionCents "Prix du cours au moment de l'achat"
-        StatutInscription Statut "en attente de paiement, confirmée ou annulée"
+        string NomCoursSnapshot "Snapshot RM-08"
+        int RabaisCents
+        int TpsCents
+        int TvqCents
+        StatutInscription Statut "en attente de paiement, confirmée, annulée ou remboursée"
     }
 
     PAIEMENT {
@@ -75,7 +108,8 @@ erDiagram
         date DateEcheance
         datetime DatePaiement "Facultative"
         StatutPaiement Statut "en attente, payé ou échoué"
-        string ReferencePaiement "Stripe, facultative"
+        string StripePaymentIntentID UK "Facultatif"
+        string StripeInvoiceID "Facultatif"
     }
 
     SALLE {
@@ -93,6 +127,7 @@ erDiagram
     COMPTE_UTILISATEUR ||--o{ COMMANDE : "Passe"
     COMMANDE ||--o{ INSCRIPTION_ELEVE : "Regroupe"
     COMMANDE ||--o{ PAIEMENT : "Est réglée par"
+    COMMANDE ||--o{ DEMANDE_REMBOURSEMENT : "Peut être remboursée"
     ELEVE ||--o{ INSCRIPTION_ELEVE : "S'inscrit"
     COURS ||--o{ INSCRIPTION_ELEVE : "Reçoit les inscriptions"
     SALLE ||--o{ COURS : "Accueille"

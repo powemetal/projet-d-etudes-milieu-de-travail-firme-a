@@ -11,6 +11,8 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({
 // debut du seed - vidage de tables
 async function main(){
     await prisma.$transaction([
+        prisma.evenementWebhook.deleteMany(),
+        prisma.demandeRemboursement.deleteMany(),
         prisma.paiement.deleteMany(),
         prisma.inscriptionEleve.deleteMany(),
         prisma.commande.deleteMany(),
@@ -183,6 +185,7 @@ async function main(){
             prixSessionCents: 8500,
             session: "HIVER",
             annee: 2027,
+            dateDebutSession: new Date("2027-01-14"),
         }
     })
 
@@ -202,6 +205,7 @@ async function main(){
             prixSessionCents: 12000,
             session: "HIVER",
             annee: 2027,
+            dateDebutSession: new Date("2027-01-12"),
         }
     })
 
@@ -210,10 +214,18 @@ async function main(){
     const commandeAnne = await prisma.commande.create({
         data: {
             compteId: anne.compteId,
-            montantTotalCents: coursBallet.prixSessionCents,
-            montantRabaisCents: 0,
+            numero: "CMD-2026-0001",
+            sousTotalCents: 12000,
+            rabaisCents: 0,
+            tpsCents: 600,
+            tvqCents: 1197,
+            totalCents: 13797,
             modePaiement: "VERSEMENTS_MENSUELS",
-            statut: "PAYEE",
+            statut: "EN_COURS_VERSEMENTS",
+            stripeCheckoutSessionId: "cs_local_anne",
+            stripeSubscriptionId: "sub_local_anne",
+            finPeriodeCourante: new Date("2027-01-13"),
+            expireLe: new Date("2026-11-13"),
         }
     })
 
@@ -221,10 +233,16 @@ async function main(){
     const commandeBoris = await prisma.commande.create({
         data: {
             compteId: boris.compteId,
-            montantTotalCents: 2 * coursHipHop.prixSessionCents,
-            montantRabaisCents: 2 * coursHipHop.prixSessionCents * 10 / 100, // 2 inscrits: 10 % de rabais sur les deux inscriptions
+            numero: "CMD-2026-0002",
+            sousTotalCents: 17000,
+            rabaisCents: 1700, // 2 inscrits: 10 % de rabais sur les deux inscriptions
+            tpsCents: 765,
+            tvqCents: 1526,
+            totalCents: 17591,
             modePaiement: "UNIQUE",
             statut: "PAYEE",
+            stripeCheckoutSessionId: "cs_local_boris",
+            expireLe: new Date("2026-10-31"),
         }
     })
 
@@ -232,10 +250,15 @@ async function main(){
     const commandeDaphnee = await prisma.commande.create({
         data: {
             compteId: daphnee.compteId,
-            montantTotalCents: coursHipHop.prixSessionCents + coursBallet.prixSessionCents,
-            montantRabaisCents: 0,
+            numero: "CMD-2026-0003",
+            sousTotalCents: 20500,
+            rabaisCents: 0,
+            tpsCents: 1025,
+            tvqCents: 2045,
+            totalCents: 23570,
             modePaiement: "UNIQUE",
             statut: "PANIER",
+            expireLe: new Date("2026-12-31"),
         }
     })
 
@@ -246,6 +269,9 @@ async function main(){
             eleveId: annabelle.eleveId,
             coursId: coursBallet.coursId,
             prixInscriptionCents: coursBallet.prixSessionCents,
+            nomCoursSnapshot: coursBallet.nom,
+            tpsCents: 600,
+            tvqCents: 1197,
             statut: "CONFIRMEE",
         }
     })
@@ -256,6 +282,10 @@ async function main(){
             eleveId: billy.eleveId,
             coursId: coursHipHop.coursId,
             prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            nomCoursSnapshot: coursHipHop.nom,
+            rabaisCents: 850,
+            tpsCents: 383,
+            tvqCents: 763,
             statut: "CONFIRMEE",
         }
     })
@@ -266,6 +296,10 @@ async function main(){
             eleveId: bobby.eleveId,
             coursId: coursHipHop.coursId,
             prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            nomCoursSnapshot: coursHipHop.nom,
+            rabaisCents: 850,
+            tpsCents: 382,
+            tvqCents: 763,
             statut: "CONFIRMEE",
         }
     })
@@ -276,6 +310,9 @@ async function main(){
             eleveId: delphine.eleveId,
             coursId: coursBallet.coursId,
             prixInscriptionCents: coursBallet.prixSessionCents,
+            nomCoursSnapshot: coursBallet.nom,
+            tpsCents: 600,
+            tvqCents: 1197,
         }
     })
 
@@ -285,6 +322,9 @@ async function main(){
             eleveId: delphine.eleveId,
             coursId: coursHipHop.coursId,
             prixInscriptionCents: coursHipHop.prixSessionCents,
+            nomCoursSnapshot: coursHipHop.nom,
+            tpsCents: 425,
+            tvqCents: 848,
         }
     })
 
@@ -292,46 +332,61 @@ async function main(){
     const PaiementAnne = await prisma.paiement.create({
         data: {
             commandeId: commandeAnne.commandeId,
-            montantCents: commandeAnne.montantTotalCents - commandeAnne.montantRabaisCents,
+            montantCents: commandeAnne.totalCents / 3,
             dateEcheance: new Date("2026-11-13"),
             datePaiement: new Date("2026-11-13"),
             statut: "PAYE",
-            referencePaiement: "local_ref_paiement_anne"
+            stripePaymentIntentId: "pi_local_anne",
+            stripeInvoiceId: "in_local_anne"
         }
     })
 
     const PaiementBoris = await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
-            montantCents: commandeBoris.montantTotalCents - commandeBoris.montantRabaisCents,
+            montantCents: commandeBoris.totalCents,
             dateEcheance: new Date("2026-10-31"),
             datePaiement: new Date("2026-10-31"),
             statut: "PAYE",
-            referencePaiement: "local_ref_paiement_boris_ok"
+            stripePaymentIntentId: "pi_local_boris_ok"
         }
     })
 
     const PaiementBorisAnnule = await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
-            montantCents: commandeBoris.montantTotalCents - commandeBoris.montantRabaisCents,
+            montantCents: commandeBoris.totalCents,
             dateEcheance: new Date("2026-10-30"),
             datePaiement: new Date("2026-10-30"),
             statut: "ECHOUE",
-            referencePaiement: "local_ref_paiement_boris_annule"
+            stripePaymentIntentId: "pi_local_boris_echec"
         }
     })
 
     const PaiementDaphnee = await prisma.paiement.create({
         data: {
             commandeId: commandeDaphnee.commandeId,
-            montantCents: commandeDaphnee.montantTotalCents - commandeDaphnee.montantRabaisCents,
+            montantCents: commandeDaphnee.totalCents,
             dateEcheance: new Date("2026-11-13"),
             statut: "EN_ATTENTE",
-            referencePaiement: "local_ref_paiement_daphnee"
+            stripePaymentIntentId: "pi_local_daphnee"
         }
     })
 
+    //DEMANDE DE REMBOURSEMENT
+    await prisma.demandeRemboursement.create({
+        data: {
+            commandeId: commandeBoris.commandeId,
+            motif: "Bobby est malade pour toute la session.",
+            montantCents: 8795,
+            statut: "DEMANDEE",
+        }
+    })
+
+    //EVENEMENTS WEBHOOK
+    await prisma.evenementWebhook.create({
+        data: { id: "evt_local_boris_paye", type: "checkout.session.completed" }
+    })
 }
 
 main()

@@ -1,0 +1,20 @@
+# Journal d'usage de l'IA
+
+| Date | Ticket | Outil | Usage | Vérification |
+|---|---|---|---|---|
+| 2026-11-26 | #35 | GitHub Copilot | Mise à jour du schéma Prisma, de la migration, du seed et de la documentation du schéma | Relecture, `prisma validate`, vérification des types du seed |
+| 2026-11-26 | #36 | GitHub Copilot | Installation de Zod et Vitest, `src/lib/env.ts` et son test | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #37 | GitHub Copilot | Layout racine, entête, bandeau, pied de page et page d'accueil | Vérification visuelle (ordinateur et mobile), `npm run lint`, `npm run build` |
+| 2026-11-26 | #79 | GitHub Copilot | Layout et navigation /admin, tableau de bord, client Prisma, garde d'accès temporaire | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #80 | GitHub Copilot | CRUD des salles (schéma Zod, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #81 | GitHub Copilot | Gestion des professeurs (nommer/retirer, Server Actions, page admin) | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #82 | GitHub Copilot | CRUD des cours (schéma Zod, RM-01, prix en cents, Server Actions, pages admin) | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #56 | GitHub Copilot | Calcul des places restantes (`places.ts`, `places.serveur.ts`), client Prisma et tests | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #57 | GitHub Copilot | Page catalogue `/cours` avec filtre par discipline et utilitaires de formatage | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #58 | GitHub Copilot | Installation de Clerk, ClerkProvider, proxy.ts, pages de connexion/inscription, boutons dans l'entête | `npm run lint`, `npm run build` |
+| 2026-11-26 | #59 | GitHub Copilot | `obtenirCompteCourant()`, création du compte à la première connexion, formulaire de profil validé par Zod et tests | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #60 | GitHub Copilot | `exigerRole`, logique des rôles, page « Accès refusé », layout `/prof` et tests | `npm test`, `npm run lint`, `npm run build` |
+| 2026-11-26 | #57 | GitHub Copilot | Correctif page blanche /cours : gestion d'erreur, error.tsx, dépannage README | Reproduction en dev, `npm test`, `npm run lint` |
+| 2026-11-26 | #57 | GitHub Copilot | Correctif migrations Prisma (BOM, 3 init redondantes), .gitattributes, README | PGlite (Postgres WASM) ; seed non validé sur vrai Postgres |
+| 2026-11-26 | #57 | GitHub Copilot | Seed : client Prisma périmé, ajout postinstall prisma generate, config tolérante | migrate deploy + db seed + migrate diff sur vrai Postgres local (embedded-postgres) ; migrate reset non lancé (consentement utilisateur requis) |
+| 2026-11-26 | Lien admin | GitHub Copilot | Lien « Administration » dans l'entête, visible pour le rôle ADMIN | `npm test`, `npm run lint`, `npm run build` |
