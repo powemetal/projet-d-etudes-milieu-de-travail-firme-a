@@ -11,7 +11,7 @@ export type DonneesCarteEleve = {
   nom: string
   dateNaissanceIso: string // AAAA-MM-JJ, pour le formulaire
   dateNaissanceAffichee: string // format fr-CA, pour l'affichage
-  cours: { cle: number; ligne: string; professeur: string }[]
+  cours: { cle: number; ligne: string; professeur: string; statut: string }[]
 }
 
 export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
@@ -52,6 +52,7 @@ export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
                 <li key={c.cle}>
                   {c.ligne}
                   <span className="text-xs"> · {c.professeur}</span>
+                  <span className="text-xs font-bold"> · {c.statut}</span>
                 </li>
               ))}
             </ul>

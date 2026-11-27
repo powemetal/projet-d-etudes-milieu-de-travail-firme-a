@@ -7,6 +7,7 @@ import { formaterHeure, formaterJour } from "@/lib/catalogue";
 import { listerElevesDuCompte } from "@/lib/eleves.serveur";
 import AjoutEleve from "./eleves/AjoutEleve";
 import CarteEleve, { type DonneesCarteEleve } from "./eleves/CarteEleve";
+import { libelleStatutInscription } from "./eleves/statut";
 
 // dateNaissance est stockée en @db.Date (minuit UTC) : on l'affiche en UTC.
 const formatDateNaissance = new Intl.DateTimeFormat("fr-CA", {
@@ -41,6 +42,7 @@ export default async function Page() {
       cle: i.inscriptionId,
       ligne: `${i.cours.nom} — ${formaterJour(i.cours.jourSemaine)} ${formaterHeure(i.cours.heureDebut)} — ${i.cours.salle.nom}`,
       professeur: `${i.cours.professeur.compte.prenom} ${i.cours.professeur.compte.nom}`,
+      statut: libelleStatutInscription(i.statut, i.commande.expireLe),
     })),
   }));
 
