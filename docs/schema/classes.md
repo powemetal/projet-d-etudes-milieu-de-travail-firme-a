@@ -93,6 +93,7 @@ classDiagram
         +String prenom
         +String nom
         +DateTime dateNaissance
+        +DateTime consentementLe
     }
 
     class Professeur {
