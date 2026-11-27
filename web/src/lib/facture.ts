@@ -1,0 +1,88 @@
+// Calcul de la facture d'une commande (RM-03, RM-11). Fonctions pures, montants
+// en cents entiers. Toujours appelé côté serveur avec les prix lus en base (RM-09).
+
+export const TAUX_RABAIS_FRATRIE = 0.1
+export const TAUX_TPS = 0.05
+export const TAUX_TVQ = 0.09975
+
+export type LigneAFacturer = {
+  eleveId: number
+  prixCents: number
+}
+
+export type LigneFacturee = LigneAFacturer & {
+  rabaisCents: number
+  tpsCents: number
+  tvqCents: number
+}
+
+export type Facture = {
+  sousTotalCents: number
+  rabaisCents: number
+  tpsCents: number
+  tvqCents: number
+  totalCents: number
+  lignes: LigneFacturee[]
+}
+
+// RM-03 : rabais de 10 % dès qu'au moins 2 élèves distincts sont inscrits.
+export function rabaisFratrieApplicable(lignes: LigneAFacturer[]): boolean {
+  return new Set(lignes.map((l) => l.eleveId)).size >= 2
+}
+
+// Répartit `total` entre les lignes proportionnellement à `poids` (méthode du
+// plus grand reste) : la somme des parts est exactement `total`.
+export function repartir(total: number, poids: number[]): number[] {
+  const somme = poids.reduce((a, b) => a + b, 0)
+  if (somme === 0) return poids.map(() => 0)
+  const exactes = poids.map((p) => (total * p) / somme)
+  const parts = exactes.map(Math.floor)
+  let reste = total - parts.reduce((a, b) => a + b, 0)
+  const ordre = exactes
+    .map((e, i) => ({ i, fraction: e - Math.floor(e) }))
+    .sort((a, b) => b.fraction - a.fraction || a.i - b.i)
+  for (const { i } of ordre) {
+    if (reste <= 0) break
+    parts[i] += 1
+    reste -= 1
+  }
+  return parts
+}
+
+// Les totaux sont calculés sur la commande, puis répartis sur chaque ligne pour
+// le snapshot RM-08 (la somme des lignes égale toujours le total de la commande).
+export function calculerFacture(lignes: LigneAFacturer[]): Facture {
+  for (const l of lignes) {
+    if (!Number.isInteger(l.prixCents) || l.prixCents < 0) {
+      throw new Error("Les prix doivent être des entiers positifs en cents.")
+    }
+  }
+
+  const sousTotalCents = lignes.reduce((a, l) => a + l.prixCents, 0)
+  const rabaisCents = rabaisFratrieApplicable(lignes)
+    ? Math.round(sousTotalCents * TAUX_RABAIS_FRATRIE)
+    : 0
+  const montantApresRabaisCents = sousTotalCents - rabaisCents
+  const tpsCents = Math.round(montantApresRabaisCents * TAUX_TPS)
+  const tvqCents = Math.round(montantApresRabaisCents * TAUX_TVQ)
+
+  const prix = lignes.map((l) => l.prixCents)
+  const rabaisLignes = repartir(rabaisCents, prix)
+  const apresRabaisLignes = prix.map((p, i) => p - rabaisLignes[i])
+  const tpsLignes = repartir(tpsCents, apresRabaisLignes)
+  const tvqLignes = repartir(tvqCents, apresRabaisLignes)
+
+  return {
+    sousTotalCents,
+    rabaisCents,
+    tpsCents,
+    tvqCents,
+    totalCents: montantApresRabaisCents + tpsCents + tvqCents,
+    lignes: lignes.map((l, i) => ({
+      ...l,
+      rabaisCents: rabaisLignes[i],
+      tpsCents: tpsLignes[i],
+      tvqCents: tvqLignes[i],
+    })),
+  }
+}
