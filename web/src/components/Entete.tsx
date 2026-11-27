@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Show } from "@clerk/nextjs";
 
 import MenuCompte from "@/components/MenuCompte";
@@ -15,6 +16,8 @@ async function lireCompteSansEchec() {
   try {
     return await obtenirCompteCourant();
   } catch (erreur) {
+    // Laisse passer les erreurs internes de Next.js (rendu dynamique, redirect…).
+    unstable_rethrow(erreur);
     console.error("Entete : impossible de charger le compte courant", erreur);
     return null;
   }

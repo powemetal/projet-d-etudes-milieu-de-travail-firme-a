@@ -34,6 +34,7 @@ async function creerParent() {
       prenom: "Élève",
       nom: `Test ${compteurComptes}`,
       dateNaissance: new Date("2016-01-01"),
+      consentementLe: new Date(),
     },
   })
   return { compteId: compte.compteId, eleveId: eleve.eleveId }

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { enregistrerProfil, type EtatProfil } from "./actions"
 
@@ -35,13 +36,18 @@ export default function FormulaireProfil({ prenom, nom, telephone }: Props) {
           ))}
         </label>
       ))}
-      <button
-        type="submit"
-        disabled={enCours}
-        className="rounded bg-marque px-4 py-2 text-white hover:bg-marque-fonce disabled:opacity-60"
-      >
-        Enregistrer
-      </button>
+      <div className="flex items-center gap-4">
+        <button
+          type="submit"
+          disabled={enCours}
+          className="rounded bg-marque px-4 py-2 text-white hover:bg-marque-fonce disabled:opacity-60"
+        >
+          Enregistrer
+        </button>
+        <Link href="/espace-client" className="text-sm hover:text-marque">
+          Annuler
+        </Link>
+      </div>
     </form>
   )
 }

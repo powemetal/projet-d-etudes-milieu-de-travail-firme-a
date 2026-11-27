@@ -100,13 +100,14 @@ model CompteUtilisateurRole {
 }
 
 model Eleve {
-  eleveId       Int                @id @default(autoincrement())
-  compteId      Int
-  prenom        String
-  nom           String
-  dateNaissance DateTime           @db.Date
-  compte        CompteUtilisateur  @relation(fields: [compteId], references: [compteId])
-  inscriptions  InscriptionEleve[]
+  eleveId        Int                @id @default(autoincrement())
+  compteId       Int
+  prenom         String
+  nom            String
+  dateNaissance  DateTime           @db.Date
+  consentementLe DateTime // ENF-05 : date du consentement du parent à la collecte.
+  compte         CompteUtilisateur  @relation(fields: [compteId], references: [compteId])
+  inscriptions   InscriptionEleve[]
 
   @@index([compteId])
 }
