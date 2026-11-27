@@ -33,20 +33,24 @@
 | # | Ce que fait le personnage | Ce que l'on voit à l'écran | User story et critère démontré |
 |---|---|---|---|
 | 1 | Mélanie ajoute sa deuxième fille - Marie-Claude Roy - dans son compte | Espace client et formulaire d'ajout d'un enfant | US1 CA #3 |
-| 2 | Mélanie choisi son premier enfant Megane Roy et le cours de Jazz sur la page des cours, mais celui-ci est complet | La page Cours, le message cours complet | US1 CA #2 |
-| 3 | Mélanie inscrit alors Megane au cours de Hip-Hop et puis elle choisit Marie-Claude pour l'inscrire au cours de Ballet |  | US1 CA #1 et 3 |
-| 4 | Mélanie va ensuite sur son panier pour payer le cours de ses enfants | Le panier affiche les cours choisis avec l'enfant associé au bon cours, sans avoir besoin de retaper les informations des enfants | US1 CA #3 |
-| 5 | Mélanie paye puis vois dans son espace client que ses enfants sont inscrits a leur cours | Un message de confirmation est affiché, le page espace client avec un enfant en Hip-Hop et un autre en Ballet | US1 |
+| 2 | Mélanie choisi son premier enfant Megane Roy et le cours de Jazz sur la page des cours, mais celui-ci est complet | La page Cours (choix de l'enfant « Mégane Roy »), le bouton « Complet » désactivé sur le cours de Jazz | US1 CA #2 |
+| 3 | Mélanie inscrit alors Megane au cours de Hip-Hop et puis elle choisit Marie-Claude pour l'inscrire au cours de Ballet | Le bouton « Ajouter » de chaque cours, le message « ajouté au panier » et le compteur du panier dans l'entête | US1 CA #1 et 3 |
+| 4 | Mélanie va ensuite sur son panier pour payer le cours de ses enfants | Le panier affiche les cours choisis avec l'enfant associé au bon cours (jour et heure), le rabais de 10 % pour plusieurs enfants, les taxes et le total, sans avoir besoin de retaper les informations des enfants | US1 CA #3 |
+| 5 | Mélanie paye puis vois dans son espace client que ses enfants sont inscrits a leur cours | « Passer à la caisse » affiche la page de confirmation (places réservées jusqu'à HH h MM, paiement en ligne bientôt disponible). L'espace client montre un enfant en Hip-Hop et un autre en Ballet, avec le statut « Réservée jusqu'à HH h MM, paiement à venir » | US1 |
 
-**Données de démonstration** (fictives et réalistes : de vrais noms inventés, pas « test test ») : …
+**Données de démonstration** (fictives et réalistes : de vrais noms inventés, pas « test test ») :
+
+- Compte parent : Mélanie Roy (compte Clerk créé pour la démo, courriel fictif).
+- Enfants : Mégane Roy, créée dans le compte avant la démo ; Marie-Claude Roy, ajoutée en direct à l'étape 1.
+- Cours (données du seed) : Jazz (complet : ses 4 places sont prises), Hip-Hop débutant et Ballet enfant (places disponibles).
+- Préparation : lancer le seed sur la base de production, puis créer le compte de démo et Mégane (le seed efface toutes les données).
 
 ## 4. Ce qui n'est pas terminé (1 minute)
 
 *Dites-le avant que le client le découvre.*
 
-- Le système de paiement n'est pas en place, pour le moment on le bypass.
+- Le système de paiement n'est pas en place, pour le moment on le bypass : « Passer à la caisse » réserve les places pendant 30 minutes, sans paiement.
 - Le système d'administration pour ajouter un cours, on utilise présentement des données factices.
-- L'inscription d'un utilisateur au site n'est pas encore en place.
 
 ## 5. Les questions au client (2 minutes et plus)
 
