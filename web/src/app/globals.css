@@ -1,25 +1,80 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Design tokens — Studio Pirouette
+   Modifier une valeur ici met à jour tout le site.
+   ========================================================================== */
 :root {
-  --background: #fdf8f6;
-  --foreground: #2a1f2d;
-  --marque: #8e3b6b;
-  --marque-fonce: #6b2a50;
-  --accent: #f4d9e6;
+  /* --- Couleurs --- */
+  --couleur-SP1: #4a4063; /* fond navbar, carte Nouvelles, footer */
+  --couleur-SP2: #783f8e; /* fond du bandeau, séparateurs */
+  --couleur-SP3: #c8c6d7; /* liens navbar, paragraphes sur fond foncé, texte des boutons */
+  --couleur-SP4: #bfacc8; /* titres sur fond foncé */
+  --couleur-SP5: #4f1271; /* liseré du bandeau, fond des boutons */
+  --couleur-fond: #f7f7f7; /* fond de page */
+  --couleur-blanc: #ffffff; /* texte du bandeau et du footer */
+
+  /* --- Formes --- */
+  --rayon-carte: 2rem;
+  --rayon-bouton: 1rem;
+  --ombre-entete: 0 4px 6px rgb(0 0 0 / 0.25);
+
+  /* --- Styles de texte (taille fluide : plancher mobile, valeur maquette) --- */
+  --texte-titre-1-taille: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); /* 32px */
+  --texte-titre-1-graisse: 800;
+  --texte-titre-1-style: italic;
+  --texte-titre-1-interligne: 1.1;
+
+  --texte-titre-2-taille: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem); /* 24px */
+  --texte-titre-2-graisse: 800;
+  --texte-titre-2-style: italic;
+  --texte-titre-2-interligne: 1.2;
+
+  --texte-corps-italique-taille: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem); /* 24px */
+  --texte-corps-italique-graisse: 400;
+  --texte-corps-italique-style: italic;
+  --texte-corps-italique-interligne: 1.5;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-marque: var(--marque);
-  --color-marque-fonce: var(--marque-fonce);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Classes Tailwind : bg-SP1, text-SP3, border-SP5, bg-fond, text-blanc… */
+  --color-SP1: var(--couleur-SP1);
+  --color-SP2: var(--couleur-SP2);
+  --color-SP3: var(--couleur-SP3);
+  --color-SP4: var(--couleur-SP4);
+  --color-SP5: var(--couleur-SP5);
+  --color-fond: var(--couleur-fond);
+  --color-blanc: var(--couleur-blanc);
+
+  --font-sans: var(--font-poppins);
+}
+
+@utility texte-titre-1 {
+  font-family: var(--font-poppins), sans-serif;
+  font-size: var(--texte-titre-1-taille);
+  font-weight: var(--texte-titre-1-graisse);
+  font-style: var(--texte-titre-1-style);
+  line-height: var(--texte-titre-1-interligne);
+}
+
+@utility texte-titre-2 {
+  font-family: var(--font-poppins), sans-serif;
+  font-size: var(--texte-titre-2-taille);
+  font-weight: var(--texte-titre-2-graisse);
+  font-style: var(--texte-titre-2-style);
+  line-height: var(--texte-titre-2-interligne);
+}
+
+@utility texte-corps-italique {
+  font-family: var(--font-poppins), sans-serif;
+  font-size: var(--texte-corps-italique-taille);
+  font-weight: var(--texte-corps-italique-graisse);
+  font-style: var(--texte-corps-italique-style);
+  line-height: var(--texte-corps-italique-interligne);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--couleur-fond);
+  color: var(--couleur-SP1);
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
 }

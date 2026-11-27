@@ -1,36 +1,52 @@
+import Image from "next/image";
 import Link from "next/link";
+
+import { nouvelles } from "@/lib/nouvelles";
 
 export default function Accueil() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <div className="grid overflow-hidden rounded-lg border border-accent md:grid-cols-2">
-        <section
-          aria-labelledby="titre-nouvelles"
-          className="bg-marque-fonce p-8 text-white md:min-h-96"
-        >
-          <h1 id="titre-nouvelles" className="text-2xl font-bold">
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:py-16">
+      <section
+        aria-labelledby="titre-nouvelles"
+        className="grid overflow-hidden rounded-[var(--rayon-carte)] md:grid-cols-2"
+      >
+        <div className="bg-SP1 px-6 py-10 sm:px-12 sm:py-14">
+          <h1 id="titre-nouvelles" className="sr-only">
             Nouvelles
           </h1>
-          <p className="mt-4">
-            Bienvenue au Studio Pirouette ! Les inscriptions à la session
-            d&apos;hiver ouvrent le 15 décembre.
-          </p>
-        </section>
-        <div
-          role="img"
-          aria-label="Photo d'un cours de danse (à venir)"
-          className="flex min-h-56 items-center justify-center bg-accent p-8 text-center text-marque-fonce md:min-h-96"
-        >
-          Photo cours de danse
+          {nouvelles.map((nouvelle, index) => (
+            <article key={nouvelle.id}>
+              {index > 0 && (
+                <hr className="my-10 rounded-full border-t-4 border-SP2" />
+              )}
+              <h2 className="texte-titre-2 text-SP4">{nouvelle.titre}</h2>
+              <div className="mt-4 space-y-6">
+                {nouvelle.paragraphes.map((paragraphe) => (
+                  <p key={paragraphe} className="texte-corps-italique text-SP3">
+                    {paragraphe}
+                  </p>
+                ))}
+              </div>
+            </article>
+          ))}
         </div>
-      </div>
+        <div className="relative min-h-72">
+          <Image
+            src="/images/accueil/nouvelles.jpeg"
+            alt="Des enfants souriants dansent ensemble dans un studio de danse."
+            fill
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+      </section>
 
-      <div className="mt-6 flex md:justify-end">
+      <div className="mt-12 flex md:justify-end">
         <Link
           href="/cours"
-          className="w-full rounded bg-marque px-6 py-3 text-center font-semibold text-white hover:bg-marque-fonce md:w-auto"
+          className="texte-titre-1 w-full rounded-[var(--rayon-bouton)] bg-SP5 px-12 py-4 text-center text-SP3 transition-colors hover:text-SP4 md:w-auto md:max-w-[16rem]"
         >
-          Accéder aux cours
+          Voir les cours
         </Link>
       </div>
     </div>
