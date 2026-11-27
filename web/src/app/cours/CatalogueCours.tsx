@@ -28,12 +28,15 @@ export default function CatalogueCours({
   cours,
   eleves,
   etat,
+  eleveInitialId,
 }: {
   cours: CoursCatalogue[]
   eleves: EleveCatalogue[]
   etat: EtatCompte
+  // Enfant présélectionné (?eleve=), déjà validé côté serveur contre le compte.
+  eleveInitialId: number | null
 }) {
-  const [eleveId, setEleveId] = useState<number | null>(eleves[0]?.eleveId ?? null)
+  const [eleveId, setEleveId] = useState<number | null>(eleveInitialId)
   const [message, setMessage] = useState<Message>(null)
   const [enCours, demarrer] = useTransition()
   const pret = etat === "pret" && eleveId !== null

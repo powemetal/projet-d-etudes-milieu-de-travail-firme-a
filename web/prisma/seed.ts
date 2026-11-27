@@ -2,6 +2,7 @@ import "dotenv/config"
 
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "../src/generated/prisma/client"
+import { calculerFacture } from "../src/lib/facture"
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({
         connectionString: process.env.DATABASE_URL
@@ -193,26 +194,6 @@ async function main(){
         }
     })
 
-    const coursJazz = await prisma.cours.create({
-        data: {
-            salleId: localA2.salleId,
-            professeurId: profBallet.professeurId,
-            nom: "Jazz",
-            discipline: "Jazz",
-            description: "Cours de jazz",
-            image: "https://i.postimg.cc/fLFZ8Z9P/card-jazz.jpg",
-            jourSemaine: "MARDI",
-            heureDebut: new Date("1970-01-01T18:30:00Z"), //date bidon, seule l'heure sera conservée dans postgres
-            dureeMinutes: 55,
-            nombreCours: 14,
-            capacite: 8,
-            prixSessionCents: 9600,
-            session: "HIVER",
-            annee: 2027,
-            dateDebutSession: new Date("2027-01-12"),
-        }
-    })
-
     const coursBallet = await prisma.cours.create({
         data: {
             salleId: localA2.salleId,
@@ -227,6 +208,28 @@ async function main(){
             nombreCours: 14,
             capacite: 8,
             prixSessionCents: 12000,
+            session: "HIVER",
+            annee: 2027,
+            dateDebutSession: new Date("2027-01-12"),
+        }
+    })
+
+    // Démo 1 : cours complet. Sa capacité (4) est entièrement prise par les
+    // inscriptions CONFIRMEE des 4 élèves du seed (voir COMMANDES JAZZ plus bas).
+    const coursJazz = await prisma.cours.create({
+        data: {
+            salleId: localA1.salleId,
+            professeurId: profBallet.professeurId,
+            nom: "Jazz",
+            discipline: "Jazz",
+            description: "Cours de jazz en petit groupe : technique, rythme et chorégraphies sur des musiques entraînantes.",
+            image: "https://i.postimg.cc/fLFZ8Z9P/card-jazz.jpg",
+            jourSemaine: "MARDI",
+            heureDebut: new Date("1970-01-01T18:30:00Z"), //date bidon, seule l'heure sera conservée dans postgres
+            dureeMinutes: 55,
+            nombreCours: 12,
+            capacite: 4,
+            prixSessionCents: 9600,
             session: "HIVER",
             annee: 2027,
             dateDebutSession: new Date("2027-01-12"),
@@ -396,6 +399,55 @@ async function main(){
             stripePaymentIntentId: "pi_local_daphnee"
         }
     })
+
+    //COMMANDES JAZZ (démo 1 : remplissent le cours de Jazz)
+    // Une commande payée par parent; montants calculés comme à la caisse (RM-03, RM-11).
+    const inscriptionsJazz = [
+        { compte: anne, numero: "CMD-2026-0004", eleves: [annabelle] },
+        { compte: boris, numero: "CMD-2026-0005", eleves: [billy, bobby] },
+        { compte: daphnee, numero: "CMD-2026-0006", eleves: [delphine] },
+    ]
+    for (const { compte, numero, eleves } of inscriptionsJazz) {
+        const facture = calculerFacture(
+            eleves.map((e) => ({ eleveId: e.eleveId, prixCents: coursJazz.prixSessionCents })),
+        )
+        await prisma.commande.create({
+            data: {
+                compteId: compte.compteId,
+                numero,
+                sousTotalCents: facture.sousTotalCents,
+                rabaisCents: facture.rabaisCents,
+                tpsCents: facture.tpsCents,
+                tvqCents: facture.tvqCents,
+                totalCents: facture.totalCents,
+                modePaiement: "UNIQUE",
+                statut: "PAYEE",
+                stripeCheckoutSessionId: `cs_local_jazz_${compte.compteId}`,
+                expireLe: new Date("2026-11-20"),
+                inscriptions: {
+                    create: eleves.map((e, i) => ({
+                        eleveId: e.eleveId,
+                        coursId: coursJazz.coursId,
+                        prixInscriptionCents: coursJazz.prixSessionCents,
+                        nomCoursSnapshot: coursJazz.nom,
+                        rabaisCents: facture.lignes[i].rabaisCents,
+                        tpsCents: facture.lignes[i].tpsCents,
+                        tvqCents: facture.lignes[i].tvqCents,
+                        statut: "CONFIRMEE" as const,
+                    })),
+                },
+                paiements: {
+                    create: {
+                        montantCents: facture.totalCents,
+                        dateEcheance: new Date("2026-11-20"),
+                        datePaiement: new Date("2026-11-20"),
+                        statut: "PAYE",
+                        stripePaymentIntentId: `pi_local_jazz_${compte.compteId}`,
+                    },
+                },
+            },
+        })
+    }
 
     //DEMANDE DE REMBOURSEMENT
     await prisma.demandeRemboursement.create({

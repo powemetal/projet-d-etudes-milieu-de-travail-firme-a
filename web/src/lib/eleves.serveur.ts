@@ -24,6 +24,7 @@ const selectionEleve = (maintenant: Date) => ({
     select: {
       inscriptionId: true,
       statut: true,
+      commande: { select: { expireLe: true } },
       cours: {
         select: {
           coursId: true,

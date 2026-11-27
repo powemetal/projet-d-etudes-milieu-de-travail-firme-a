@@ -10,6 +10,7 @@ import CatalogueCours, {
   type EleveCatalogue,
   type EtatCompte,
 } from "./CatalogueCours"
+import { choisirEleve } from "./selection-eleve"
 
 export const metadata: Metadata = { title: "Nos cours" }
 export const dynamic = "force-dynamic"
@@ -46,7 +47,12 @@ async function chargerEleves(): Promise<{ etat: EtatCompte; eleves: EleveCatalog
   return { etat: eleves.length > 0 ? "pret" : "sansEleve", eleves }
 }
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ eleve?: string | string[] }>
+}) {
+  const { eleve: eleveDemande } = await searchParams
   let cours: CoursCatalogue[]
   let etat: EtatCompte
   let eleves: EleveCatalogue[]
@@ -77,7 +83,12 @@ export default async function Page() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
       <h1 className="texte-titre-1 mb-6 text-SP2">Nos cours</h1>
-      <CatalogueCours cours={cours} eleves={eleves} etat={etat} />
+      <CatalogueCours
+        cours={cours}
+        eleves={eleves}
+        etat={etat}
+        eleveInitialId={choisirEleve(eleves, eleveDemande)?.eleveId ?? null}
+      />
     </div>
   )
 }
