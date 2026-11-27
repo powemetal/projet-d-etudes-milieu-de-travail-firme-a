@@ -3,7 +3,7 @@
 > Dépôt du projet de session du cours **420-946-MA — Projet d'étude sur le milieu de travail** (Collège de Maisonneuve, automne 2026).
 > **État actuel : sprint 0.** L'application `web/` est initialisée (Next.js + Prisma). L'authentification (Clerk) et les paiements (Stripe) seront intégrés pendant les prochains sprints.
 
-## 👥 L'équipe
+## 👥 L'équipe 
 
 | Nom | Rôle dans la firme | Utilisateur GitHub |
 |---|---|---|
