@@ -8,8 +8,20 @@ import { aUnDesRoles } from "@/lib/roles";
 const classeLien =
   "texte-titre-2 uppercase text-SP3 transition-colors hover:text-SP4";
 
+// L'en-tête est rendu sur toutes les pages (layout racine) : une erreur ici
+// rendrait tout le site inaccessible aux utilisateurs connectés (#103).
+// En cas d'échec, on journalise et on affiche l'en-tête sans le lien admin.
+async function lireCompteSansEchec() {
+  try {
+    return await obtenirCompteCourant();
+  } catch (erreur) {
+    console.error("Entete : impossible de charger le compte courant", erreur);
+    return null;
+  }
+}
+
 export default async function Entete() {
-  const compte = await obtenirCompteCourant();
+  const compte = await lireCompteSansEchec();
   const estAdmin = compte ? aUnDesRoles(compte.roles, ["ADMIN"]) : false;
   const estProf = compte ? aUnDesRoles(compte.roles, ["PROFESSEUR"]) : false;
   const lienEspacePro = estAdmin ? "/admin" : estProf ? "/prof" : null;
