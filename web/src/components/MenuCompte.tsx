@@ -55,7 +55,7 @@ export default function MenuCompte() {
         <div
           id="menu-compte"
           role="menu"
-          className="absolute right-0 top-full z-20 mt-3 min-w-48 overflow-hidden rounded-[var(--rayon-bouton)] bg-SP1 py-2 shadow-[var(--ombre-entete)] ring-1 ring-SP2"
+          className="absolute right-0 top-full z-20 mt-3 min-w-48 overflow-hidden rounded-[var(--rayon-bouton)] bg-SP1 py-2 shadow-[var(--ombre-entete)] ring-2 ring-SP3"
         >
           <SignOutButton redirectUrl="/">
             <button
