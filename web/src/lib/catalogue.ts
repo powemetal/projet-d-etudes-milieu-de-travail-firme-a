@@ -59,3 +59,10 @@ export function formaterPrixCourt(cents: number): string {
   const reste = Math.abs(cents % 100)
   return reste === 0 ? `${dollars}$` : `${dollars},${String(reste).padStart(2, "0")}$`
 }
+
+// Format compact avec cents du panier : « 85,00$ ».
+export function formaterMontant(cents: number): string {
+  const signe = cents < 0 ? "-" : ""
+  const absolu = Math.abs(cents)
+  return `${signe}${Math.trunc(absolu / 100)},${String(absolu % 100).padStart(2, "0")}$`
+}

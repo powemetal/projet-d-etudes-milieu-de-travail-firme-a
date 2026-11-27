@@ -4,6 +4,7 @@ import {
   disciplineValide,
   formaterHeure,
   formaterHeureCourte,
+  formaterMontant,
   formaterPrix,
   formaterPrixCourt,
 } from "./catalogue"
@@ -37,5 +38,11 @@ describe("catalogue", () => {
     expect(formaterPrixCourt(12000)).toBe("120$")
     expect(formaterPrixCourt(12050)).toBe("120,50$")
     expect(formaterPrixCourt(8505)).toBe("85,05$")
+  })
+
+  it("formate un montant du panier avec ses cents", () => {
+    expect(formaterMontant(8500)).toBe("85,00$")
+    expect(formaterMontant(923)).toBe("9,23$")
+    expect(formaterMontant(-2050)).toBe("-20,50$")
   })
 })
