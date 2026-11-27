@@ -180,7 +180,7 @@ async function main(){
             nom: "Hip-Hop débutant",
             discipline: "Hip-Hop",
             description: "Cours de Hip-Hop moderne pour petits et grands, tous les niveaux sont les bienvenues.",
-            image: "",
+            image: "https://i.postimg.cc/qRY01035/card-hip-hop.webp",
             jourSemaine: "JEUDI",
             heureDebut: new Date("1970-01-01T18:30:00Z"), //date bidon, seule l'heure sera conservée dans postgres
             dureeMinutes: 55,
@@ -193,6 +193,26 @@ async function main(){
         }
     })
 
+    const coursJazz = await prisma.cours.create({
+        data: {
+            salleId: localA2.salleId,
+            professeurId: profBallet.professeurId,
+            nom: "Jazz",
+            discipline: "Jazz",
+            description: "Cours de jazz",
+            image: "https://i.postimg.cc/fLFZ8Z9P/card-jazz.jpg",
+            jourSemaine: "MARDI",
+            heureDebut: new Date("1970-01-01T18:30:00Z"), //date bidon, seule l'heure sera conservée dans postgres
+            dureeMinutes: 55,
+            nombreCours: 14,
+            capacite: 8,
+            prixSessionCents: 9600,
+            session: "HIVER",
+            annee: 2027,
+            dateDebutSession: new Date("2027-01-12"),
+        }
+    })
+
     const coursBallet = await prisma.cours.create({
         data: {
             salleId: localA2.salleId,
@@ -200,8 +220,8 @@ async function main(){
             nom: "Ballet enfant",
             discipline: "Ballet",
             description: "Cours d'introduction au ballet pour les enfants de 6 à 10 ans",
-            image: "https://i.pinimg.com/originals/ac/e0/c4/ace0c4ce9580ccf28852bbc264321d39.jpg",
-            jourSemaine: "MARDI",
+            image: "https://i.postimg.cc/XJh3s3CH/card-ballet.jpg",
+            jourSemaine: "MERCREDI",
             heureDebut: new Date("1970-01-01T19:00:00Z"), //date bidon, seule l'heure sera conservée dans postgres
             dureeMinutes: 55,
             nombreCours: 14,
