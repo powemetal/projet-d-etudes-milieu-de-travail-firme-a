@@ -183,6 +183,13 @@ export async function viderPanierDuCompte(compteId: number): Promise<void> {
   })
 }
 
+// Nombre d'articles dans le panier du compte (compteur de l'entête, #64).
+export async function compterArticlesPanier(compteId: number): Promise<number> {
+  return prisma.inscriptionEleve.count({
+    where: { commande: { compteId, statut: "PANIER" } },
+  })
+}
+
 export type ArticlePanier = {
   inscriptionId: number
   eleveId: number

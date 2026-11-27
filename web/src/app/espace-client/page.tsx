@@ -3,6 +3,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import { formaterHeure, formaterJour } from "@/lib/catalogue";
+import { listerElevesDuCompte } from "@/lib/eleves.serveur";
+import AjoutEleve from "./eleves/AjoutEleve";
+import CarteEleve, { type DonneesCarteEleve } from "./eleves/CarteEleve";
+import { libelleStatutInscription } from "./eleves/statut";
+
+// dateNaissance est stockée en @db.Date (minuit UTC) : on l'affiche en UTC.
+const formatDateNaissance = new Intl.DateTimeFormat("fr-CA", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
 
 export const metadata: Metadata = { title: "Mon espace client" };
 export const dynamic = "force-dynamic";
@@ -17,6 +28,23 @@ export default async function Page() {
     { libelle: "Courriel", valeur: compte.email },
     { libelle: "Téléphone", valeur: compte.telephone },
   ];
+
+  // Le compteId vient du compte connecté : un parent ne voit que ses enfants.
+  const eleves: DonneesCarteEleve[] = (
+    await listerElevesDuCompte(compte.compteId)
+  ).map((e) => ({
+    eleveId: e.eleveId,
+    prenom: e.prenom,
+    nom: e.nom,
+    dateNaissanceIso: e.dateNaissance.toISOString().slice(0, 10),
+    dateNaissanceAffichee: formatDateNaissance.format(e.dateNaissance),
+    cours: e.inscriptions.map((i) => ({
+      cle: i.inscriptionId,
+      ligne: `${i.cours.nom} — ${formaterJour(i.cours.jourSemaine)} ${formaterHeure(i.cours.heureDebut)} — ${i.cours.salle.nom}`,
+      professeur: `${i.cours.professeur.compte.prenom} ${i.cours.professeur.compte.nom}`,
+      statut: libelleStatutInscription(i.statut, i.commande.expireLe),
+    })),
+  }));
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
@@ -41,7 +69,15 @@ export default async function Page() {
           Mes enfants
         </h2>
         {/* Lot 03 : cartes élèves (#62) */}
-        <p className="mt-2">Cette section sera bientôt disponible.</p>
+        <div className="mt-4 flex flex-col gap-4">
+          {eleves.length === 0 && (
+            <p>Aucun enfant enregistré.</p>
+          )}
+          {eleves.map((e) => (
+            <CarteEleve key={e.eleveId} eleve={e} />
+          ))}
+          <AjoutEleve />
+        </div>
       </section>
 
       <div className="mt-8 flex flex-wrap gap-4">

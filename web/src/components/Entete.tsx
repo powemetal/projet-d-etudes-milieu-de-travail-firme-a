@@ -4,6 +4,7 @@ import { Show } from "@clerk/nextjs";
 
 import MenuCompte from "@/components/MenuCompte";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import { compterArticlesPanier } from "@/lib/panier.serveur";
 import { aUnDesRoles } from "@/lib/roles";
 
 const classeLien =
@@ -23,8 +24,20 @@ async function lireCompteSansEchec() {
   }
 }
 
+// Compteur du panier (#64) : même règle, une erreur ne doit pas bloquer le site.
+async function compterPanierSansEchec(compteId: number) {
+  try {
+    return await compterArticlesPanier(compteId);
+  } catch (erreur) {
+    unstable_rethrow(erreur);
+    console.error("Entete : impossible de compter le panier", erreur);
+    return 0;
+  }
+}
+
 export default async function Entete() {
   const compte = await lireCompteSansEchec();
+  const articlesPanier = compte ? await compterPanierSansEchec(compte.compteId) : 0;
   const estAdmin = compte ? aUnDesRoles(compte.roles, ["ADMIN"]) : false;
   const estProf = compte ? aUnDesRoles(compte.roles, ["PROFESSEUR"]) : false;
   const lienEspacePro = estAdmin ? "/admin" : estProf ? "/prof" : null;
@@ -71,20 +84,34 @@ export default async function Entete() {
           </Show>
           <Link
             href="/panier"
-            aria-label="Panier"
+            aria-label={
+              articlesPanier > 0
+                ? `Panier, ${articlesPanier} ${articlesPanier > 1 ? "articles" : "article"}`
+                : "Panier"
+            }
             className="text-SP3 transition-colors hover:text-SP4"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="h-8 w-8"
-              aria-hidden="true"
-            >
-              <path d="M2 3a1 1 0 0 1 1-1h1.6a1.5 1.5 0 0 1 1.46 1.16L6.3 4H20a1 1 0 0 1 .97 1.24l-1.8 7.2A2 2 0 0 1 17.23 14H8.1l.3 1.5H18a1 1 0 1 1 0 2H7.6a1.5 1.5 0 0 1-1.47-1.2L4.3 4H3a1 1 0 0 1-1-1Z" />
-              <circle cx="9" cy="20" r="1.6" />
-              <circle cx="17" cy="20" r="1.6" />
-            </svg>
+            <span className="relative flex">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-8 w-8"
+                aria-hidden="true"
+              >
+                <path d="M2 3a1 1 0 0 1 1-1h1.6a1.5 1.5 0 0 1 1.46 1.16L6.3 4H20a1 1 0 0 1 .97 1.24l-1.8 7.2A2 2 0 0 1 17.23 14H8.1l.3 1.5H18a1 1 0 1 1 0 2H7.6a1.5 1.5 0 0 1-1.47-1.2L4.3 4H3a1 1 0 0 1-1-1Z" />
+                <circle cx="9" cy="20" r="1.6" />
+                <circle cx="17" cy="20" r="1.6" />
+              </svg>
+              {articlesPanier > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-2 -top-2 min-w-5 rounded-full bg-SP5 px-1 text-center text-xs font-extrabold text-SP3"
+                >
+                  {articlesPanier}
+                </span>
+              )}
+            </span>
           </Link>
           <Show when="signed-in">
             <MenuCompte />
