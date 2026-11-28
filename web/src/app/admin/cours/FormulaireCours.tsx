@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import ImageCours from "@/components/ImageCours"
 import { startTransition, useActionState, useId, useState } from "react"
 import {
   classeBoutonAnnuler,
@@ -148,16 +149,16 @@ export default function FormulaireCours({
           {image && (
             <figure className="flex flex-col items-center gap-2">
               <figcaption className="text-sm text-SP3">Image sélectionnée:</figcaption>
-              {imageInvalide ? (
-                <p className="text-sm italic text-SP3">Aperçu indisponible pour cette adresse.</p>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={image}
-                  alt=""
-                  onError={() => setImageInvalide(true)}
-                  className="aspect-[3/2] w-full max-w-md rounded-[var(--rayon-bouton)] object-cover"
-                />
+              <ImageCours
+                src={image}
+                alt=""
+                onDefaut={() => setImageInvalide(true)}
+                className="w-full max-w-md rounded-[var(--rayon-bouton)]"
+              />
+              {imageInvalide && (
+                <p className="text-sm italic text-SP3">
+                  Image introuvable ou trop lente : l&apos;image par défaut sera affichée.
+                </p>
               )}
             </figure>
           )}
