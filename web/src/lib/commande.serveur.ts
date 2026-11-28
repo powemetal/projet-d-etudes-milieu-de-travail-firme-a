@@ -4,6 +4,7 @@ export type CommandeReserveeDetail = {
   commandeId: number
   numero: string
   expireLe: Date
+  rabaisCents: number
   totalCents: number
   inscriptions: {
     inscriptionId: number
@@ -30,6 +31,7 @@ export async function lireCommandeReservee(
       commandeId: true,
       numero: true,
       expireLe: true,
+      rabaisCents: true,
       totalCents: true,
       inscriptions: {
         orderBy: { inscriptionId: "asc" },

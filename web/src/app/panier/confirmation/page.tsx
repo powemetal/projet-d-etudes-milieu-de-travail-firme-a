@@ -54,6 +54,13 @@ export default async function Page({
             </li>
           ))}
         </ul>
+        {/* Montant figé à la caisse (RM-08), jamais recalculé ici. */}
+        {commande.rabaisCents > 0 && (
+          <p className="mt-4">
+            Rabais fratrie (2 enfants ou plus) :{" "}
+            {formaterPrix(-commande.rabaisCents)}
+          </p>
+        )}
         <p className="mt-4 font-bold">
           Total : {formaterPrix(commande.totalCents)}
         </p>
