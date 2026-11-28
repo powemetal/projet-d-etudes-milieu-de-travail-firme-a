@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { ajouterAuPanier } from "@/app/panier/actions"
 import { IMAGE_COURS_DEFAUT } from "@/lib/catalogue"
+import SelecteurPersonne from "./SelecteurPersonne"
 
 export type CoursCatalogue = {
   coursId: number
@@ -60,36 +61,17 @@ export default function CatalogueCours({
   return (
     <>
       <div>
-        <label htmlFor="personne" className="text-lg font-extrabold italic text-SP2">
+        <p id="libelle-personne" className="text-lg font-extrabold italic text-SP2">
           Personne à inscrire:
-        </label>
-        <div className="relative mt-1">
-          <select
-            id="personne"
-            value={eleveId ?? ""}
-            onChange={(e) => setEleveId(Number(e.target.value))}
-            disabled={etat !== "pret"}
-            className="w-full appearance-none rounded-md bg-SP3 px-10 py-2 text-center text-lg italic text-SP2 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {etat === "pret" ? (
-              eleves.map((e) => (
-                <option key={e.eleveId} value={e.eleveId}>
-                  {e.nomComplet}
-                </option>
-              ))
-            ) : (
-              <option value="">{MESSAGES_ETAT[etat]}</option>
-            )}
-          </select>
-          <svg
-            viewBox="0 0 20 12"
-            fill="currentColor"
-            aria-hidden="true"
-            className="pointer-events-none absolute right-4 top-1/2 h-3 w-5 -translate-y-1/2 text-SP1"
-          >
-            <path d="M0 0h20L10 12Z" />
-          </svg>
-        </div>
+        </p>
+        <SelecteurPersonne
+          idLibelle="libelle-personne"
+          eleves={eleves}
+          valeur={eleveId}
+          onChange={setEleveId}
+          desactive={etat !== "pret"}
+          texteDesactive={etat === "pret" ? "" : MESSAGES_ETAT[etat]}
+        />
         {/* Espace réservé aux messages, sous le sélecteur : invisible tant qu'il
             est vide, mais sa hauteur est conservée pour que les cartes ne bougent pas. */}
         <div aria-live="polite" className="mt-2 flex min-h-12 items-center justify-center text-center">
