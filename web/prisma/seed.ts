@@ -84,7 +84,7 @@ async function main(){
         }
     })
 
-    const patrick = await prisma.compteUtilisateur.create({
+    await prisma.compteUtilisateur.create({
         data: {
             clerkId: "user_local_patrick",
             prenom: "Patrick",
@@ -290,7 +290,7 @@ async function main(){
     })
 
     //INSCRIPTIONS D'ELEVES
-    const inscriptionAnnabelle = await prisma.inscriptionEleve.create({
+    await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeAnne.commandeId,
             eleveId: annabelle.eleveId,
@@ -303,7 +303,7 @@ async function main(){
         }
     })
 
-    const inscriptionBilly = await prisma.inscriptionEleve.create({
+    await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeBoris.commandeId,
             eleveId: billy.eleveId,
@@ -317,7 +317,7 @@ async function main(){
         }
     })
 
-    const inscriptionBobby = await prisma.inscriptionEleve.create({
+    await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeBoris.commandeId,
             eleveId: bobby.eleveId,
@@ -331,7 +331,7 @@ async function main(){
         }
     })
 
-    const inscriptionDelphineBallet = await prisma.inscriptionEleve.create({
+    await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeDaphnee.commandeId,
             eleveId: delphine.eleveId,
@@ -343,7 +343,7 @@ async function main(){
         }
     })
 
-    const inscriptionDelphineHipHop = await prisma.inscriptionEleve.create({
+    await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeDaphnee.commandeId,
             eleveId: delphine.eleveId,
@@ -356,7 +356,7 @@ async function main(){
     })
 
     //PAIEMENTS
-    const PaiementAnne = await prisma.paiement.create({
+    await prisma.paiement.create({
         data: {
             commandeId: commandeAnne.commandeId,
             montantCents: commandeAnne.totalCents / 3,
@@ -368,7 +368,7 @@ async function main(){
         }
     })
 
-    const PaiementBoris = await prisma.paiement.create({
+    await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
             montantCents: commandeBoris.totalCents,
@@ -379,7 +379,7 @@ async function main(){
         }
     })
 
-    const PaiementBorisAnnule = await prisma.paiement.create({
+    await prisma.paiement.create({
         data: {
             commandeId: commandeBoris.commandeId,
             montantCents: commandeBoris.totalCents,
@@ -390,7 +390,7 @@ async function main(){
         }
     })
 
-    const PaiementDaphnee = await prisma.paiement.create({
+    await prisma.paiement.create({
         data: {
             commandeId: commandeDaphnee.commandeId,
             montantCents: commandeDaphnee.totalCents,

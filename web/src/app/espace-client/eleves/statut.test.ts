@@ -7,10 +7,10 @@ describe("libelleStatutInscription", () => {
   })
 
   it("donne l'heure de fin de réservation (heure de Montréal)", () => {
-    // 21 h 30 UTC = 16 h 30 à Montréal en novembre (UTC−5).
+    // 21h30 UTC = 16h30 à Montréal en novembre (UTC−5).
     expect(
       libelleStatutInscription("EN_ATTENTE_PAIEMENT", new Date("2026-11-27T21:30:00Z")),
-    ).toBe("Réservée jusqu'à 16 h 30, paiement à venir")
+    ).toBe("Réservée jusqu'à 16h30, paiement à venir")
   })
 
   it.each([
