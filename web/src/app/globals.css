@@ -37,14 +37,14 @@
 }
 
 /* Échelle globale : sur grand écran (≥ 1024 px), tout le site (en rem) est
-   affiché à 70 % de sa taille de maquette, équivalent d'un zoom navigateur
-   à 70 %. Mobile et tablette conservent la taille normale (100 %).
+   affiché à 75 % de sa taille de maquette, équivalent d'un zoom navigateur
+   à 75 %. Mobile et tablette conservent la taille normale (100 %).
    Les breakpoints en rem ne sont pas affectés (ils utilisent la taille
    par défaut du navigateur). Ajuster cette valeur pour changer l'échelle. */
 @layer base {
   @media (min-width: 64rem) {
     html {
-      font-size: 70%;
+      font-size: 75%;
     }
   }
 }
