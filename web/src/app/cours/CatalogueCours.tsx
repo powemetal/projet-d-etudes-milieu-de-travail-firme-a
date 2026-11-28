@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { ajouterAuPanier } from "@/app/panier/actions"
+import { IMAGE_COURS_DEFAUT } from "@/lib/catalogue"
 
 export type CoursCatalogue = {
   coursId: number
@@ -115,7 +116,16 @@ export default function CatalogueCours({
                 className="flex flex-col overflow-hidden rounded-[var(--rayon-carte)]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.image} alt="" className="aspect-[3/2] w-full object-cover" />
+                <img
+                  src={c.image}
+                  alt=""
+                  // Image introuvable (lien brisé) : on bascule sur l'image par défaut, une seule fois.
+                  onError={(e) => {
+                    const img = e.currentTarget
+                    if (!img.src.endsWith(IMAGE_COURS_DEFAUT)) img.src = IMAGE_COURS_DEFAUT
+                  }}
+                  className="aspect-[3/2] w-full object-cover"
+                />
                 <div className="flex flex-1 flex-col items-center bg-gradient-to-b from-SP2 to-SP5 px-4 pb-4 pt-2 text-center">
                   <h2 className="texte-titre-2 text-SP4">{c.nom}</h2>
                   <p className="text-lg italic text-SP3">{c.ligneHoraire}</p>

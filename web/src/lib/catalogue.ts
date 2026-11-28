@@ -67,6 +67,13 @@ export function formaterMontant(cents: number): string {
   return `${signe}${Math.trunc(absolu / 100)},${String(absolu % 100).padStart(2, "0")}$`
 }
 
+// Image affichée quand un cours n'a pas d'image (champ vide).
+export const IMAGE_COURS_DEFAUT = "/images/cours/card-defaut.jpeg"
+
+export function imageCours(image: string | null | undefined): string {
+  return image?.trim() || IMAGE_COURS_DEFAUT
+}
+
 const SAISONS_AFFICHEES: Record<string, string> = {
   HIVER: "Hiver",
   PRINTEMPS: "Printemps",
