@@ -24,10 +24,18 @@ export async function enregistrerProfil(
     return { erreurs: resultat.error.flatten().fieldErrors }
   }
 
-  await prisma.compteUtilisateur.update({
-    where: { compteId: compte.compteId },
-    data: resultat.data,
-  })
+  // US-17 : le profil élève du titulaire garde le prénom et le nom du compte.
+  const { prenom, nom } = resultat.data
+  await prisma.$transaction([
+    prisma.compteUtilisateur.update({
+      where: { compteId: compte.compteId },
+      data: resultat.data,
+    }),
+    prisma.eleve.updateMany({
+      where: { compteId: compte.compteId, estTitulaire: true },
+      data: { prenom, nom },
+    }),
+  ])
   revalidatePath("/espace-client")
   redirect("/espace-client")
 }

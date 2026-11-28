@@ -5,10 +5,16 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { obtenirCompteCourant } from "@/lib/compte.serveur"
 import { prisma } from "@/lib/db"
-import { schemaCreationEleve, schemaEleve } from "@/lib/validation/eleve"
+import {
+  schemaCreationEleve,
+  schemaCreationTitulaire,
+  schemaEleve,
+  schemaModificationTitulaire,
+} from "@/lib/validation/eleve"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 
 const INTROUVABLE: EtatFormulaire = { message: "Élève introuvable." }
+const DEJA_TITULAIRE: EtatFormulaire = { message: "Votre profil d'élève existe déjà." }
 const MESSAGE_INSCRIPTIONS =
   "Suppression refusée : cet élève a déjà été inscrit à un cours. Son profil est conservé pour l'historique des inscriptions."
 
@@ -38,6 +44,47 @@ export async function ajouterEleve(
   return {}
 }
 
+// US-17 : le titulaire du compte s'inscrit lui-même. Son prénom et son nom
+// viennent du compte; un seul profil titulaire par compte.
+export async function ajouterTitulaire(
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const compteId = await exigerCompteId()
+  const r = schemaCreationTitulaire.safeParse(Object.fromEntries(formData))
+  if (!r.success) return erreursDe(r.error)
+
+  const cree = await prisma.$transaction(async (tx) => {
+    // Le verrou sur le compte sérialise deux envois simultanés du formulaire.
+    await tx.$queryRaw`SELECT 1 FROM "CompteUtilisateur" WHERE "compteId" = ${compteId} FOR UPDATE`
+    const existant = await tx.eleve.findFirst({
+      where: { compteId, estTitulaire: true },
+      select: { eleveId: true },
+    })
+    if (existant) return false
+
+    const compte = await tx.compteUtilisateur.findUniqueOrThrow({
+      where: { compteId },
+      select: { prenom: true, nom: true },
+    })
+    await tx.eleve.create({
+      data: {
+        compteId,
+        prenom: compte.prenom,
+        nom: compte.nom,
+        dateNaissance: r.data.dateNaissance,
+        estTitulaire: true,
+        consentementLe: new Date(),
+      },
+    })
+    return true
+  })
+  if (!cree) return DEJA_TITULAIRE
+
+  revalidatePath("/espace-client")
+  return {}
+}
+
 export async function modifierEleve(
   eleveId: number,
   _etat: EtatFormulaire,
@@ -45,7 +92,17 @@ export async function modifierEleve(
 ): Promise<EtatFormulaire> {
   const compteId = await exigerCompteId()
   if (!schemaEleveId.safeParse(eleveId).success) return INTROUVABLE
-  const r = schemaEleve.safeParse(Object.fromEntries(formData))
+
+  const eleve = await prisma.eleve.findFirst({
+    where: { eleveId, compteId },
+    select: { estTitulaire: true },
+  })
+  if (!eleve) return INTROUVABLE
+
+  // Titulaire (US-17) : seule la date de naissance change; le prénom et le nom
+  // restent ceux du compte (modifiables dans « Mon profil »).
+  const schema = eleve.estTitulaire ? schemaModificationTitulaire : schemaEleve
+  const r = schema.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
   // Le filtre compteId empêche de modifier l'élève d'un autre parent.

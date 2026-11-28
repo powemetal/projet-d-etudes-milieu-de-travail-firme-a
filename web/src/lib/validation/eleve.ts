@@ -30,5 +30,15 @@ export const schemaCreationEleve = schemaEleve.extend({
   consentement: z.literal("on", "Vous devez consentir à la collecte de ces renseignements."),
 })
 
+// US-17 : profil élève du titulaire. Le prénom et le nom viennent du compte,
+// seules la date de naissance et le consentement sont saisis.
+export const schemaCreationTitulaire = schemaCreationEleve.pick({
+  dateNaissance: true,
+  consentement: true,
+})
+
+// Modification du titulaire : seule la date de naissance change.
+export const schemaModificationTitulaire = schemaEleve.pick({ dateNaissance: true })
+
 export type DonneesEleve = z.infer<typeof schemaEleve>
 export type DonneesCreationEleve = z.infer<typeof schemaCreationEleve>
