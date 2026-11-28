@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
-import { formaterHeure, formaterJour } from "@/lib/catalogue";
+import { formaterHeureCourte, formaterJour } from "@/lib/catalogue";
 import { listerElevesDuCompte } from "@/lib/eleves.serveur";
 import AjoutEleve from "./eleves/AjoutEleve";
 import CarteEleve, { type DonneesCarteEleve } from "./eleves/CarteEleve";
@@ -40,7 +40,7 @@ export default async function Page() {
     dateNaissanceAffichee: formatDateNaissance.format(e.dateNaissance),
     cours: e.inscriptions.map((i) => ({
       cle: i.inscriptionId,
-      ligne: `${i.cours.nom} — ${formaterJour(i.cours.jourSemaine)} ${formaterHeure(i.cours.heureDebut)} — ${i.cours.salle.nom}`,
+      ligne: `${i.cours.nom} — ${formaterJour(i.cours.jourSemaine)} ${formaterHeureCourte(i.cours.heureDebut)} — ${i.cours.salle.nom}`,
       professeur: `${i.cours.professeur.compte.prenom} ${i.cours.professeur.compte.nom}`,
       statut: libelleStatutInscription(i.statut, i.commande.expireLe),
     })),

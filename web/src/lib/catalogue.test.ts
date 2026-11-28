@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import {
   admissibleVersements,
   disciplineValide,
-  formaterHeure,
   formaterHeureCourte,
   formaterMontant,
   formaterPrix,
@@ -12,10 +11,6 @@ import {
 describe("catalogue", () => {
   it("formate un prix en cents en dollars", () => {
     expect(formaterPrix(8500).replace(/\s/g, " ")).toMatch(/^85,00\s?\$$/)
-  })
-
-  it("formate l'heure à partir de la partie UTC", () => {
-    expect(formaterHeure(new Date("1970-01-01T18:30:00Z"))).toBe("18 h 30")
   })
 
   it("applique le seuil de 500 $ pour les versements", () => {

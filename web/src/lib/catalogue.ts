@@ -8,13 +8,6 @@ export function formaterPrix(cents: number): string {
   return formatArgent.format(cents / 100)
 }
 
-// Les heures sont stockées en @db.Time : seule la partie UTC compte.
-export function formaterHeure(heure: Date): string {
-  const h = String(heure.getUTCHours()).padStart(2, "0")
-  const m = String(heure.getUTCMinutes()).padStart(2, "0")
-  return `${h} h ${m}`
-}
-
 const JOURS: Record<string, string> = {
   LUNDI: "Lundi",
   MARDI: "Mardi",
@@ -46,7 +39,8 @@ export function disciplineValide(
     : null
 }
 
-// Format compact des cards du catalogue : « 19h00 ».
+// Format d'heure unique de l'application (maquette v2) : « 19h00 », « 8h05 ».
+// Les heures de cours sont stockées en @db.Time : seule la partie UTC compte.
 export function formaterHeureCourte(heure: Date): string {
   const h = String(heure.getUTCHours())
   const m = String(heure.getUTCMinutes()).padStart(2, "0")
