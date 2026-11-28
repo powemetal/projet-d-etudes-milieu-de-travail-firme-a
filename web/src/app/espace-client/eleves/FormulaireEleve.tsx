@@ -2,7 +2,14 @@
 
 import { startTransition, useActionState, useId } from "react"
 import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
-import { classeBoutonAnnuler, classeBoutonClair, classeMessageErreur } from "@/components/styles-cartes"
+import {
+  classeBoutonAnnuler,
+  classeBoutonClair,
+  classeChamp,
+  classeErreurChamp,
+  classeLibelleChamp as classeLibelle,
+  classeMessageErreur,
+} from "@/components/styles-cartes"
 
 export const TEXTE_CONSENTEMENT =
   "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
@@ -16,11 +23,6 @@ type Props = {
   onSucces: () => void
   onAnnuler: () => void
 }
-
-// Style de la maquette FormulaireCreationCours.png, arrondi comme les cartes de l'espace client.
-const classeLibelle = "flex flex-col gap-2 text-lg font-extrabold italic text-SP3"
-const classeChamp =
-  "rounded-[var(--rayon-bouton)] bg-SP3 px-4 py-3 text-base font-normal not-italic text-SP1 outline-none focus-visible:ring-4 focus-visible:ring-SP4 aria-[invalid=true]:ring-4 aria-[invalid=true]:ring-red-300"
 
 function aujourdhui(): string {
   return new Date().toISOString().slice(0, 10)
@@ -49,7 +51,7 @@ export default function FormulaireEleve({
     erreurs(champ) ? `${id}-${champ}-erreur` : undefined
   const messagesErreur = (champ: string) =>
     erreurs(champ) && (
-      <span id={`${id}-${champ}-erreur`} role="alert" className="text-sm font-bold not-italic text-red-200">
+      <span id={`${id}-${champ}-erreur`} role="alert" className={classeErreurChamp}>
         {erreurs(champ)?.join(" ")}
       </span>
     )

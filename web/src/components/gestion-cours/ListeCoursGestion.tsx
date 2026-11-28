@@ -68,6 +68,7 @@ export default function ListeCoursGestion({ cours, gestion, messageAucunCours }:
                       <span>
                         <span className="texte-titre-2 block">{c.titre}</span>
                         <span className="block text-lg italic">{c.professeur}</span>
+                        <span className="block text-lg italic">{c.periode}</span>
                       </span>
                       <span className="flex items-center gap-3">
                         <span className="texte-titre-2" aria-hidden="true">

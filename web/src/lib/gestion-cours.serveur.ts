@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/db"
-import { formaterHeureCourte, formaterJour } from "@/lib/catalogue"
+import {
+  formaterDateSession,
+  formaterHeureCourte,
+  formaterJour,
+  formaterSaison,
+} from "@/lib/catalogue"
 import { filtreInscriptionActive } from "@/lib/eleves.serveur"
 
 export type EleveCoursGestion = {
@@ -12,6 +17,7 @@ export type CoursGestion = {
   coursId: number
   titre: string // « Ballet • Mercredi 19h00 • Local A2 »
   professeur: string
+  periode: string // « Hiver • 2027 • Débute le 12 janvier 2027 »
   inscrits: number // inscriptions actives (RM-01)
   capacite: number
   eleves: EleveCoursGestion[]
@@ -30,6 +36,9 @@ export async function listerCoursGestion(professeurId?: number): Promise<CoursGe
       jourSemaine: true,
       heureDebut: true,
       capacite: true,
+      session: true,
+      annee: true,
+      dateDebutSession: true,
       salle: { select: { nom: true } },
       professeur: { select: { compte: { select: { prenom: true, nom: true } } } },
       inscriptions: {
@@ -57,6 +66,11 @@ export async function listerCoursGestion(professeurId?: number): Promise<CoursGe
       c.salle.nom,
     ].join(" • "),
     professeur: `${c.professeur.compte.prenom} ${c.professeur.compte.nom}`,
+    periode: [
+      formaterSaison(c.session),
+      String(c.annee),
+      `Débute le ${formaterDateSession(c.dateDebutSession)}`,
+    ].join(" • "),
     inscrits: c.inscriptions.length,
     capacite: c.capacite,
     eleves: c.inscriptions.map((i) => ({
