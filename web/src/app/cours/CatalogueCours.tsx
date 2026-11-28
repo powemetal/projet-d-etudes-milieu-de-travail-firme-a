@@ -89,12 +89,24 @@ export default function CatalogueCours({
             <path d="M0 0h20L10 12Z" />
           </svg>
         </div>
+        {/* Espace réservé aux messages, sous le sélecteur : invisible tant qu'il
+            est vide, mais sa hauteur est conservée pour que les cartes ne bougent pas. */}
+        <div aria-live="polite" className="mt-2 flex min-h-12 items-center justify-center text-center">
+          {message && (
+            <p
+              role={message.type === "erreur" ? "alert" : "status"}
+              className={message.type === "erreur" ? "font-medium text-red-700" : "font-medium text-SP2"}
+            >
+              {message.texte}
+            </p>
+          )}
+        </div>
       </div>
 
       {cours.length === 0 ? (
-        <p className="mt-12">Aucun cours disponible pour le moment.</p>
+        <p className="mt-6">Aucun cours disponible pour le moment.</p>
       ) : (
-        <ul className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16">
+        <ul className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16">
           {cours.map((c) => {
             const desactive = !pret || c.complet || enCours
             return (
@@ -123,18 +135,7 @@ export default function CatalogueCours({
         </ul>
       )}
 
-      <div className="mt-12 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
-        {/* Espace réservé aux messages : invisible tant qu'il est vide. */}
-        <div aria-live="polite" className="flex min-h-12 flex-1 items-center md:justify-center">
-          {message && (
-            <p
-              role={message.type === "erreur" ? "alert" : "status"}
-              className={message.type === "erreur" ? "font-medium text-red-700" : "font-medium text-SP2"}
-            >
-              {message.texte}
-            </p>
-          )}
-        </div>
+      <div className="mt-12 flex flex-col md:flex-row md:justify-end">
         <Link
           href="/panier"
           className="texte-titre-1 inline-flex items-center justify-center gap-3 rounded-[var(--rayon-bouton)] bg-SP5 px-12 py-4 text-SP3 transition-colors hover:text-SP4 md:min-w-[16rem]"
