@@ -53,6 +53,52 @@ describe("calculerFacture", () => {
   })
 })
 
+// US-05 (#44) : exemples de la grille tarifaire du cahier des charges (§ 3.2).
+describe("calculerFacture — grille tarifaire du cahier (§ 3.2)", () => {
+  it.each([
+    ["Cours Initiation, 1 enfant, 220,00 $", [{ eleveId: 1, prixCents: 22000 }], 0, 1100, 2195, 25295],
+    ["Cours Technique, 1 enfant, 340,00 $", [{ eleveId: 1, prixCents: 34000 }], 0, 1700, 3392, 39092],
+    [
+      "Forfait Fratrie, 2 enfants × 300,00 $",
+      [
+        { eleveId: 1, prixCents: 30000 },
+        { eleveId: 2, prixCents: 30000 },
+      ],
+      6000,
+      2700,
+      5387,
+      62087,
+    ],
+  ])("%s", (_nom, lignes, rabaisCents, tpsCents, tvqCents, totalCents) => {
+    expect(calculerFacture(lignes)).toMatchObject({ rabaisCents, tpsCents, tvqCents, totalCents })
+  })
+})
+
+describe("calculerFacture — rabais fratrie (RM-03)", () => {
+  it("s'applique à toute la commande dès 2 enfants distincts, même si l'un a 2 cours", () => {
+    const f = calculerFacture([
+      { eleveId: 1, prixCents: 30000 },
+      { eleveId: 1, prixCents: 20000 },
+      { eleveId: 2, prixCents: 10000 },
+    ])
+    expect(f.rabaisCents).toBe(6000) // 10 % de 600,00 $
+    expect(f.lignes.map((l) => l.rabaisCents)).toEqual([3000, 2000, 1000])
+  })
+
+  it("reste à 10 % avec 3 enfants (le taux ne s'additionne pas)", () => {
+    const f = calculerFacture([
+      { eleveId: 1, prixCents: 10000 },
+      { eleveId: 2, prixCents: 10000 },
+      { eleveId: 3, prixCents: 10000 },
+    ])
+    expect(f.rabaisCents).toBe(3000)
+  })
+
+  it("ne s'applique pas à un seul enfant", () => {
+    expect(calculerFacture([{ eleveId: 1, prixCents: 30000 }]).rabaisCents).toBe(0)
+  })
+})
+
 describe("repartir", () => {
   it("donne exactement le total", () => {
     expect(repartir(100, [1, 1, 1])).toEqual([34, 33, 33])

@@ -13,6 +13,7 @@
   --couleur-SP5: #4f1271; /* liseré du bandeau, fond des boutons */
   --couleur-fond: #f7f7f7; /* fond de page */
   --couleur-blanc: #ffffff; /* texte du bandeau et du footer */
+  --couleur-erreur: #e44143; /* contour des champs en erreur */
 
   /* --- Formes --- */
   --rayon-carte: 2rem;
@@ -36,8 +37,21 @@
   --texte-corps-italique-interligne: 1.5;
 }
 
+/* Échelle globale : sur grand écran (≥ 1024 px), tout le site (en rem) est
+   affiché à 75 % de sa taille de maquette, équivalent d'un zoom navigateur
+   à 75 %. Mobile et tablette conservent la taille normale (100 %).
+   Les breakpoints en rem ne sont pas affectés (ils utilisent la taille
+   par défaut du navigateur). Ajuster cette valeur pour changer l'échelle. */
+@layer base {
+  @media (min-width: 64rem) {
+    html {
+      font-size: 75%;
+    }
+  }
+}
+
 @theme inline {
-  /* Classes Tailwind : bg-SP1, text-SP3, border-SP5, bg-fond, text-blanc… */
+  /* Classes Tailwind : bg-SP1, text-SP3, border-SP5, bg-fond, text-blanc, ring-erreur… */
   --color-SP1: var(--couleur-SP1);
   --color-SP2: var(--couleur-SP2);
   --color-SP3: var(--couleur-SP3);
@@ -45,6 +59,7 @@
   --color-SP5: var(--couleur-SP5);
   --color-fond: var(--couleur-fond);
   --color-blanc: var(--couleur-blanc);
+  --color-erreur: var(--couleur-erreur);
 
   --font-sans: var(--font-poppins);
 }

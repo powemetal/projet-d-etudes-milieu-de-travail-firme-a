@@ -60,3 +60,28 @@ export function formaterMontant(cents: number): string {
   const absolu = Math.abs(cents)
   return `${signe}${Math.trunc(absolu / 100)},${String(absolu % 100).padStart(2, "0")}$`
 }
+
+// Image affichée quand un cours n'a pas d'image (champ vide).
+export const IMAGE_COURS_DEFAUT = "/images/cours/card-defaut.jpeg"
+
+export function imageCours(image: string | null | undefined): string {
+  return image?.trim() || IMAGE_COURS_DEFAUT
+}
+
+const SAISONS_AFFICHEES: Record<string, string> = {
+  HIVER: "Hiver",
+  PRINTEMPS: "Printemps",
+  ETE: "Été",
+  AUTOMNE: "Automne",
+}
+
+export function formaterSaison(saison: string): string {
+  return SAISONS_AFFICHEES[saison] ?? saison
+}
+
+// Les dates de session sont stockées en @db.Date (minuit UTC) : affichage en UTC.
+const formatDateSession = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeZone: "UTC" })
+
+export function formaterDateSession(date: Date): string {
+  return formatDateSession.format(date)
+}

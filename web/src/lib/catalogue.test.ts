@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
+  IMAGE_COURS_DEFAUT,
+  imageCours,
   admissibleVersements,
   disciplineValide,
   formaterHeureCourte,
@@ -39,5 +41,17 @@ describe("catalogue", () => {
     expect(formaterMontant(8500)).toBe("85,00$")
     expect(formaterMontant(923)).toBe("9,23$")
     expect(formaterMontant(-2050)).toBe("-20,50$")
+  })
+})
+
+describe("imageCours", () => {
+  it("garde l'image du cours si elle est renseignée", () => {
+    expect(imageCours("/images/cours/card-jazz.jpg")).toBe("/images/cours/card-jazz.jpg")
+  })
+
+  it("utilise l'image par défaut si le champ est vide ou absent", () => {
+    expect(imageCours("")).toBe(IMAGE_COURS_DEFAUT)
+    expect(imageCours("   ")).toBe(IMAGE_COURS_DEFAUT)
+    expect(imageCours(null)).toBe(IMAGE_COURS_DEFAUT)
   })
 })

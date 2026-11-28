@@ -2,6 +2,14 @@
 
 import { startTransition, useActionState, useId } from "react"
 import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
+import {
+  classeBoutonAnnuler,
+  classeBoutonClair,
+  classeChamp,
+  classeErreurChamp,
+  classeLibelleChamp as classeLibelle,
+  classeMessageErreur,
+} from "@/components/styles-cartes"
 
 export const TEXTE_CONSENTEMENT =
   "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
@@ -15,8 +23,6 @@ type Props = {
   onSucces: () => void
   onAnnuler: () => void
 }
-
-const classeChamp = "rounded border border-SP5 bg-white px-3 py-2 font-normal"
 
 function aujourdhui(): string {
   return new Date().toISOString().slice(0, 10)
@@ -45,7 +51,7 @@ export default function FormulaireEleve({
     erreurs(champ) ? `${id}-${champ}-erreur` : undefined
   const messagesErreur = (champ: string) =>
     erreurs(champ) && (
-      <span id={`${id}-${champ}-erreur`} role="alert" className="text-xs text-red-700">
+      <span id={`${id}-${champ}-erreur`} role="alert" className={classeErreurChamp}>
         {erreurs(champ)?.join(" ")}
       </span>
     )
@@ -72,10 +78,10 @@ export default function FormulaireEleve({
         startTransition(() => formAction(formData))
       }}
       noValidate
-      className="mt-4 flex max-w-md flex-col gap-4"
+      className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2"
     >
       {champs.map((c, i) => (
-        <label key={c.name} className="flex flex-col gap-1 text-sm font-medium">
+        <label key={c.name} className={classeLibelle}>
           {c.libelle}
           <input
             name={c.name}
@@ -95,14 +101,15 @@ export default function FormulaireEleve({
       ))}
 
       {avecConsentement && (
-        <div className="flex flex-col gap-1">
-          <label className="flex gap-2 text-sm">
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="flex gap-3 italic">
             <input
               name="consentement"
               type="checkbox"
               required
               aria-invalid={erreurs("consentement") ? true : undefined}
               aria-describedby={aideErreur("consentement")}
+              className="mt-1 h-5 w-5 shrink-0 accent-SP3"
             />
             <span>{TEXTE_CONSENTEMENT}</span>
           </label>
@@ -111,25 +118,17 @@ export default function FormulaireEleve({
       )}
 
       {etat.message && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className={`${classeMessageErreur} sm:col-span-2`}>
           {etat.message}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-4">
-        <button
-          type="submit"
-          disabled={enCours}
-          className="rounded-[var(--rayon-bouton)] bg-SP5 px-6 py-3 font-extrabold italic text-SP3 transition-colors hover:text-SP4 disabled:opacity-60"
-        >
-          {libelleSoumettre}
-        </button>
-        <button
-          type="button"
-          onClick={onAnnuler}
-          className="rounded-[var(--rayon-bouton)] border-2 border-SP5 px-6 py-3 font-extrabold italic text-SP5 transition-colors hover:bg-SP5 hover:text-SP3"
-        >
+      <div className="flex flex-wrap justify-end gap-4 sm:col-span-2">
+        <button type="button" onClick={onAnnuler} className={classeBoutonAnnuler}>
           Annuler
+        </button>
+        <button type="submit" disabled={enCours} className={classeBoutonClair}>
+          {enCours ? "Un instant…" : libelleSoumettre}
         </button>
       </div>
     </form>
