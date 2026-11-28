@@ -18,15 +18,21 @@ export type CoursGestion = {
   titre: string // « Ballet • Mercredi 19h00 • Local A2 »
   professeur: string
   periode: string // « Hiver • 2027 • Débute le 12 janvier 2027 »
-  inscrits: number // inscriptions actives (RM-01)
+  inscrits: number // admin : inscriptions actives (RM-01) · prof : élèves confirmés
   capacite: number
   eleves: EleveCoursGestion[]
 }
 
-// Cours de l'espace de gestion avec leurs élèves inscrits (inscriptions actives, RM-01).
-// Sans professeurId : tous les cours (admin). Avec : seulement les cours de ce professeur.
+// Cours de l'espace de gestion avec leurs élèves inscrits.
+// Sans professeurId (admin) : tous les cours, inscriptions actives (RM-01, places occupées).
+// Avec (prof, US-14 #53) : seulement les cours de ce professeur et ses élèves confirmés
+// (payés), pas les réservations en attente de paiement.
 // L'appelant doit avoir vérifié le rôle (exigerAdmin / exigerRole) côté serveur.
 export async function listerCoursGestion(professeurId?: number): Promise<CoursGestion[]> {
+  const filtreInscriptions =
+    professeurId === undefined
+      ? filtreInscriptionActive(new Date())
+      : { statut: "CONFIRMEE" as const }
   const cours = await prisma.cours.findMany({
     where: professeurId === undefined ? {} : { professeurId },
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
@@ -42,7 +48,7 @@ export async function listerCoursGestion(professeurId?: number): Promise<CoursGe
       salle: { select: { nom: true } },
       professeur: { select: { compte: { select: { prenom: true, nom: true } } } },
       inscriptions: {
-        where: filtreInscriptionActive(new Date()),
+        where: filtreInscriptions,
         orderBy: [{ eleve: { prenom: "asc" } }, { eleve: { nom: "asc" } }],
         select: {
           inscriptionId: true,
