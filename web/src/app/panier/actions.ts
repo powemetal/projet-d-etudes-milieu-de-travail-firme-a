@@ -7,7 +7,6 @@ import {
   ajouterInscriptionAuPanier,
   reserverCommande,
   retirerInscriptionDuPanier,
-  viderPanierDuCompte,
 } from "@/lib/panier.serveur"
 import { schemaAjoutPanier, schemaRetraitPanier } from "@/lib/validation/panier"
 
@@ -57,13 +56,6 @@ export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPa
   } catch (erreur) {
     return versEchec(erreur)
   }
-  rafraichir()
-  return { ok: true }
-}
-
-export async function viderPanier(): Promise<ResultatPanier> {
-  const compte = await exigerRole("PARENT")
-  await viderPanierDuCompte(compte.compteId)
   rafraichir()
   return { ok: true }
 }
