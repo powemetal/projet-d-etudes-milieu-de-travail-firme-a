@@ -1,0 +1,68 @@
+# Intégration continue (#111) : vérifie chaque push, sur toutes les branches.
+# Les PR du dépôt affichent le résultat dans l'onglet « Checks » (pas de
+# déclencheur pull_request : il doublerait chaque exécution).
+# Aucune base de données ni aucun secret réel : toutes les routes sont
+# dynamiques, le build n'interroge donc pas PostgreSQL ni Clerk.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+# Un nouveau push sur la même branche annule la vérification précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: tsc, lint, tests et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Valeurs factices, au format attendu (voir web/.env.exemple).
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@localhost:5432/ci
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      CLERK_SECRET_KEY: sk_test_factice_pour_la_ci
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: /connexion
+      NEXT_PUBLIC_CLERK_SIGN_UP_URL: /inscription
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # postinstall lance prisma generate.
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Valider le schéma Prisma
+        run: npx prisma validate
+
+      # Génère les types de routes (PageProps, LayoutProps) nécessaires à tsc.
+      - name: Générer les types de routes Next.js
+        run: npx next typegen
+
+      - name: Vérifier les types
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests unitaires
+        run: npx vitest run
+
+      - name: Build
+        run: npm run build
