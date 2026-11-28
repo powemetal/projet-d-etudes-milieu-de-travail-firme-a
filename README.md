@@ -21,6 +21,7 @@
 
 ## 🧰 Stack technique
 
+
 | Besoin | Outil |
 |---|---|
 | Application web | [Next.js](https://nextjs.org/) 16 (App Router, TypeScript) + [Tailwind CSS](https://tailwindcss.com/) 4 |
@@ -116,6 +117,8 @@ STRIPE_WEBHOOK_SECRET=
 
 > ⚠️ Les variables préfixées `NEXT_PUBLIC_` sont visibles dans le navigateur. **Ne jamais** y mettre une clé secrète.
 > Sur Vercel, les mêmes variables se configurent dans *Project Settings → Environment Variables*.
+>
+> Les variables sont validées avec Zod dans `web/src/lib/env.ts` : l'application échoue avec un message clair si l'une d'elles manque.
 
 ## ▶️ Lancement
 
@@ -127,9 +130,24 @@ Depuis le dossier `web/` :
 | `npm run build` | Compile l'application pour la production |
 | `npm run start` | Lance la version compilée (après `npm run build`) |
 | `npm run lint` | Vérifie le code avec ESLint |
+| `npm test` | Lance les tests Vitest (calculs en cents, règles métier, configuration) |
 | `npx prisma migrate dev` | Applique les changements de `schema.prisma` à votre base |
 | `npx prisma db seed` | Réinitialise les données fictives |
 | `npx prisma studio` | Ouvre une interface pour consulter la base de données |
+
+### Dépannage : la page `/cours` affiche une erreur ou aucun cours
+
+1. `web/.env` existe (copié depuis `web/.env.exemple`) et `DATABASE_URL` pointe vers une base accessible.
+2. Les clés Clerk de **développement** (`pk_test_…`, `sk_test_…`) sont renseignées, puis le serveur a été redémarré.
+3. Les tables existent : `npx prisma migrate dev` (nécessite `DATABASE_URL_UNPOOLED`).
+4. Des cours existent : `npx prisma db seed`. Sans données, la page affiche « Aucun cours disponible pour le moment. »
+5. Si la base est injoignable ou non migrée, la page affiche « Impossible de charger les cours » et l'erreur détaillée apparaît dans le terminal de `npm run dev`.
+
+**Erreur `P3018` / `42601` « syntax error at or near "\ufeff" »** : un `migration.sql` commence par un BOM UTF-8 (typiquement créé par une redirection PowerShell `>`). Réécrivez-le en UTF-8 **sans BOM**. Le `.gitattributes` force LF, et l'historique ne contient maintenant qu'**une seule** migration `init`.
+
+**Seed : `Cannot read properties of undefined (reading 'deleteMany')`** : le client Prisma généré (`src/generated/prisma`, non versionné) est périmé par rapport à `schema.prisma`. Lancez `npx prisma generate` (fait automatiquement par `npm install` via `postinstall`), puis `npx prisma db seed`. Après chaque `git pull` qui modifie le schéma, relancez `npx prisma generate`.
+
+**Base déjà migrée avec d'anciennes migrations** (`20261113174036_init`, `20261113214915_init`) : elles ont été supprimées au profit de `20261126000000_init`. Utilisez une base vide, ou `npx prisma migrate reset` (efface les données), puis `npx prisma db seed`.
 
 Pour les paiements, utilisez uniquement les [cartes de test Stripe](https://docs.stripe.com/testing), par exemple `4242 4242 4242 4242`.
 

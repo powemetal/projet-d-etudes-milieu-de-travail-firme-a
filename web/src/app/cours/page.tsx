@@ -1,0 +1,94 @@
+import type { Metadata } from "next"
+import { prisma } from "@/lib/db"
+import { formaterHeureCourte, formaterJour, formaterPrixCourt, imageCours } from "@/lib/catalogue"
+import { obtenirCompteCourant } from "@/lib/compte.serveur"
+import { listerElevesDuCompte } from "@/lib/eleves.serveur"
+import { placesRestantesPourCours } from "@/lib/places.serveur"
+import { aUnDesRoles } from "@/lib/roles"
+import CatalogueCours, {
+  type CoursCatalogue,
+  type EleveCatalogue,
+  type EtatCompte,
+} from "./CatalogueCours"
+import { choisirEleve } from "./selection-eleve"
+
+export const metadata: Metadata = { title: "Nos cours" }
+export const dynamic = "force-dynamic"
+
+async function chargerCours() {
+  const dernier = await prisma.cours.findFirst({
+    orderBy: { dateDebutSession: "desc" },
+    select: { session: true, annee: true },
+  })
+  if (!dernier) return []
+  return prisma.cours.findMany({
+    where: { session: dernier.session, annee: dernier.annee },
+    orderBy: [{ jourSemaine: "asc" }, { heureDebut: "asc" }],
+    select: {
+      coursId: true,
+      nom: true,
+      image: true,
+      jourSemaine: true,
+      heureDebut: true,
+      prixSessionCents: true,
+    },
+  })
+}
+
+// Seuls l'identifiant et le nom de l'élève sont envoyés au navigateur (Loi 25).
+async function chargerEleves(): Promise<{ etat: EtatCompte; eleves: EleveCatalogue[] }> {
+  const compte = await obtenirCompteCourant()
+  if (!compte) return { etat: "anonyme", eleves: [] }
+  if (!aUnDesRoles(compte.roles, ["PARENT"])) return { etat: "sansEleve", eleves: [] }
+  const eleves = (await listerElevesDuCompte(compte.compteId)).map((e) => ({
+    eleveId: e.eleveId,
+    nomComplet: `${e.prenom} ${e.nom}`,
+  }))
+  return { etat: eleves.length > 0 ? "pret" : "sansEleve", eleves }
+}
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ eleve?: string | string[] }>
+}) {
+  const { eleve: eleveDemande } = await searchParams
+  let cours: CoursCatalogue[]
+  let etat: EtatCompte
+  let eleves: EleveCatalogue[]
+  try {
+    const [lus, compte] = await Promise.all([chargerCours(), chargerEleves()])
+    const places = await placesRestantesPourCours(lus.map((c) => c.coursId))
+    cours = lus.map((c) => ({
+      coursId: c.coursId,
+      nom: c.nom,
+      image: imageCours(c.image),
+      ligneHoraire: `${formaterJour(c.jourSemaine)} ${formaterHeureCourte(c.heureDebut)} • ${formaterPrixCourt(c.prixSessionCents)}`,
+      complet: (places.get(c.coursId) ?? 0) <= 0,
+    }))
+    etat = compte.etat
+    eleves = compte.eleves
+  } catch (erreur) {
+    console.error("Catalogue : lecture de la base de données impossible", erreur)
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+        <h1 className="texte-titre-1 text-SP2">Nos cours</h1>
+        <p role="alert" className="mt-4 text-red-700">
+          Impossible de charger les cours pour le moment. Réessayez plus tard.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+      <h1 className="texte-titre-1 mb-6 text-SP2">Nos cours</h1>
+      <CatalogueCours
+        cours={cours}
+        eleves={eleves}
+        etat={etat}
+        eleveInitialId={choisirEleve(eleves, eleveDemande)?.eleveId ?? null}
+      />
+    </div>
+  )
+}
