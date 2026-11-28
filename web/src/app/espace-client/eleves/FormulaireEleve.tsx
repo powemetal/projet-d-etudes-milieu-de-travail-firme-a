@@ -14,11 +14,17 @@ import {
 export const TEXTE_CONSENTEMENT =
   "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
 
+// US-17 : le titulaire s'inscrit lui-même (prénom et nom repris du compte).
+export const TEXTE_CONSENTEMENT_TITULAIRE =
+  "Je consens à ce que Studio Pirouette conserve ma date de naissance, avec le prénom et le nom de mon compte, afin de m'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
+
 type Props = {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>
   // Valeurs initiales (modification); dateNaissance au format AAAA-MM-JJ.
   valeurs?: { prenom: string; nom: string; dateNaissance: string }
   avecConsentement?: boolean
+  // Titulaire du compte (US-17) : seule la date de naissance est saisie.
+  titulaire?: boolean
   libelleSoumettre: string
   onSucces: () => void
   onAnnuler: () => void
@@ -32,6 +38,7 @@ export default function FormulaireEleve({
   action,
   valeurs,
   avecConsentement = false,
+  titulaire = false,
   libelleSoumettre,
   onSucces,
   onAnnuler,
@@ -56,7 +63,7 @@ export default function FormulaireEleve({
       </span>
     )
 
-  const champs = [
+  const tousLesChamps = [
     { name: "prenom", libelle: "Prénom", type: "text", valeur: valeurs?.prenom },
     { name: "nom", libelle: "Nom", type: "text", valeur: valeurs?.nom },
     {
@@ -66,6 +73,9 @@ export default function FormulaireEleve({
       valeur: valeurs?.dateNaissance,
     },
   ]
+  const champs = titulaire
+    ? tousLesChamps.filter((c) => c.name === "dateNaissance")
+    : tousLesChamps
 
   return (
     <form
@@ -111,7 +121,7 @@ export default function FormulaireEleve({
               aria-describedby={aideErreur("consentement")}
               className="mt-1 h-5 w-5 shrink-0 accent-SP3"
             />
-            <span>{TEXTE_CONSENTEMENT}</span>
+            <span>{titulaire ? TEXTE_CONSENTEMENT_TITULAIRE : TEXTE_CONSENTEMENT}</span>
           </label>
           {messagesErreur("consentement")}
         </div>
