@@ -1,7 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import BoutonSupprimer from "@/components/BoutonSupprimer"
+import { useActionState, useState } from "react"
+import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
+import {
+  classeBlocCours,
+  classeBoutonClair,
+  classeCarte,
+  classeMessageErreur,
+} from "@/components/styles-cartes"
 import { modifierEleve, supprimerEleve } from "./actions"
 import FormulaireEleve from "./FormulaireEleve"
 
@@ -10,22 +16,56 @@ export type DonneesCarteEleve = {
   prenom: string
   nom: string
   dateNaissanceIso: string // AAAA-MM-JJ, pour le formulaire
-  dateNaissanceAffichee: string // format fr-CA, pour l'affichage
-  cours: { cle: number; ligne: string; professeur: string; statut: string }[]
+  // Ligne 1 : « Hip Hop • Jeudi 18h30 • Grande salle • 55 mins »; ligne 2 : professeur et statut.
+  cours: { cle: number; titre: string; professeur: string; statut: string }[]
 }
 
 export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
   const [enModification, setEnModification] = useState(false)
+  const [etatSuppression, supprimer, suppressionEnCours] = useActionState<EtatFormulaire>(
+    supprimerEleve.bind(null, eleve.eleveId),
+    {},
+  )
+  const nomComplet = `${eleve.prenom} ${eleve.nom}`
   const titreId = `titre-eleve-${eleve.eleveId}`
 
   return (
-    <article
-      aria-labelledby={titreId}
-      className="rounded-[var(--rayon-carte)] border-2 border-SP5 bg-white px-6 py-6"
-    >
-      <h3 id={titreId} className="texte-titre-2 text-SP1">
-        {eleve.prenom} {eleve.nom}
+    <article aria-labelledby={titreId} className={classeCarte}>
+      <p className="text-lg italic">Enfant</p>
+      <h3 id={titreId} className="texte-titre-2 pr-14">
+        {nomComplet}
       </h3>
+
+      {!enModification && (
+        <form
+          action={supprimer}
+          onSubmit={(e) => {
+            if (!window.confirm(`Supprimer le profil de ${nomComplet}? Cette action est irréversible.`)) {
+              e.preventDefault()
+            }
+          }}
+          className="absolute right-5 top-4"
+        >
+          <button
+            type="submit"
+            disabled={suppressionEnCours}
+            aria-label={`Supprimer le profil de ${nomComplet}`}
+            className="rounded-md p-1 text-SP3 transition-colors hover:text-blanc disabled:opacity-50"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="h-10 w-10"
+            >
+              <path d="M4 4l16 16M20 4L4 20" />
+            </svg>
+          </button>
+        </form>
+      )}
 
       {enModification ? (
         <FormulaireEleve
@@ -40,41 +80,38 @@ export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
           onAnnuler={() => setEnModification(false)}
         />
       ) : (
-        <>
-          <p className="mt-2 text-sm">
-            Date de naissance : {eleve.dateNaissanceAffichee}
-          </p>
-          {eleve.cours.length === 0 ? (
-            <p className="mt-2 text-sm">Aucun cours</p>
-          ) : (
-            <ul className="mt-2 text-sm" aria-label={`Cours de ${eleve.prenom}`}>
-              {eleve.cours.map((c) => (
-                <li key={c.cle}>
-                  {c.ligne}
-                  <span className="text-xs"> · {c.professeur}</span>
-                  <span className="text-xs font-bold"> · {c.statut}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setEnModification(true)}
-              className="rounded-[var(--rayon-bouton)] bg-SP5 px-6 py-3 font-extrabold italic text-SP3 transition-colors hover:text-SP4"
-            >
-              Mettre à jour
-              <span className="sr-only">
-                {" "}
-                {eleve.prenom} {eleve.nom}
-              </span>
-            </button>
-            <BoutonSupprimer
-              action={supprimerEleve.bind(null, eleve.eleveId)}
-              confirmation={`Supprimer le profil de ${eleve.prenom} ${eleve.nom}? Cette action est irréversible.`}
-            />
+        <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className={classeBlocCours}>
+            {eleve.cours.length === 0 ? (
+              <p className="font-extrabold italic">Aucun cours</p>
+            ) : (
+              <ul className="flex flex-col gap-2" aria-label={`Cours de ${eleve.prenom}`}>
+                {eleve.cours.map((c) => (
+                  <li key={c.cle}>
+                    <p className="font-extrabold italic">{c.titre}</p>
+                    <p className="italic">
+                      {c.professeur}
+                      <span className="font-bold not-italic"> · {c.statut}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </>
+          <button
+            type="button"
+            onClick={() => setEnModification(true)}
+            className={`${classeBoutonClair} self-end whitespace-nowrap`}
+          >
+            Mettre à jour<span className="sr-only"> {nomComplet}</span>
+          </button>
+        </div>
+      )}
+
+      {etatSuppression.message && !enModification && (
+        <p role="alert" className={`${classeMessageErreur} mt-4`}>
+          {etatSuppression.message}
+        </p>
       )}
     </article>
   )

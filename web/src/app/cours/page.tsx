@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { prisma } from "@/lib/db"
-import { formaterHeureCourte, formaterJour, formaterPrixCourt } from "@/lib/catalogue"
+import { formaterHeureCourte, formaterJour, formaterPrixCourt, imageCours } from "@/lib/catalogue"
 import { obtenirCompteCourant } from "@/lib/compte.serveur"
 import { listerElevesDuCompte } from "@/lib/eleves.serveur"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
@@ -62,7 +62,7 @@ export default async function Page({
     cours = lus.map((c) => ({
       coursId: c.coursId,
       nom: c.nom,
-      image: c.image,
+      image: imageCours(c.image),
       ligneHoraire: `${formaterJour(c.jourSemaine)} ${formaterHeureCourte(c.heureDebut)} • ${formaterPrixCourt(c.prixSessionCents)}`,
       complet: (places.get(c.coursId) ?? 0) <= 0,
     }))

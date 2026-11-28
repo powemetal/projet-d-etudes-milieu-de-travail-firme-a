@@ -40,7 +40,7 @@ export default async function Entete() {
   const articlesPanier = compte ? await compterPanierSansEchec(compte.compteId) : 0;
   const estAdmin = compte ? aUnDesRoles(compte.roles, ["ADMIN"]) : false;
   const estProf = compte ? aUnDesRoles(compte.roles, ["PROFESSEUR"]) : false;
-  const lienEspacePro = estAdmin ? "/admin" : estProf ? "/prof" : null;
+  const lienEspacePro = estAdmin ? "/admin/cours" : estProf ? "/prof" : null;
 
   return (
     <header className="bg-SP1">

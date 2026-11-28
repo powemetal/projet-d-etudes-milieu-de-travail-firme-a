@@ -1,21 +1,12 @@
 import type { Metadata } from "next"
-import NavAdmin from "@/components/NavAdmin"
 import { exigerAdmin } from "@/lib/acces-admin"
 
 export const metadata: Metadata = { title: "Administration" }
 
+// Le menu latéral (NavAdmin) est retiré pour la démo du 30 novembre :
+// l'entrée de l'espace admin est /admin/cours (maquette GestionCoursAdmin.png).
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await exigerAdmin()
 
-  return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 md:grid-cols-[14rem_1fr]">
-      <aside>
-        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-marque-fonce">
-          Administration
-        </p>
-        <NavAdmin />
-      </aside>
-      <div>{children}</div>
-    </div>
-  )
+  return <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">{children}</div>
 }
