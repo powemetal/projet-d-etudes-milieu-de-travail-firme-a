@@ -31,6 +31,7 @@ const selectionEleve = (maintenant: Date) => ({
           nom: true,
           jourSemaine: true,
           heureDebut: true,
+          dureeMinutes: true,
           salle: { select: { nom: true } },
           professeur: {
             select: { compte: { select: { prenom: true, nom: true } } },
