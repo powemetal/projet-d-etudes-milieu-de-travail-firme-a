@@ -14,16 +14,17 @@ import {
 export const TEXTE_CONSENTEMENT =
   "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
 
-// US-17 : le titulaire s'inscrit lui-même (prénom et nom repris du compte).
+// US-17 : le titulaire s'inscrit lui-même. Loi 25 : fin de l'utilisation,
+// personnes qui y ont accès, droit de retrait et responsable (art. 8).
 export const TEXTE_CONSENTEMENT_TITULAIRE =
-  "Je consens à ce que Studio Pirouette conserve ma date de naissance, avec le prénom et le nom de mon compte, afin de m'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
+  "Je consens à ce que Studio Pirouette utilise le prénom et le nom de mon compte pour m'inscrire aux cours. Ils sont communiqués au professeur de chaque cours. Aucun autre renseignement n'est recueilli. Je peux supprimer ce profil tant qu'il n'a aucune inscription. Responsable de la protection des renseignements personnels : la directrice générale."
 
 type Props = {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>
   // Valeurs initiales (modification); dateNaissance au format AAAA-MM-JJ.
   valeurs?: { prenom: string; nom: string; dateNaissance: string }
   avecConsentement?: boolean
-  // Titulaire du compte (US-17) : seule la date de naissance est saisie.
+  // Titulaire du compte (US-17) : aucun champ, seulement le consentement.
   titulaire?: boolean
   libelleSoumettre: string
   onSucces: () => void
@@ -73,9 +74,7 @@ export default function FormulaireEleve({
       valeur: valeurs?.dateNaissance,
     },
   ]
-  const champs = titulaire
-    ? tousLesChamps.filter((c) => c.name === "dateNaissance")
-    : tousLesChamps
+  const champs = titulaire ? [] : tousLesChamps
 
   return (
     <form

@@ -20,8 +20,8 @@ export type DonneesCarteEleve = {
   cours: { cle: number; titre: string; professeur: string; statut: string }[]
 }
 
-// `titulaire` (US-17) : profil élève du titulaire du compte. Seule la date de
-// naissance se modifie ici; le prénom et le nom se changent dans « Mon profil ».
+// `titulaire` (US-17) : profil élève du titulaire du compte. Rien ne se modifie
+// ici : le prénom et le nom se changent dans « Mon profil ».
 export default function CarteEleve({
   eleve,
   titulaire = false,
@@ -107,13 +107,15 @@ export default function CarteEleve({
               </ul>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setEnModification(true)}
-            className={`${classeBoutonClair} self-end whitespace-nowrap`}
-          >
-            Mettre à jour<span className="sr-only"> {nomComplet}</span>
-          </button>
+          {!titulaire && (
+            <button
+              type="button"
+              onClick={() => setEnModification(true)}
+              className={`${classeBoutonClair} self-end whitespace-nowrap`}
+            >
+              Mettre à jour<span className="sr-only"> {nomComplet}</span>
+            </button>
+          )}
         </div>
       )}
 

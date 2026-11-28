@@ -27,7 +27,8 @@ export default async function Page() {
     eleveId: e.eleveId,
     prenom: e.prenom,
     nom: e.nom,
-    dateNaissanceIso: e.dateNaissance.toISOString().slice(0, 10),
+    // Absente pour le titulaire (US-17, Loi 25).
+    dateNaissanceIso: e.dateNaissance?.toISOString().slice(0, 10) ?? "",
     cours: e.inscriptions.map((i) => ({
       cle: i.inscriptionId,
       titre: [

@@ -9,12 +9,14 @@ import {
   schemaCreationEleve,
   schemaCreationTitulaire,
   schemaEleve,
-  schemaModificationTitulaire,
 } from "@/lib/validation/eleve"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 
 const INTROUVABLE: EtatFormulaire = { message: "Élève introuvable." }
 const DEJA_TITULAIRE: EtatFormulaire = { message: "Votre profil d'élève existe déjà." }
+const TITULAIRE_NON_MODIFIABLE: EtatFormulaire = {
+  message: "Votre prénom et votre nom se modifient dans « Mon profil ».",
+}
 const MESSAGE_INSCRIPTIONS =
   "Suppression refusée : cet élève a déjà été inscrit à un cours. Son profil est conservé pour l'historique des inscriptions."
 
@@ -45,7 +47,8 @@ export async function ajouterEleve(
 }
 
 // US-17 : le titulaire du compte s'inscrit lui-même. Son prénom et son nom
-// viennent du compte; un seul profil titulaire par compte.
+// viennent du compte; aucune date de naissance (Loi 25, minimisation).
+// Un seul profil titulaire par compte.
 export async function ajouterTitulaire(
   _etat: EtatFormulaire,
   formData: FormData,
@@ -72,7 +75,6 @@ export async function ajouterTitulaire(
         compteId,
         prenom: compte.prenom,
         nom: compte.nom,
-        dateNaissance: r.data.dateNaissance,
         estTitulaire: true,
         consentementLe: new Date(),
       },
@@ -99,10 +101,10 @@ export async function modifierEleve(
   })
   if (!eleve) return INTROUVABLE
 
-  // Titulaire (US-17) : seule la date de naissance change; le prénom et le nom
-  // restent ceux du compte (modifiables dans « Mon profil »).
-  const schema = eleve.estTitulaire ? schemaModificationTitulaire : schemaEleve
-  const r = schema.safeParse(Object.fromEntries(formData))
+  // Titulaire (US-17) : rien à modifier ici. Son prénom et son nom restent ceux
+  // du compte (« Mon profil ») et aucune date de naissance n'est conservée.
+  if (eleve.estTitulaire) return TITULAIRE_NON_MODIFIABLE
+  const r = schemaEleve.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
   // Le filtre compteId empêche de modifier l'élève d'un autre parent.

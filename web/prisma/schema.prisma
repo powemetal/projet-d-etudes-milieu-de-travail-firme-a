@@ -104,7 +104,8 @@ model Eleve {
   compteId       Int
   prenom         String
   nom            String
-  dateNaissance  DateTime           @db.Date
+  // Obligatoire pour un enfant (validation Zod); absente pour le titulaire (US-17, Loi 25 : minimisation).
+  dateNaissance  DateTime?          @db.Date
   consentementLe DateTime // ENF-05 : date du consentement du parent à la collecte.
   estTitulaire   Boolean            @default(false) // US-17 : profil élève du titulaire du compte.
   compte         CompteUtilisateur  @relation(fields: [compteId], references: [compteId])

@@ -7,7 +7,7 @@ type EleveFictif = {
   compteId: number
   prenom: string
   nom: string
-  dateNaissance: Date
+  dateNaissance: Date | null
   estTitulaire: boolean
 }
 type CompteFictif = { compteId: number; prenom: string; nom: string; telephone: string | null }
@@ -113,7 +113,7 @@ beforeEach(() => {
 })
 
 describe("ajouterTitulaire", () => {
-  it("crée le profil avec le prénom et le nom du compte, jamais ceux du formulaire", async () => {
+  it("crée le profil avec le nom du compte, sans date de naissance (Loi 25)", async () => {
     const r = await ajouterTitulaire(
       {},
       formulaire({
@@ -131,16 +131,16 @@ describe("ajouterTitulaire", () => {
         compteId: PARENT_A,
         prenom: "Alice",
         nom: "Aubé",
-        dateNaissance: new Date("1985-03-14"),
         estTitulaire: true,
       }),
     ])
+    expect(titulaires(PARENT_A)[0].dateNaissance).toBeUndefined()
     expect(titulaires(PARENT_B)).toHaveLength(1)
     expect(revalidatePath).toHaveBeenCalledWith("/espace-client")
   })
 
   it("verrouille le compte avant de chercher un titulaire existant", async () => {
-    await ajouterTitulaire({}, formulaire({ dateNaissance: "1985-03-14", consentement: "on" }))
+    await ajouterTitulaire({}, formulaire({ consentement: "on" }))
 
     expect(base.journal[0]).toMatch(/FOR UPDATE/)
     expect(base.journal[1]).toBe("eleve.findFirst")
@@ -150,7 +150,7 @@ describe("ajouterTitulaire", () => {
   })
 
   it("refuse un second profil titulaire pour le même compte", async () => {
-    const fd = () => formulaire({ dateNaissance: "1985-03-14", consentement: "on" })
+    const fd = () => formulaire({ consentement: "on" })
     expect(await ajouterTitulaire({}, fd())).toEqual({})
     expect(await ajouterTitulaire({}, fd())).toEqual({ message: "Votre profil d'élève existe déjà." })
     expect(titulaires(PARENT_A)).toHaveLength(1)
@@ -158,11 +158,11 @@ describe("ajouterTitulaire", () => {
 
   it("le titulaire d'un autre compte n'empêche pas de créer le sien", async () => {
     // PARENT_B a déjà un titulaire : PARENT_A n'est pas bloqué.
-    expect(await ajouterTitulaire({}, formulaire({ dateNaissance: "1985-03-14", consentement: "on" }))).toEqual({})
+    expect(await ajouterTitulaire({}, formulaire({ consentement: "on" }))).toEqual({})
   })
 
   it("exige le consentement, sans rien écrire", async () => {
-    const r = await ajouterTitulaire({}, formulaire({ dateNaissance: "1985-03-14" }))
+    const r = await ajouterTitulaire({}, formulaire({}))
     expect(r.erreurs?.consentement).toBeDefined()
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
@@ -175,26 +175,23 @@ describe("modifierEleve sur le titulaire", () => {
       compteId: PARENT_A,
       prenom: "Alice",
       nom: "Aubé",
-      dateNaissance: new Date("1985-03-14"),
+      dateNaissance: null,
       estTitulaire: true,
     })
   })
 
-  it("ne change que la date de naissance", async () => {
+  it("refuse toute modification : le nom se change dans « Mon profil », aucune date conservée", async () => {
     const r = await modifierEleve(
       3,
       {},
       formulaire({ prenom: "Autre", nom: "Nom", dateNaissance: "1986-04-15" }),
     )
 
-    expect(r).toEqual({})
+    expect(r).toEqual({ message: "Votre prénom et votre nom se modifient dans « Mon profil »." })
+    expect(prisma.eleve.updateMany).not.toHaveBeenCalled()
     expect(base.eleves.find((e) => e.eleveId === 3)).toEqual(
-      expect.objectContaining({ prenom: "Alice", nom: "Aubé", dateNaissance: new Date("1986-04-15") }),
+      expect.objectContaining({ prenom: "Alice", nom: "Aubé", dateNaissance: null }),
     )
-  })
-
-  it("accepte le formulaire sans prénom ni nom", async () => {
-    expect(await modifierEleve(3, {}, formulaire({ dateNaissance: "1986-04-15" }))).toEqual({})
   })
 
   it("un enfant reste modifiable en entier", async () => {
@@ -220,7 +217,7 @@ describe("enregistrerProfil synchronise le titulaire", () => {
       compteId: PARENT_A,
       prenom: "Alice",
       nom: "Aubé",
-      dateNaissance: new Date("1985-03-14"),
+      dateNaissance: null,
       estTitulaire: true,
     })
 

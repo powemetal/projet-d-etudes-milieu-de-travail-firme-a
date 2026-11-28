@@ -6,7 +6,7 @@ import { ajouterTitulaire } from "./actions"
 import FormulaireEleve from "./FormulaireEleve"
 
 // US-17 : le titulaire du compte crée son propre profil d'élève. Le prénom et
-// le nom viennent du compte; seule la date de naissance est demandée.
+// le nom viennent du compte; seul le consentement est demandé (Loi 25).
 export default function AjoutTitulaire() {
   const [ouvert, setOuvert] = useState(false)
 

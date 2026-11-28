@@ -3,7 +3,6 @@ import {
   schemaCreationEleve,
   schemaCreationTitulaire,
   schemaEleve,
-  schemaModificationTitulaire,
 } from "./eleve"
 
 const valide = { prenom: "  Annabelle ", nom: " Aubé ", dateNaissance: "2018-06-06" }
@@ -78,8 +77,8 @@ describe("schemaCreationEleve", () => {
   })
 })
 
-describe("schemaCreationTitulaire (US-17)", () => {
-  it("accepte la date et le consentement, et ignore prénom et nom", () => {
+describe("schemaCreationTitulaire (US-17, Loi 25)", () => {
+  it("ne garde que le consentement : prénom, nom et date de naissance sont ignorés", () => {
     const r = schemaCreationTitulaire.safeParse({
       prenom: "Pirate",
       nom: "Forgé",
@@ -87,22 +86,12 @@ describe("schemaCreationTitulaire (US-17)", () => {
       consentement: "on",
     })
     expect(r.success).toBe(true)
-    expect(r.data).toEqual({ dateNaissance: new Date("1985-03-14"), consentement: "on" })
+    expect(r.data).toEqual({ consentement: "on" })
   })
 
-  it("applique les mêmes règles de date et de consentement qu'un enfant", () => {
-    expect(erreursDe(schemaCreationTitulaire.safeParse({ dateNaissance: "2027-01-01", consentement: "on" }))).toEqual([
-      ["dateNaissance", "La date de naissance ne peut pas être dans le futur."],
-    ])
-    expect(erreursDe(schemaCreationTitulaire.safeParse({ dateNaissance: "1985-03-14" }))).toEqual([
+  it("exige le consentement", () => {
+    expect(erreursDe(schemaCreationTitulaire.safeParse({}))).toEqual([
       ["consentement", "Vous devez consentir à la collecte de ces renseignements."],
     ])
-  })
-})
-
-describe("schemaModificationTitulaire (US-17)", () => {
-  it("ne garde que la date de naissance", () => {
-    const r = schemaModificationTitulaire.safeParse({ prenom: "Autre", dateNaissance: "1985-03-14" })
-    expect(r.data).toEqual({ dateNaissance: new Date("1985-03-14") })
   })
 })
