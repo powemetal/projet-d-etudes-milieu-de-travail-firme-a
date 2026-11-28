@@ -109,3 +109,23 @@ describe("repartir", () => {
     expect(repartir(10, [0, 0])).toEqual([0, 0])
   })
 })
+
+describe("calculerFacture — titulaire inscrit avec un enfant (US-17)", () => {
+  it("titulaire + un enfant = 2 élèves distincts = rabais de 10 % (RM-03)", () => {
+    // eleveId 12 : profil titulaire du parent; eleveId 3 : son enfant.
+    const f = calculerFacture([
+      { eleveId: 12, prixCents: 22000 },
+      { eleveId: 3, prixCents: 22000 },
+    ])
+    expect(f.rabaisCents).toBe(4400)
+    expect(f.sousTotalCents).toBe(44000)
+  })
+
+  it("titulaire seul avec deux cours : aucun rabais", () => {
+    const f = calculerFacture([
+      { eleveId: 12, prixCents: 22000 },
+      { eleveId: 12, prixCents: 22000 },
+    ])
+    expect(f.rabaisCents).toBe(0)
+  })
+})
