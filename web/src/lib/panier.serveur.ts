@@ -177,12 +177,6 @@ export async function retirerInscriptionDuPanier(
   if (count === 0) throw new ErreurPanier(MESSAGE_ARTICLE_INTROUVABLE)
 }
 
-export async function viderPanierDuCompte(compteId: number): Promise<void> {
-  await prisma.inscriptionEleve.deleteMany({
-    where: { commande: { compteId, statut: "PANIER" } },
-  })
-}
-
 // Nombre d'articles dans le panier du compte (compteur de l'entête, #64).
 export async function compterArticlesPanier(compteId: number): Promise<number> {
   return prisma.inscriptionEleve.count({
