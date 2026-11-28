@@ -1,4 +1,4 @@
-// Classes partagées des cartes de l'espace client (maquette v2 EspaceClient.png).
+// Classes partagées des cartes mauves (maquettes v2 EspaceClient.png, GestionCoursAdmin.png).
 
 // Carte mauve (titulaire, enfant, formulaire d'ajout).
 export const classeCarte =

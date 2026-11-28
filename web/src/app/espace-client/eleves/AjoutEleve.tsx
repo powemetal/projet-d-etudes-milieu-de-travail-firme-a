@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { classeCarte } from "../styles"
+import { classeCarte } from "@/components/styles-cartes"
 import { ajouterEleve } from "./actions"
 import FormulaireEleve from "./FormulaireEleve"
 

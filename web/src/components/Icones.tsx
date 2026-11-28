@@ -50,3 +50,15 @@ export function IconeLien({ className }: Props) {
     </Svg>
   )
 }
+
+// Groupe d'élèves (compteur d'inscrits des cartes de gestion des cours).
+export function IconeGroupe({ className }: Props) {
+  return (
+    <Svg className={className}>
+      <circle cx="8.5" cy="6.5" r="4" />
+      <path d="M1 19.5c0-3.9 3.4-6.5 7.5-6.5s7.5 2.6 7.5 6.5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1Z" />
+      <circle cx="17" cy="9" r="3.3" />
+      <path d="M17.8 14.2c3 .4 5.2 2.4 5.2 5.3a1 1 0 0 1-1 1h-4.1c.07-.32.1-.65.1-1 0-2.1-.8-3.9-2.2-5.3h2Z" />
+    </Svg>
+  )
+}

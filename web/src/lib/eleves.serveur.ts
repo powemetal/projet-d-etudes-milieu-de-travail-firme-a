@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client"
 
 // RM-01 : une inscription est active si elle est confirmée, ou en attente de
 // paiement avec une commande non expirée.
-function filtreInscriptionActive(maintenant: Date): Prisma.InscriptionEleveWhereInput {
+export function filtreInscriptionActive(maintenant: Date): Prisma.InscriptionEleveWhereInput {
   return {
     OR: [
       { statut: "CONFIRMEE" },

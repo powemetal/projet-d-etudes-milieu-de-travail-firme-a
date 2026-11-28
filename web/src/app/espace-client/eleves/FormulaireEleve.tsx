@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useId } from "react"
 import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
-import { classeBoutonAnnuler, classeBoutonClair, classeMessageErreur } from "../styles"
+import { classeBoutonAnnuler, classeBoutonClair, classeMessageErreur } from "@/components/styles-cartes"
 
 export const TEXTE_CONSENTEMENT =
   "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."

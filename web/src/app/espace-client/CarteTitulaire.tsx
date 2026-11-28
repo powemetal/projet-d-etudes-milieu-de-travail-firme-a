@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { IconeCourriel, IconeLien, IconePersonne, IconeTelephone } from "./Icones"
-import { classeBlocCours, classeBoutonClair, classeCarte } from "./styles"
+import { IconeCourriel, IconeLien, IconePersonne, IconeTelephone } from "@/components/Icones"
+import { classeBlocCours, classeBoutonClair, classeCarte } from "@/components/styles-cartes"
 
 const NON_RENSEIGNE = "Non renseigné"
 

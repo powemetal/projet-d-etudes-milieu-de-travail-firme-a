@@ -7,7 +7,7 @@ import {
   classeBoutonClair,
   classeCarte,
   classeMessageErreur,
-} from "../styles"
+} from "@/components/styles-cartes"
 import { modifierEleve, supprimerEleve } from "./actions"
 import FormulaireEleve from "./FormulaireEleve"
 
