@@ -216,7 +216,7 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
           inscriptionId: true,
           eleveId: true,
           coursId: true,
-          eleve: { select: { prenom: true, nom: true } },
+          eleve: { select: { prenom: true, nom: true, estTitulaire: true } },
           cours: {
             select: { nom: true, jourSemaine: true, heureDebut: true, prixSessionCents: true },
           },
@@ -239,7 +239,13 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
   return {
     commandeId: commande.commandeId,
     articles,
-    facture: calculerFacture(articles.map((a) => ({ eleveId: a.eleveId, prixCents: a.prixCents }))),
+    facture: calculerFacture(
+      articles.map((a) => ({
+        eleveId: a.eleveId,
+        prixCents: a.prixCents,
+        estTitulaire: a.eleve.estTitulaire,
+      })),
+    ),
   }
 }
 
@@ -268,6 +274,7 @@ export async function reserverCommande(compteId: number): Promise<CommandeReserv
             inscriptionId: true,
             eleveId: true,
             coursId: true,
+            eleve: { select: { estTitulaire: true } },
             cours: { select: { nom: true, prixSessionCents: true } },
           },
         })
@@ -294,7 +301,11 @@ export async function reserverCommande(compteId: number): Promise<CommandeReserv
 
     // RM-08 / RM-09 : prix relus en base et figés dans chaque inscription.
     const facture = calculerFacture(
-      inscriptions.map((i) => ({ eleveId: i.eleveId, prixCents: i.cours.prixSessionCents })),
+      inscriptions.map((i) => ({
+        eleveId: i.eleveId,
+        prixCents: i.cours.prixSessionCents,
+        estTitulaire: i.eleve.estTitulaire,
+      })),
     )
     for (const [index, i] of inscriptions.entries()) {
       const ligne = facture.lignes[index]
