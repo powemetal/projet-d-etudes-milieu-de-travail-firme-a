@@ -81,9 +81,10 @@ describe("isolation entre parents", () => {
     const r = await modifierEleve(2, {}, formulaire(champsValides))
 
     expect(r).toEqual({ message: "Élève introuvable." })
-    expect(prisma.eleve.updateMany).toHaveBeenCalledWith(
+    expect(prisma.eleve.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { eleveId: 2, compteId: PARENT_A } }),
     )
+    expect(prisma.eleve.updateMany).not.toHaveBeenCalled()
     expect(base.eleves.find((e) => e.eleveId === 2)?.prenom).toBe("Billy")
     expect(revalidatePath).not.toHaveBeenCalled()
   })

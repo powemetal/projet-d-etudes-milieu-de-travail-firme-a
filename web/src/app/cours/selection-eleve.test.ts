@@ -40,3 +40,20 @@ describe("lienCatalogue", () => {
     expect(lienCatalogue(null, null)).toBe("/cours")
   })
 })
+
+describe("choisirEleve et profil titulaire (US-17)", () => {
+  // Le titulaire arrive en premier (listerElevesDuCompte).
+  const profils = [
+    { eleveId: 12, nomComplet: "Moi (Alice Aubé)" },
+    { eleveId: 3, nomComplet: "Mégane Aubé" },
+  ]
+
+  it("sélectionne le titulaire désigné par ?eleve=", () => {
+    expect(choisirEleve(profils, "12")?.nomComplet).toBe("Moi (Alice Aubé)")
+  })
+
+  it("sélectionne le titulaire par défaut, et un compte sans enfant est prêt", () => {
+    expect(choisirEleve(profils, undefined)?.eleveId).toBe(12)
+    expect(choisirEleve([profils[0]], "3")?.eleveId).toBe(12)
+  })
+})

@@ -18,6 +18,7 @@ const selectionEleve = (maintenant: Date) => ({
   nom: true,
   dateNaissance: true,
   consentementLe: true,
+  estTitulaire: true,
   inscriptions: {
     where: filtreInscriptionActive(maintenant),
     orderBy: { dateInscription: "asc" as const },
@@ -46,12 +47,12 @@ export type EleveDuCompte = Prisma.EleveGetPayload<{
   select: ReturnType<typeof selectionEleve>
 }>
 
-// Élèves d'un compte (tri par prénom) avec leurs inscriptions actives (RM-01) et le cours associé.
+// Élèves d'un compte (titulaire en premier, puis tri par prénom) avec leurs inscriptions actives (RM-01) et le cours associé.
 // Le compteId doit provenir du compte connecté (obtenirCompteCourant), jamais du navigateur.
 export async function listerElevesDuCompte(compteId: number): Promise<EleveDuCompte[]> {
   return prisma.eleve.findMany({
     where: { compteId },
-    orderBy: [{ prenom: "asc" }, { nom: "asc" }],
+    orderBy: [{ estTitulaire: "desc" }, { prenom: "asc" }, { nom: "asc" }],
     select: selectionEleve(new Date()),
   })
 }

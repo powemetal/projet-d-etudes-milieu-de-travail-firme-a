@@ -5,6 +5,7 @@ import { formaterHeureCourte, formaterJour } from "@/lib/catalogue";
 import { listerElevesDuCompte } from "@/lib/eleves.serveur";
 import CarteTitulaire, { type ContactUrgence } from "./CarteTitulaire";
 import AjoutEleve from "./eleves/AjoutEleve";
+import AjoutTitulaire from "./eleves/AjoutTitulaire";
 import CarteEleve, { type DonneesCarteEleve } from "./eleves/CarteEleve";
 import { libelleStatutInscription } from "./eleves/statut";
 
@@ -19,14 +20,15 @@ export default async function Page() {
   // valeurs par défaut, affichées « Non renseigné ».
   const contactUrgence: ContactUrgence = { nom: null, telephone: null, lien: null };
 
-  // Le compteId vient du compte connecté : un parent ne voit que ses enfants.
-  const eleves: DonneesCarteEleve[] = (
-    await listerElevesDuCompte(compte.compteId)
-  ).map((e) => ({
+  // Le compteId vient du compte connecté : un parent ne voit que ses enfants
+  // et son propre profil d'élève (titulaire, US-17).
+  const profils = await listerElevesDuCompte(compte.compteId);
+  const versCarte = (e: (typeof profils)[number]): DonneesCarteEleve => ({
     eleveId: e.eleveId,
     prenom: e.prenom,
     nom: e.nom,
-    dateNaissanceIso: e.dateNaissance.toISOString().slice(0, 10),
+    // Absente pour le titulaire (US-17, Loi 25).
+    dateNaissanceIso: e.dateNaissance?.toISOString().slice(0, 10) ?? "",
     cours: e.inscriptions.map((i) => ({
       cle: i.inscriptionId,
       titre: [
@@ -38,7 +40,10 @@ export default async function Page() {
       professeur: `${i.cours.professeur.compte.prenom} ${i.cours.professeur.compte.nom}`,
       statut: libelleStatutInscription(i.statut, i.commande.expireLe),
     })),
-  }));
+  });
+  const profilTitulaire = profils.find((e) => e.estTitulaire);
+  const titulaire = profilTitulaire ? versCarte(profilTitulaire) : null;
+  const eleves = profils.filter((e) => !e.estTitulaire).map(versCarte);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
@@ -52,6 +57,18 @@ export default async function Page() {
           telephone={compte.telephone}
           contactUrgence={contactUrgence}
         />
+
+        {/* US-17 : le titulaire peut s'inscrire lui-même à un cours. */}
+        {titulaire ? (
+          <section aria-labelledby="titre-mes-cours" className="flex flex-col gap-10">
+            <h2 id="titre-mes-cours" className="texte-titre-1 text-SP1">
+              Mes cours
+            </h2>
+            <CarteEleve eleve={titulaire} titulaire />
+          </section>
+        ) : (
+          <AjoutTitulaire />
+        )}
 
         <section aria-labelledby="titre-enfants" className="flex flex-col gap-10">
           <h2 id="titre-enfants" className="sr-only">
