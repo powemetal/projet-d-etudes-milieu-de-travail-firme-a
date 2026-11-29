@@ -42,7 +42,8 @@ async function chargerEleves(): Promise<{ etat: EtatCompte; eleves: EleveCatalog
   if (!aUnDesRoles(compte.roles, ["PARENT"])) return { etat: "sansEleve", eleves: [] }
   const eleves = (await listerElevesDuCompte(compte.compteId)).map((e) => ({
     eleveId: e.eleveId,
-    nomComplet: `${e.prenom} ${e.nom}`,
+    // US-17 : le titulaire (en premier dans la liste) s'inscrit lui-même.
+    nomComplet: e.estTitulaire ? `Moi (${e.prenom} ${e.nom})` : `${e.prenom} ${e.nom}`,
   }))
   return { etat: eleves.length > 0 ? "pret" : "sansEleve", eleves }
 }

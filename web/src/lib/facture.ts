@@ -8,6 +8,9 @@ export const TAUX_TVQ = 0.09975
 export type LigneAFacturer = {
   eleveId: number
   prixCents: number
+  // US-17 : profil élève du titulaire du compte. Il ne compte pas comme enfant
+  // pour le rabais fratrie (RM-03).
+  estTitulaire?: boolean
 }
 
 export type LigneFacturee = LigneAFacturer & {
@@ -25,9 +28,11 @@ export type Facture = {
   lignes: LigneFacturee[]
 }
 
-// RM-03 : rabais de 10 % dès qu'au moins 2 élèves distincts sont inscrits.
+// RM-03 : rabais de 10 % sur le sous-total dès qu'au moins 2 enfants distincts
+// sont inscrits. Le titulaire du compte inscrit lui-même ne compte pas (US-17).
 export function rabaisFratrieApplicable(lignes: LigneAFacturer[]): boolean {
-  return new Set(lignes.map((l) => l.eleveId)).size >= 2
+  const enfants = lignes.filter((l) => !l.estTitulaire).map((l) => l.eleveId)
+  return new Set(enfants).size >= 2
 }
 
 // Répartit `total` entre les lignes proportionnellement à `poids` (méthode du

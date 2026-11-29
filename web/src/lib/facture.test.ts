@@ -109,3 +109,36 @@ describe("repartir", () => {
     expect(repartir(10, [0, 0])).toEqual([0, 0])
   })
 })
+
+describe("calculerFacture — titulaire inscrit lui-même (US-17, RM-03)", () => {
+  // eleveId 12 : profil titulaire du parent; 3 et 4 : ses enfants.
+  const titulaire = (prixCents: number) => ({ eleveId: 12, prixCents, estTitulaire: true })
+
+  it("titulaire + un enfant : aucun rabais (le rabais exige 2 enfants)", () => {
+    const f = calculerFacture([titulaire(22000), { eleveId: 3, prixCents: 22000 }])
+    expect(f.rabaisCents).toBe(0)
+    expect(f.totalCents).toBe(44000 + 2200 + 4389)
+  })
+
+  it("titulaire + deux enfants : 10 % sur le sous-total de la commande", () => {
+    const f = calculerFacture([
+      titulaire(22000),
+      { eleveId: 3, prixCents: 22000 },
+      { eleveId: 4, prixCents: 22000 },
+    ])
+    expect(f.sousTotalCents).toBe(66000)
+    expect(f.rabaisCents).toBe(6600)
+  })
+
+  it("titulaire seul avec deux cours : aucun rabais", () => {
+    expect(calculerFacture([titulaire(22000), titulaire(22000)]).rabaisCents).toBe(0)
+  })
+
+  it("deux enfants sans titulaire : rabais inchangé", () => {
+    const f = calculerFacture([
+      { eleveId: 3, prixCents: 22000, estTitulaire: false },
+      { eleveId: 4, prixCents: 22000 },
+    ])
+    expect(f.rabaisCents).toBe(4400)
+  })
+})

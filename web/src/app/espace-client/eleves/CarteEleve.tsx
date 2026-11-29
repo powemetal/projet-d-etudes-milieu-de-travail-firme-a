@@ -20,7 +20,15 @@ export type DonneesCarteEleve = {
   cours: { cle: number; titre: string; professeur: string; statut: string }[]
 }
 
-export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
+// `titulaire` (US-17) : profil élève du titulaire du compte. Rien ne se modifie
+// ici : le prénom et le nom se changent dans « Mon profil ».
+export default function CarteEleve({
+  eleve,
+  titulaire = false,
+}: {
+  eleve: DonneesCarteEleve
+  titulaire?: boolean
+}) {
   const [enModification, setEnModification] = useState(false)
   const [etatSuppression, supprimer, suppressionEnCours] = useActionState<EtatFormulaire>(
     supprimerEleve.bind(null, eleve.eleveId),
@@ -31,7 +39,7 @@ export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
 
   return (
     <article aria-labelledby={titreId} className={classeCarte}>
-      <p className="text-lg italic">Enfant</p>
+      <p className="text-lg italic">{titulaire ? "Moi" : "Enfant"}</p>
       <h3 id={titreId} className="texte-titre-2 pr-14">
         {nomComplet}
       </h3>
@@ -75,6 +83,7 @@ export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
             nom: eleve.nom,
             dateNaissance: eleve.dateNaissanceIso,
           }}
+          titulaire={titulaire}
           libelleSoumettre="Enregistrer"
           onSucces={() => setEnModification(false)}
           onAnnuler={() => setEnModification(false)}
@@ -98,13 +107,15 @@ export default function CarteEleve({ eleve }: { eleve: DonneesCarteEleve }) {
               </ul>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setEnModification(true)}
-            className={`${classeBoutonClair} self-end whitespace-nowrap`}
-          >
-            Mettre à jour<span className="sr-only"> {nomComplet}</span>
-          </button>
+          {!titulaire && (
+            <button
+              type="button"
+              onClick={() => setEnModification(true)}
+              className={`${classeBoutonClair} self-end whitespace-nowrap`}
+            >
+              Mettre à jour<span className="sr-only"> {nomComplet}</span>
+            </button>
+          )}
         </div>
       )}
 

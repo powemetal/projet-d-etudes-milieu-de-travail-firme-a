@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { schemaCreationEleve, schemaEleve } from "./eleve"
+import {
+  schemaCreationEleve,
+  schemaCreationTitulaire,
+  schemaEleve,
+} from "./eleve"
 
 const valide = { prenom: "  Annabelle ", nom: " Aubé ", dateNaissance: "2018-06-06" }
 
@@ -68,6 +72,25 @@ describe("schemaCreationEleve", () => {
   it.each([undefined, "", "off"])("refuse le consentement %j", (consentement) => {
     const r = schemaCreationEleve.safeParse({ ...valide, consentement })
     expect(erreursDe(r)).toEqual([
+      ["consentement", "Vous devez consentir à la collecte de ces renseignements."],
+    ])
+  })
+})
+
+describe("schemaCreationTitulaire (US-17, Loi 25)", () => {
+  it("ne garde que le consentement : prénom, nom et date de naissance sont ignorés", () => {
+    const r = schemaCreationTitulaire.safeParse({
+      prenom: "Pirate",
+      nom: "Forgé",
+      dateNaissance: "1985-03-14",
+      consentement: "on",
+    })
+    expect(r.success).toBe(true)
+    expect(r.data).toEqual({ consentement: "on" })
+  })
+
+  it("exige le consentement", () => {
+    expect(erreursDe(schemaCreationTitulaire.safeParse({}))).toEqual([
       ["consentement", "Vous devez consentir à la collecte de ces renseignements."],
     ])
   })

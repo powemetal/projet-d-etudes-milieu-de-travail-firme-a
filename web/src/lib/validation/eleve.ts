@@ -30,5 +30,11 @@ export const schemaCreationEleve = schemaEleve.extend({
   consentement: z.literal("on", "Vous devez consentir à la collecte de ces renseignements."),
 })
 
+// US-17 : profil élève du titulaire. Loi 25 (minimisation, art. 4-5 de la loi
+// sur le privé) : aucun nouveau renseignement n'est recueilli. Le prénom et le
+// nom viennent du compte, et la date de naissance d'un adulte ne sert à aucune
+// fin du studio (pas de groupe d'âge). Seul le consentement est demandé.
+export const schemaCreationTitulaire = schemaCreationEleve.pick({ consentement: true })
+
 export type DonneesEleve = z.infer<typeof schemaEleve>
 export type DonneesCreationEleve = z.infer<typeof schemaCreationEleve>
