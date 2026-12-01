@@ -28,9 +28,10 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 
 - [ ] Étant donné que je suis sur la page des cours, quand j'ajoute un cours au panier pour un de mes enfants, alors un panneau s'ouvre sur le côté droit de l'écran et indique clairement le cours ajouté.
 - [ ] Étant donné que le panneau est ouvert, quand je le consulte, alors je vois la liste de toutes mes inscriptions en attente : le nom de l'enfant, le cours, le jour et l'heure, ainsi que le sous-total.
-- [ ] Étant donné que le panneau est ouvert, quand je clique sur « Continuer à magasiner » ou à l'extérieur du panneau, alors il se ferme et je reste sur la page des cours.
+- [ ] Étant donné que le panneau est ouvert sur un ordinateur, quand je clique ailleurs sur la page ou que je continue à consulter les cours, alors le panneau reste ouvert à côté de la liste des cours, sans la cacher.
+- [ ] Étant donné que le panneau est ouvert, quand j'ajoute un autre cours au panier, alors la liste du panneau se met à jour immédiatement avec ce cours.
 - [ ] Étant donné que le panneau est ouvert, quand je clique sur « Voir le panier et payer », alors je suis dirigé vers la page du panier.
-- [ ] Étant donné que j'utilise un téléphone cellulaire, quand j'ajoute un cours au panier, alors le panneau s'affiche correctement et reste lisible.
+- [ ] Étant donné que j'utilise un téléphone cellulaire, quand j'ajoute un cours au panier, alors le panneau s'affiche par-dessus la page, reste lisible et se ferme seulement avec son bouton « Fermer », pour que je puisse revenir aux cours.
 
 ### Ce qui ne change pas
 
