@@ -18,7 +18,7 @@ Merci encore d'avoir assisté à notre démonstration du 30 novembre. Voici ce q
 
 **Vos demandes, telles que nous les comprenons :**
 1. Une confirmation d'ajout au panier plus visible : un panneau qui s'ouvre sur le côté, comme sur Amazon, pour voir la liste de vos inscriptions avant de payer. Cette demande ne fait pas partie du contrat actuel. Nous l'analysons et vous reviendrons par écrit d'ici le mercredi 2 décembre, avec son effet sur le prix et l'échéancier.
-2. Le paiement en 3 versements par prélèvement automatique. Cette fonctionnalité fait partie du contrat (user story 2), sans frais supplémentaires. Nous y travaillons présentement et vous la présenterons dès qu'elle sera prête.
+2. Le paiement en 3 versements par prélèvement automatique. Cette fonctionnalité fait partie du contrat (user story 2) et est sur notre feuille de route.
 
 **Prochaines étapes :**
 - Mercredi 2 décembre : notre réponse écrite à votre demande de panier.
