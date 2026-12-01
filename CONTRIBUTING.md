@@ -36,6 +36,18 @@ Utilisez toujours un gabarit :
 - Une branche par ticket, nommée `<numéro>-<description-courte>`.
   Exemples : `12-prise-de-rendez-vous`, `27-correction-courriel-confirmation`
 
+### Rendre le travail visible tout de suite
+
+Le but : personne ne découvre au moment du merge qu'un coéquipier travaillait sur la même chose.
+
+1. **Assignez-vous le ticket avant de commencer quoi que ce soit** (code, document, recherche), et déplacez-le dans « En cours ».
+2. **Ne prenez jamais un ticket déjà assigné à quelqu'un d'autre.** Parlez d'abord à son responsable ; c'est lui qui se désassigne ou vous l'attribue.
+3. **Dès le premier commit, poussez la branche et ouvrez une PR en brouillon** (*draft*) : `gh pr create --draft`. Le titre et le ticket lié (`Closes #12`) suffisent au début.
+4. **Poussez souvent**, au moins à la fin de chaque séance de travail.
+5. **Restez dans votre ticket.** Pour modifier un fichier qui relève du ticket de quelqu'un d'autre, annoncez-le d'abord dans le canal de l'équipe.
+
+Ces règles s'appliquent aussi aux agents IA : `CLAUDE.md` (section 6) les impose à chaque agent.
+
 ## 4. Les commits
 
 - En français, à l'impératif, et courts : `Ajoute la validation du formulaire d'inscription`
@@ -44,7 +56,7 @@ Utilisez toujours un gabarit :
 
 ## 5. Les pull requests
 
-1. Ouvrez la PR dès que le travail est prêt à être révisé, en suivant le gabarit.
+1. La PR existe déjà en brouillon depuis le premier commit (section 3). Quand la définition de terminé du ticket est remplie, complétez le gabarit et passez-la en « prête pour la revue » : `gh pr ready`.
 2. Liez le ticket avec `Closes #12` pour qu'il se ferme automatiquement.
 3. **Au moins un coéquipier** révise la PR avant la fusion.
 4. Celui qui révise vérifie les critères d'acceptation, teste localement et commente avec respect et précision.

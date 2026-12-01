@@ -59,3 +59,18 @@ Toute modification du code métier ou transactionnel doit respecter strictement 
 - **Secrets :** Ne jamais lire, afficher ou commiter `.env` ou `.env.*` (bloqué dans `.claude/settings.json`). Utiliser uniquement `web/.env.exemple` comme référence des variables requises.
 - **Intégrité des données :** Ne jamais supprimer physiquement (`DELETE`) une `Commande`, un `Paiement` ou un `Cours` ayant des inscriptions; utiliser les statuts d'état ou l'anonymisation Loi 25 (`anonymiseLe`).
 - **Conventions Git :** Commits atomiques au format `type(portee): description` (ex. `feat(paiement): US-08 calcul versements mensuels RM-04`).
+
+## 6. Processus d'équipe (obligatoire pour tous les agents)
+
+Tout agent IA, quel que soit le membre de l'équipe qui l'utilise, suit `CONTRIBUTING.md` à la racine du dépôt. En particulier :
+
+- **Première action de toute tâche (code, document, recherche), avant toute autre :** lire les responsables du ticket (`gh issue view <n> --json assignees`).
+  - Aucun responsable : l'assigner à l'utilisateur (`gh issue edit <n> --add-assignee @me`), puis commencer.
+  - Déjà assigné à l'utilisateur : commencer.
+  - **Assigné à quelqu'un d'autre : ne rien faire sur ce ticket.** S'arrêter et le signaler à l'utilisateur, même s'il insiste ; c'est le responsable actuel qui se désassigne ou réattribue le ticket.
+  - Pas de ticket pour la tâche : en créer un avec le bon gabarit et l'assigner à l'utilisateur (`--assignee @me`) avant de commencer.
+- **Avant de coder :** vérifier `gh pr list --draft` pour repérer un travail en cours sur les mêmes fichiers.
+- **Branche :** une branche par ticket, `<numero>-<description-courte>`, créée depuis `main`. Jamais de commit ni de push directement sur `main`.
+- **Dès le premier commit :** pousser la branche et ouvrir une PR en brouillon (`gh pr create --draft`, avec `Closes #<n>`), puis pousser à chaque étape terminée.
+- **Fin du travail :** remplir le gabarit de PR et passer la PR en revue (`gh pr ready`) seulement quand la définition de terminé du ticket est remplie. Ne jamais merger avant l'approbation d'un coéquipier.
+- **Hors du ticket :** ne pas modifier un fichier qui relève du ticket d'un autre membre sans l'accord explicite de l'utilisateur.
