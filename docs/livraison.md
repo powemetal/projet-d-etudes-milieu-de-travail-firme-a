@@ -29,9 +29,35 @@
 
 ## 4. Renseignements personnels (Loi 25)
 
+Responsable de la protection des renseignements personnels : la directrice générale de Studio Pirouette.
+
+### 4.1 Ce que l'application conserve
+
 | Renseignement collecté | Finalité | Où il est conservé | Qui y a accès | Durée de conservation |
 |---|---|---|---|---|
-| | | | | |
+| Prénom et nom du parent (titulaire du compte) | Identifier le compte, la facture et le panier | Base de données (Neon, États-Unis) et service de connexion Clerk (hors Québec) | Le parent ; l'administration | Tant que le compte existe ; anonymisation sur demande (à venir, US-16) |
+| Courriel du parent | Connexion, reçus, nomination d'un professeur par l'administration | Base de données et Clerk | Le parent ; l'administration (liste des professeurs) | Idem |
+| Téléphone du parent (facultatif) | Joindre le parent au besoin | Base de données | Le parent ; l'administration | Idem |
+| Prénom et nom de l'enfant | Inscrire l'enfant à ses cours | Base de données | Le parent ; l'administration ; le professeur de chaque cours où l'enfant est inscrit et a payé | Idem ; les inscriptions payées sont conservées avec les commandes (7 ans, lois fiscales) |
+| Date de naissance de l'enfant | Inscription (âge de l'élève) | Base de données | Le parent seulement (n'est affichée à personne d'autre pour l'instant) | Idem |
+| Date du consentement du parent | Prouver le consentement à la collecte (enfant ou titulaire) | Base de données | Personne dans l'application (preuve en cas de vérification) | Idem |
+| Inscriptions et commandes (cours, montants, statut) | Facturation, places dans les cours, remboursements | Base de données | Le parent (ses propres commandes) ; l'administration | 7 ans (lois fiscales), anonymisées si le compte l'est |
+
+Les données de paiement (carte de crédit) ne passent jamais par l'application : elles seront traitées directement par Stripe (paiement en ligne, à venir).
+
+### 4.2 Qui voit quoi, page par page
+
+| Page | Qui y a accès | Renseignements affichés |
+|---|---|---|
+| Mon espace client, Mes coordonnées | Le parent connecté, pour son propre compte seulement | Ses coordonnées, ses enfants (prénom, nom, date de naissance) et leurs inscriptions |
+| Nos cours, Panier, Confirmation | Le parent connecté | Prénom et nom de ses propres enfants et de lui-même ; son courriel au panier |
+| Espace prof (Mes cours) | Un compte avec le rôle Professeur, pour ses propres cours seulement | Prénom et nom des élèves inscrits et payés ; **nom du compte parent (décision attendue de la cliente)** |
+| Administration : Gestion des cours | Un compte avec le rôle Administrateur | Prénom et nom des élèves inscrits (payés ou en attente de paiement) et nom du compte parent |
+| Administration : Professeurs | Un compte avec le rôle Administrateur | Prénom, nom et courriel des professeurs |
+
+### 4.3 Hébergement hors Québec
+
+La base de données (Neon) est hébergée aux États-Unis (AWS US East), et le service de connexion (Clerk) est aussi hors Québec. Avant toute mise en production avec de vraies familles, Studio Pirouette doit compléter une **évaluation des facteurs relatifs à la vie privée (ÉFVP)**, comme le prévoit la Loi 25.
 
 ## 5. Licences
 
