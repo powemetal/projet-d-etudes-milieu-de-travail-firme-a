@@ -45,6 +45,7 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 
 - Le calcul du rabais de 10 % pour plusieurs enfants, des taxes et du total reste fait par le système, comme prévu au contrat. Le panneau ne fait qu'afficher ces informations.
 - La page du panier et le paiement en ligne (US2) restent tels que prévus au contrat.
+- Le paiement en plusieurs versements mensuels, prévu à US2 dans la fiche de validation, reste inclus au contrat, sans frais supplémentaires. Le panneau ne le remplace pas et ne retarde pas sa livraison. Le choix entre le paiement unique et les versements se fait toujours au moment de passer à la caisse, pas dans le panneau.
 - Aucun nouveau renseignement personnel n'est recueilli : le panneau affiche seulement les prénoms et noms des enfants déjà enregistrés dans le compte du parent.
 
 ### Hors de cet avenant
