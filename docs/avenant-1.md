@@ -20,6 +20,8 @@ Lors de la démonstration n° 1, Isabelle Charron a indiqué que le message de c
 
 Cette fonctionnalité ne fait pas partie des user stories retenues au contrat (clause 3 : US1 Inscription, US2 Paiement, US3 Gestion des cours). Le présent avenant l'ajoute à la portée du contrat sous le nom US4.
 
+En plus de la demande du client, les critères de la section 2 prévoient le retrait d'une inscription directement dans le panneau et la fermeture du panneau quand on quitte la page des cours ou que le panier est vide. Ces ajouts sont inclus dans le prix de la section 3.
+
 En signant cet avenant, le client confirme par écrit sa demande, comme l'exige la clause 8.
 
 ## 2. Description de la fonctionnalité ajoutée
@@ -36,11 +38,15 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 
 - [ ] Étant donné que je suis sur la page des cours, quand j'ajoute un cours au panier pour un de mes enfants, alors un panneau s'ouvre sur le côté droit de l'écran et indique clairement le cours ajouté.
 - [ ] Étant donné que le panneau est ouvert, quand je le consulte, alors je vois la liste de toutes mes inscriptions en attente : le nom de l'enfant, le cours, le jour et l'heure, ainsi que le sous-total.
-- [ ] Étant donné que le panneau est ouvert, quand je navigue sur une autre page que celle des cours, alors le panneau se referme. 
+- [ ] Étant donné que le panneau est ouvert, quand je navigue sur une autre page que celle des cours, alors le panneau se referme.
+- [ ] Étant donné que le panneau est ouvert, quand je clique sur « Retirer » à côté d'une inscription, alors le site me demande de confirmer le retrait.
+- [ ] Étant donné que le site me demande de confirmer le retrait, quand je confirme, alors l'inscription disparaît du panneau et le sous-total se met à jour immédiatement.
+- [ ] Étant donné que le site me demande de confirmer le retrait, quand j'annule, alors l'inscription reste dans mon panier.
+- [ ] Étant donné que le panneau est ouvert, quand je retire la dernière inscription de mon panier, alors le panneau se referme.
 - [ ] Étant donné que le panneau est ouvert sur un ordinateur, quand je clique ailleurs sur la page ou que je continue à consulter les cours, alors le panneau reste ouvert à côté de la liste des cours, sans la cacher.
 - [ ] Étant donné que le panneau est ouvert, quand j'ajoute un autre cours au panier, alors la liste du panneau se met à jour immédiatement avec ce cours.
 - [ ] Étant donné que le panneau est ouvert, quand je clique sur « Voir le panier et payer », alors je suis dirigé vers la page du panier.
-- [ ] Étant donné que j'utilise un téléphone cellulaire, quand j'ajoute un cours au panier, alors le panneau s'affiche par-dessus la page, reste lisible et se ferme seulement avec son bouton « Fermer », pour que je puisse revenir aux cours.
+- [ ] Étant donné que j'utilise un téléphone cellulaire, quand j'ajoute un cours au panier, alors le panneau s'affiche par-dessus la page, reste lisible et ne se ferme pas si je touche la page derrière lui ; je le ferme avec son bouton « Fermer » pour revenir aux cours.
 
 ### Ce qui ne change pas
 
@@ -51,7 +57,6 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 
 ### Hors de cet avenant
 
-- Modifier ou retirer une inscription directement dans le panneau (cela reste possible sur la page du panier).
 - Toute autre modification de l'apparence du site.
 
 ## 3. Prix
