@@ -20,7 +20,7 @@ export default function FormulaireSalle({ action, valeurs, libelleBouton }: Prop
           {etat.message}
         </p>
       )}
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-lg font-medium">
         Nom
         <input
           name="nom"
@@ -30,7 +30,7 @@ export default function FormulaireSalle({ action, valeurs, libelleBouton }: Prop
         />
         <span className="text-[1.5em] text-red-700">{etat.erreurs?.nom?.[0]}</span>
       </label>
-      <label className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1 text-lg font-medium">
         Capacité
         <input
           name="capacite"
@@ -47,11 +47,11 @@ export default function FormulaireSalle({ action, valeurs, libelleBouton }: Prop
         <button
           type="submit"
           disabled={enCours}
-          className="rounded bg-marque px-4 py-2 text-sm font-medium text-white hover:bg-marque-fonce disabled:opacity-60"
+          className="rounded bg-marque px-4 py-2 text-lg font-medium text-white hover:bg-marque-fonce disabled:opacity-60"
         >
           {libelleBouton}
         </button>
-        <Link href="/admin/salles" className="px-4 py-2 text-sm text-marque-fonce">
+        <Link href="/admin/salles" className="px-4 py-2 text-lg text-marque-fonce">
           Annuler
         </Link>
       </div>

@@ -147,9 +147,9 @@ export default function FormulaireCours({
           })}
           {image && (
             <figure className="flex flex-col items-center gap-2">
-              <figcaption className="text-sm text-SP3">Image sélectionnée:</figcaption>
+              <figcaption className="text-lg text-SP3">Image sélectionnée:</figcaption>
               {imageInvalide ? (
-                <p className="text-sm italic text-SP3">Aperçu indisponible pour cette adresse.</p>
+                <p className="text-lg italic text-SP3">Aperçu indisponible pour cette adresse.</p>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

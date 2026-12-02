@@ -30,7 +30,7 @@ export default async function TableauDeBord() {
         {cours.length === 0 ? (
           <p className="mt-2">Aucun cours pour le moment.</p>
         ) : (
-          <table className="mt-3 w-full text-left text-sm">
+          <table className="mt-3 w-full text-left text-lg">
             <thead>
               <tr className="border-b border-accent">
                 <th className="py-2">Cours</th>

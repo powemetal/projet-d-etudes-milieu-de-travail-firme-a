@@ -82,7 +82,7 @@ export default function FormulaireProfil({ prenom, nom, telephone, email }: Prop
             aria-describedby={`${id}-courriel-aide`}
             className={`${classeChamp} cursor-default bg-SP3/60`}
           />
-          <span id={`${id}-courriel-aide`} className="text-sm font-normal text-SP3">
+          <span id={`${id}-courriel-aide`} className="text-lg font-normal text-SP3">
             Le courriel est celui de votre compte de connexion.
           </span>
         </label>

@@ -19,7 +19,7 @@ export default async function Page() {
       {professeurs.length === 0 ? (
         <p className="mt-6">Aucun professeur pour le moment.</p>
       ) : (
-        <table className="mt-6 w-full text-left text-sm">
+        <table className="mt-6 w-full text-left text-lg">
           <thead>
             <tr className="border-b border-accent">
               <th className="py-2">Nom</th>
