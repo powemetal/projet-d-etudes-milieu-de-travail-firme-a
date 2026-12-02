@@ -24,7 +24,7 @@ export default function FormulaireNommer() {
       >
         Nommer professeur
       </button>
-      <p role="status" className="basis-full text-sm text-red-700">
+      <p role="status" className="basis-full text-[length:calc(var(--text-sm)*1.5)] text-red-700">
         {etat.erreurs?.courriel?.[0]}
         {etat.message}
       </p>

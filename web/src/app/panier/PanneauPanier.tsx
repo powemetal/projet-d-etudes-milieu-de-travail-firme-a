@@ -92,7 +92,7 @@ export default function PanneauPanier({
             className="mt-auto flex min-h-24 items-center justify-center pt-8 text-center"
           >
             {erreur && (
-              <p role="alert" className="font-bold text-red-300">
+              <p role="alert" className="text-[1.5em] font-bold text-red-300">
                 {erreur}
               </p>
             )}

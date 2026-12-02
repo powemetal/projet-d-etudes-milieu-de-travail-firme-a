@@ -111,7 +111,7 @@ export default function ListeCoursGestion({ cours, gestion, messageAucunCours }:
                 {ouvert && erreur && (
                   <p
                     role="alert"
-                    className="rounded-[var(--rayon-bouton)] bg-SP3 px-6 py-5 text-center font-bold text-red-800"
+                    className="rounded-[var(--rayon-bouton)] bg-SP3 px-6 py-5 text-center text-[1.5em] font-bold text-red-800"
                   >
                     {erreur}
                   </p>

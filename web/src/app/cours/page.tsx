@@ -74,7 +74,7 @@ export default async function Page({
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
         <h1 className="texte-titre-1 text-SP2">Nos cours</h1>
-        <p role="alert" className="mt-4 text-red-700">
+        <p role="alert" className="mt-4 text-[1.5em] text-red-700">
           Impossible de charger les cours pour le moment. Réessayez plus tard.
         </p>
       </div>

@@ -78,7 +78,7 @@ export default function CatalogueCours({
           {message && (
             <p
               role={message.type === "erreur" ? "alert" : "status"}
-              className={message.type === "erreur" ? "font-medium text-red-700" : "font-medium text-SP2"}
+              className={message.type === "erreur" ? "text-[1.5em] font-medium text-red-700" : "font-medium text-SP2"}
             >
               {message.texte}
             </p>

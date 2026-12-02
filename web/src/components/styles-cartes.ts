@@ -18,11 +18,11 @@ export const classeBoutonAnnuler =
 
 // Zone de message d'erreur : affichée seulement quand il y a un message.
 export const classeMessageErreur =
-  "rounded-[var(--rayon-bouton)] bg-SP5 px-4 py-3 text-center font-bold text-SP3"
+  "rounded-[var(--rayon-bouton)] bg-SP5 px-4 py-3 text-center text-[1.5em] font-bold text-SP3"
 
 // Champs de formulaire sur fond mauve (maquette FormulaireCreationCours.png),
 // arrondis comme les cartes.
 export const classeLibelleChamp = "flex flex-col gap-2 text-lg font-extrabold italic text-SP3"
 export const classeChamp =
   "w-full rounded-[var(--rayon-bouton)] bg-SP3 px-4 py-3 text-base font-normal not-italic text-SP1 outline-none focus-visible:ring-4 focus-visible:ring-SP4 aria-[invalid=true]:ring-4 aria-[invalid=true]:ring-erreur"
-export const classeErreurChamp = "text-sm font-bold not-italic text-red-200"
+export const classeErreurChamp = "text-[length:calc(var(--text-sm)*1.5)] font-bold not-italic text-red-200"
