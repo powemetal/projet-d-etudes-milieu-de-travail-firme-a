@@ -1,30 +1,38 @@
-# Avenant n° 1 au contrat de développement — Studio Pirouette
+# Avenant n° 1 au contrat de services — Studio Pirouette
 
 | | |
 |---|---|
-| **Fournisseur** | Phoenix Reboot (Firme A) |
-| **Client** | Studio Pirouette, représenté par Mme Charron |
-| **Contrat visé** | Contrat de développement de la plateforme d'inscription en ligne Studio Pirouette (clause 8 : modifications de la portée) |
+| **Numéro de l'avenant** | F16-11-2026-01-A1, version 1.0 |
+| **Firme** | Phoenix Reboot (Firme A), représentée par Francis Boisvert, chargé de compte |
+| **Client** | Studio Pirouette, représenté par Isabelle Charron, directrice |
+| **Contrat visé** | Contrat de services F16-11-2026-01, version 1.0, du lundi 16 novembre 2026 (clause 8 : les demandes de changement) |
 | **Date de présentation** | Jeudi 3 décembre 2026 |
-| **Origine de la demande** | Démonstration n° 1 du lundi 30 novembre 2026 (voir le compte rendu envoyé au client) |
+| **Origine de la demande** | Démonstration n° 1 du lundi 30 novembre 2026, demande consignée par écrit dans le compte rendu publié dans le canal Teams firme-client |
+| **Réponse de la firme** | Mercredi 2 décembre 2026, dans le délai de 48 h prévu à la clause 8 |
 
 ---
 
 ## 1. Objet de l'avenant
 
-Lors de la démonstration n° 1, Mme Charron a indiqué que le message de confirmation affiché après l'ajout d'un cours au panier est trop petit et difficile à remarquer. Elle a demandé :
+Lors de la démonstration n° 1, Isabelle Charron a indiqué que le message de confirmation affiché après l'ajout d'un cours au panier est trop petit et difficile à remarquer. Elle a demandé :
 
 > Une confirmation d'ajout au panier plus visible : un panneau qui s'ouvre sur le côté, comme sur Amazon, pour voir la liste de ses inscriptions avant de payer.
 
-Cette fonctionnalité ne fait pas partie des user stories retenues au contrat (US1 Inscription, US2 Paiement, US3 Gestion des cours). Le présent avenant l'ajoute à la portée du contrat.
+Cette fonctionnalité ne fait pas partie des user stories retenues au contrat (clause 3 : US1 Inscription, US2 Paiement, US3 Gestion des cours). Le présent avenant l'ajoute à la portée du contrat sous le nom US4.
+
+En signant cet avenant, le client confirme par écrit sa demande, comme l'exige la clause 8.
 
 ## 2. Description de la fonctionnalité ajoutée
 
 ### US4 — Panneau latéral du panier
 
+| # | User story (titre) | Ticket GitHub | Critères d'acceptation |
+|---|---|---|---|
+| US4 | Panneau latéral du panier | #127 | Ci-dessous |
+
 En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon panier et la liste de mes inscriptions, sans quitter la page des cours, afin de vérifier mes choix avant de payer.
 
-**Critères d'acceptation** (ils serviront à la recette) :
+**Critères d'acceptation** (ils serviront à la recette de US4, voir la section 4) :
 
 - [ ] Étant donné que je suis sur la page des cours, quand j'ajoute un cours au panier pour un de mes enfants, alors un panneau s'ouvre sur le côté droit de l'écran et indique clairement le cours ajouté.
 - [ ] Étant donné que le panneau est ouvert, quand je le consulte, alors je vois la liste de toutes mes inscriptions en attente : le nom de l'enfant, le cours, le jour et l'heure, ainsi que le sous-total.
@@ -53,28 +61,39 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 | TVQ (9,975 %) | 64,84 $ |
 | **Total, taxes incluses** | **747,34 $** |
 
-Ce montant s'ajoute au prix prévu au contrat initial. Il est payable selon les mêmes modalités de paiement que le contrat.
+Ce montant s'ajoute au prix prévu au contrat initial (4 500 $ avant taxes), pour un nouveau total de 5 150 $ avant taxes, sous le budget plafond de 6 000 $ (clause 5).
+
+**Paiement :** un seul versement de 747,34 $, payable à l'acceptation de US4 (section 4). Le calendrier des trois versements du contrat initial ne change pas.
 
 ## 4. Échéancier
 
 | Étape | Date |
 |---|---|
 | Signature de l'avenant | Jeudi 3 décembre 2026 |
-| Démonstration n° 2 (avancement du panneau présenté si prêt) | Lundi 7 décembre 2026 |
-| Livraison finale, panneau inclus | Vendredi 11 décembre 2026 |
+| Démonstration n° 2 et recette de US1, US2 et US3 (avancement du panneau présenté si prêt) | Lundi 7 décembre 2026 |
+| Livraison finale, panneau inclus, et recette de US4 | Vendredi 11 décembre 2026 |
 
-L'ajout de cette fonctionnalité **ne retarde pas** la date de livraison finale prévue au contrat. Les user stories US1, US2 et US3 restent prioritaires : si un imprévu menaçait leur livraison, la firme en avisera le client par écrit dans les 24 heures, avant de poursuivre le travail sur le panneau.
+L'ajout de cette fonctionnalité **ne retarde pas** la date de livraison finale prévue au contrat. Les user stories US1, US2 et US3 restent prioritaires : si un imprévu menaçait leur livraison, la firme en informe le client par écrit **dès qu'elle en a connaissance** (clause 6), avant de poursuivre le travail sur le panneau.
+
+**Recette de US4.** US4 n'est pas évaluée à la recette du 7 décembre et son état ce jour-là ne peut pas servir à refuser la recette de US1, US2 et US3. Le client teste US4 à la livraison finale selon les critères de la section 2 et note le résultat dans un procès-verbal. Les règles de la clause 9 s'appliquent : un critère non respecté est une anomalie que la firme corrige dans le délai de garantie de la clause 14, et sans réponse du client dans les 3 jours suivant la livraison finale, US4 est réputée acceptée.
 
 ## 5. Autres dispositions
 
-Toutes les autres clauses du contrat initial demeurent inchangées et s'appliquent au présent avenant. En cas de contradiction entre le contrat et cet avenant, l'avenant a préséance pour ce qui concerne la fonctionnalité décrite à la section 2.
+Toutes les autres clauses du contrat initial demeurent inchangées et s'appliquent au présent avenant. En particulier, US4 est couverte par la garantie de la clause 14 au même titre que US1, US2 et US3, et la limite de responsabilité de la firme reste fixée à 4 500 $. En cas de contradiction entre le contrat et cet avenant, l'avenant a préséance pour ce qui concerne la fonctionnalité décrite à la section 2.
 
 Si le client ne signe pas cet avenant, la fonctionnalité n'est pas développée et le contrat initial s'applique tel quel, sans frais.
 
 ## 6. Signatures
 
-| Pour Studio Pirouette | Pour Phoenix Reboot |
-|---|---|
-| Nom : Mme Charron | Nom : Francis Boisvert, chargé de compte |
-| Signature : ____________________ | Signature : ____________________ |
-| Date : ____________________ | Date : ____________________ |
+Comme le contrat (clause 17), l'avenant se signe **par écrit dans Teams**. Le chargé de compte publie l'avenant (lien vers la version fusionnée dans `main`) dans le canal client. La décideuse du client répond, puis le chargé de compte :
+
+> « J'accepte l'avenant F16-11-2026-01-A1, version 1.0, au contrat F16-11-2026-01. — [Nom], [fonction] »
+
+| | Firme | Client |
+|---|---|---|
+| **Signé par** | Francis Boisvert | Isabelle Charron |
+| **Fonction** | Chargé de compte | Directrice |
+| **Date et heure** | | |
+| **Lien vers le message Teams** | | |
+
+Après la signature, l'avenant ne se modifie plus. Tout autre changement passe par un nouvel avenant (clause 8).
