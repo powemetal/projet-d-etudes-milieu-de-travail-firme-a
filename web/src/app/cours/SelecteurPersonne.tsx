@@ -102,7 +102,7 @@ export default function SelecteurPersonne({
         aria-expanded={ouvert}
         aria-controls={`${id}-liste`}
         aria-labelledby={`${idLibelle} ${id}-valeur`}
-        className="w-full rounded-md bg-SP3 px-10 py-2 text-center text-lg italic text-SP2 disabled:cursor-not-allowed disabled:opacity-70"
+        className="w-full rounded-md bg-SP3 px-10 py-2 text-center text-[length:calc(var(--text-lg)*1.5)] italic text-SP2 disabled:cursor-not-allowed disabled:opacity-70"
       >
         <span id={`${id}-valeur`}>{desactive ? texteDesactive : (choisi?.nomComplet ?? "Choisir…")}</span>
         <svg
@@ -138,7 +138,7 @@ export default function SelecteurPersonne({
                 title={e.nomComplet}
                 onClick={() => choisir(i)}
                 onMouseMove={() => setActifIndex(i)}
-                className={`cursor-pointer truncate px-4 py-2 text-left text-lg italic transition-colors ${
+                className={`cursor-pointer truncate px-4 py-2 text-left text-[length:calc(var(--text-lg)*1.5)] italic transition-colors ${
                   selectionne
                     ? "bg-SP5 text-SP3"
                     : i % 2 === 0

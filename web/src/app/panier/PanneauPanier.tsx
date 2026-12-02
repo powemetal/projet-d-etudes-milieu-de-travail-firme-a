@@ -68,7 +68,7 @@ export default function PanneauPanier({
           <h2 id="titre-infos" className="texte-titre-2 text-SP4">
             Informations de paiement :
           </h2>
-          <dl className="mt-8 flex flex-col gap-6 text-lg italic text-SP3">
+          <dl className="mt-8 flex flex-col gap-6 texte-corps-italique text-SP3">
             <div>
               <dt className="font-extrabold text-SP4">Compte :</dt>
               <dd>{compte.nom}</dd>
@@ -81,7 +81,9 @@ export default function PanneauPanier({
             <div>
               <dt className="font-extrabold text-SP4">Politique de remboursement :</dt>
               <dd>7 jours ou plus avant le début de la session : 100 %</dd>
+              <br></br>
               <dd>Jusqu&apos;à 14 jours après le début : 85 %</dd>
+              <br></br>
               <dd>Plus de 14 jours après le début : aucun remboursement</dd>
             </div>
           </dl>
@@ -112,14 +114,14 @@ export default function PanneauPanier({
                 key={a.inscriptionId}
                 className="relative rounded-[var(--rayon-carte)] bg-gradient-to-b from-SP2 to-SP5 px-6 py-4 text-SP3"
               >
-                <p className="text-lg italic">Participant</p>
+                <p className="texte-corps-italique">Participant</p>
                 <p className="texte-titre-2 pr-12">{a.participant}</p>
                 <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4">
                   <div>
-                    <p className="text-lg italic">Cours</p>
+                    <p className="texte-corps-italique">Cours</p>
                     <p className="texte-titre-2">{a.nomCours}</p>
                   </div>
-                  <p className="text-right text-lg italic">
+                  <p className="text-right texte-corps-italique">
                     {a.horaire}
                     <br />
                     {formaterMontant(a.prixCents)}
@@ -151,7 +153,7 @@ export default function PanneauPanier({
           {rabaisPourcentage !== null && (
             <div className="flex min-h-36 flex-col justify-between rounded-[var(--rayon-carte)] bg-gradient-to-b from-SP2 to-SP5 px-6 py-4 text-SP3">
               <p className="texte-titre-2">Rabais fratrie (2 enfants ou plus)</p>
-              <p className="text-right text-lg italic">
+              <p className="text-right texte-corps-italique">
                 Rabais de {rabaisPourcentage}%
                 <br />
                 {formaterMontant(-montants.rabaisCents)}
@@ -159,7 +161,7 @@ export default function PanneauPanier({
             </div>
           )}
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 bg-SP3 px-6 py-6 text-lg italic text-SP1 sm:px-10">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 bg-SP3 px-6 py-6 texte-corps-italique text-SP1 sm:px-10">
             <Ligne libelle="Sous-total :" cents={montants.sousTotalApresRabaisCents} />
             <Ligne libelle="TPS (5%) :" cents={montants.tpsCents} />
             <Ligne libelle="TVQ (9,975%) :" cents={montants.tvqCents} />
