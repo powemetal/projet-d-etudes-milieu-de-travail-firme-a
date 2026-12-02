@@ -39,7 +39,7 @@ export default function CarteEleve({
 
   return (
     <article aria-labelledby={titreId} className={classeCarte}>
-      <p className="text-lg italic">{titulaire ? "Moi" : "Enfant"}</p>
+      <p className="texte-corps-italique">{titulaire ? "Moi" : "Enfant"}</p>
       <h3 id={titreId} className="texte-titre-2 pr-14">
         {nomComplet}
       </h3>

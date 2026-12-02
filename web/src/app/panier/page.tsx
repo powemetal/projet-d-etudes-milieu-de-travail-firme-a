@@ -22,7 +22,7 @@ export default async function Page() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
         <h1 className="texte-titre-1 text-SP2">Panier</h1>
-        <p className="mt-4 text-lg italic">Votre panier est vide.</p>
+        <p className="mt-4 texte-corps-italique">Votre panier est vide.</p>
         <Link
           href="/cours"
           className="texte-titre-2 mt-8 inline-block rounded-[var(--rayon-bouton)] bg-SP5 px-12 py-4 text-SP3 transition-colors hover:text-SP4"

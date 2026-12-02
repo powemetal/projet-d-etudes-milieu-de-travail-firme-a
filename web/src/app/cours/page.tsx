@@ -73,8 +73,8 @@ export default async function Page({
     console.error("Catalogue : lecture de la base de données impossible", erreur)
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
-        <h1 className="texte-titre-1 text-SP2">Nos cours</h1>
-        <p role="alert" className="mt-4 text-red-700">
+        <h1 className="texte-titre-1 text-SP1">Nos cours</h1>
+        <p role="alert" className="mt-8 text-[1.5em] text-red-700">
           Impossible de charger les cours pour le moment. Réessayez plus tard.
         </p>
       </div>
@@ -82,8 +82,8 @@ export default async function Page({
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-      <h1 className="texte-titre-1 mb-6 text-SP2">Nos cours</h1>
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+      <h1 className="texte-titre-1 mb-8 text-SP1">Nos cours</h1>
       <CatalogueCours
         cours={cours}
         eleves={eleves}

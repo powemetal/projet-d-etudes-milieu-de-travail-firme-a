@@ -88,6 +88,13 @@
   line-height: var(--texte-corps-italique-interligne);
 }
 
+/* Taille seule du texte courant (Poppins 24), sans imposer graisse ni style :
+   pour les libellés, boutons et champs qui gardent leur propre graisse. */
+@utility texte-corps-taille {
+  font-size: var(--texte-corps-italique-taille);
+  line-height: var(--texte-corps-italique-interligne);
+}
+
 body {
   background: var(--couleur-fond);
   color: var(--couleur-SP1);

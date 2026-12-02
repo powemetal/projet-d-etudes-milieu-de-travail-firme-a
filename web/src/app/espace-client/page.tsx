@@ -75,7 +75,7 @@ export default async function Page() {
             Mes enfants
           </h2>
           {eleves.length === 0 && (
-            <p className="text-center text-lg italic text-SP1">Aucun enfant enregistré.</p>
+            <p className="text-center texte-corps-italique text-SP1">Aucun enfant enregistré.</p>
           )}
           {eleves.map((e) => (
             <CarteEleve key={e.eleveId} eleve={e} />

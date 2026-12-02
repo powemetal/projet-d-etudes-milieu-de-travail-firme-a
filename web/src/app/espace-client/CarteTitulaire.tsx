@@ -23,8 +23,8 @@ type Ligne = { libelle: string; valeur: string | null; Icone: typeof IconeCourri
 function Coordonnees({ titre, lignes }: { titre: string; lignes: Ligne[] }) {
   return (
     <div>
-      <h3 className="text-lg font-extrabold italic">{titre}</h3>
-      <dl className="mt-1 flex flex-col gap-1 text-lg italic">
+      <h3 className="texte-corps-taille font-extrabold italic">{titre}</h3>
+      <dl className="mt-1 flex flex-col gap-1 texte-corps-italique">
         {lignes.map(({ libelle, valeur, Icone }) => (
           <div key={libelle} className="flex items-center gap-3">
             <Icone className="h-5 w-5 text-SP4" />
@@ -40,7 +40,7 @@ function Coordonnees({ titre, lignes }: { titre: string; lignes: Ligne[] }) {
 export default function CarteTitulaire({ prenom, nom, email, telephone, contactUrgence }: Props) {
   return (
     <article aria-labelledby="titre-titulaire" className={classeCarte}>
-      <p className="text-lg italic">Titulaire du compte</p>
+      <p className="texte-corps-italique">Titulaire du compte</p>
       <h2 id="titre-titulaire" className="texte-titre-2">
         {prenom} {nom}
       </h2>

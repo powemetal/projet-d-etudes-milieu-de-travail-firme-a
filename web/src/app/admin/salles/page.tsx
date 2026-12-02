@@ -17,7 +17,7 @@ export default async function Page() {
         <h1 className="text-2xl font-bold text-marque">Salles</h1>
         <Link
           href="/admin/salles/nouvelle"
-          className="rounded bg-marque px-4 py-2 text-sm font-medium text-white hover:bg-marque-fonce"
+          className="rounded bg-marque px-4 py-2 text-lg font-medium text-white hover:bg-marque-fonce"
         >
           Nouvelle salle
         </Link>
@@ -26,7 +26,7 @@ export default async function Page() {
       {salles.length === 0 ? (
         <p className="mt-4">Aucune salle pour le moment.</p>
       ) : (
-        <table className="mt-4 w-full text-left text-sm">
+        <table className="mt-4 w-full text-left text-lg">
           <thead>
             <tr className="border-b border-accent">
               <th className="py-2">Nom</th>

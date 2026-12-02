@@ -31,7 +31,7 @@ export default function BoutonSupprimer({
         {libelle}
       </button>
       {etat.message && (
-        <p role="alert" className="mt-1 max-w-xs text-xs text-red-700">
+        <p role="alert" className="mt-1 max-w-xs text-lg text-red-700">
           {etat.message}
         </p>
       )}

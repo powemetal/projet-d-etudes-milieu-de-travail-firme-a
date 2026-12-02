@@ -8,7 +8,7 @@ export default function FormulaireNommer() {
 
   return (
     <form action={formAction} className="mt-4 flex max-w-md flex-wrap items-end gap-3">
-      <label className="grid flex-1 gap-1 text-sm font-medium">
+      <label className="grid flex-1 gap-1 text-lg font-medium">
         Courriel du compte
         <input
           name="courriel"
@@ -20,11 +20,11 @@ export default function FormulaireNommer() {
       <button
         type="submit"
         disabled={enCours}
-        className="rounded bg-marque px-4 py-2 text-sm font-medium text-white hover:bg-marque-fonce disabled:opacity-60"
+        className="rounded bg-marque px-4 py-2 text-lg font-medium text-white hover:bg-marque-fonce disabled:opacity-60"
       >
         Nommer professeur
       </button>
-      <p role="status" className="basis-full text-sm text-red-700">
+      <p role="status" className="basis-full text-[length:calc(var(--text-sm)*1.5)] text-red-700">
         {etat.erreurs?.courriel?.[0]}
         {etat.message}
       </p>

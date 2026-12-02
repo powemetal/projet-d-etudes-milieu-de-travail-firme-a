@@ -47,7 +47,7 @@ export default function ListeCoursGestion({ cours, gestion, messageAucunCours }:
   return (
     <div className="flex flex-col gap-10">
       {cours.length === 0 ? (
-        <p className="text-center text-lg italic text-SP1">{messageAucunCours}</p>
+        <p className="text-center texte-corps-italique text-SP1">{messageAucunCours}</p>
       ) : (
         <ul className="flex flex-col gap-10">
           {cours.map((c) => {
@@ -67,8 +67,8 @@ export default function ListeCoursGestion({ cours, gestion, messageAucunCours }:
                     >
                       <span>
                         <span className="texte-titre-2 block">{c.titre}</span>
-                        <span className="block text-lg italic">{c.professeur}</span>
-                        <span className="block text-lg italic">{c.periode}</span>
+                        <span className="block texte-corps-italique">{c.professeur}</span>
+                        <span className="block texte-corps-italique">{c.periode}</span>
                       </span>
                       <span className="flex items-center gap-3">
                         <span className="texte-titre-2" aria-hidden="true">
@@ -111,7 +111,7 @@ export default function ListeCoursGestion({ cours, gestion, messageAucunCours }:
                 {ouvert && erreur && (
                   <p
                     role="alert"
-                    className="rounded-[var(--rayon-bouton)] bg-SP3 px-6 py-5 text-center font-bold text-red-800"
+                    className="rounded-[var(--rayon-bouton)] bg-SP3 px-6 py-5 text-center text-[1.5em] font-bold text-red-800"
                   >
                     {erreur}
                   </p>
@@ -141,7 +141,7 @@ function DetailEleves({ eleves }: { eleves: EleveCoursGestion[] }) {
 
   if (!choisi) {
     return (
-      <p className="rounded-[var(--rayon-bouton)] bg-white/20 px-5 py-4 text-lg italic">
+      <p className="rounded-[var(--rayon-bouton)] bg-white/20 px-5 py-4 texte-corps-italique">
         Aucun élève inscrit à ce cours.
       </p>
     )
@@ -164,7 +164,7 @@ function DetailEleves({ eleves }: { eleves: EleveCoursGestion[] }) {
                 onClick={() => setSelectionId(e.inscriptionId)}
                 aria-pressed={actif}
                 title={e.enfant}
-                className={`block w-full truncate px-4 py-2 text-left text-lg italic transition-colors ${
+                className={`block w-full truncate px-4 py-2 text-left texte-corps-italique transition-colors ${
                   actif
                     ? "bg-SP5 text-SP3"
                     : i % 2 === 0
@@ -181,7 +181,7 @@ function DetailEleves({ eleves }: { eleves: EleveCoursGestion[] }) {
 
       <div
         aria-live="polite"
-        className="grid gap-x-8 gap-y-5 rounded-[var(--rayon-bouton)] bg-white/25 px-5 py-4 text-lg italic sm:grid-cols-2"
+        className="grid gap-x-8 gap-y-5 rounded-[var(--rayon-bouton)] bg-white/25 px-5 py-4 texte-corps-italique sm:grid-cols-2"
       >
         <div className="flex flex-col gap-2">
           <div>
