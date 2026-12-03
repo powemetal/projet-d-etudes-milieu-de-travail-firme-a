@@ -59,6 +59,9 @@ export async function creerSessionPaiement(
   const session = await stripe().checkout.sessions.create(
     {
       mode: "payment",
+      // Carte seulement : le paiement est connu dès checkout.session.completed
+      // (pas de moyen de paiement différé à suivre).
+      allowed_payment_method_types: ["card"],
       customer,
       line_items: lignes,
       client_reference_id: String(commandeId),

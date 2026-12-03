@@ -98,8 +98,8 @@ Les valeurs réelles vont dans `web/.env`, qui n'est **jamais versionné**. Le f
 | `DATABASE_URL_UNPOOLED` | Neon | Même endroit, connexion **sans pooling** (pour les migrations) | Non |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk | Dashboard Clerk → *API Keys* (`pk_test_…`) | Oui |
 | `CLERK_SECRET_KEY` | Clerk | Dashboard Clerk → *API Keys* (`sk_test_…`) | Non |
-| `STRIPE_SECRET_KEY` | Stripe | Dashboard Stripe (**mode test**) → *Developers → API keys* (`sk_test_…`) | Non |
-| `STRIPE_WEBHOOK_SECRET` | Stripe | Dashboard Stripe → *Developers → Webhooks* (`whsec_…`) | Non |
+| `STRIPE_SECRET_KEY` | Stripe | Dashboard Stripe (**mode test**) → *Developers → API keys* (`sk_test_…`, une clé `sk_live_` est refusée) | Non |
+| `STRIPE_WEBHOOK_SECRET` | Stripe | En local : affiché par `stripe listen`; sur Vercel : Dashboard Stripe → *Developers → Webhooks* (`whsec_…`) | Non |
 
 ```env
 # Base de données (Neon)
@@ -150,6 +150,25 @@ Depuis le dossier `web/` :
 **Base déjà migrée avec d'anciennes migrations** (`20261113174036_init`, `20261113214915_init`) : elles ont été supprimées au profit de `20261126000000_init`. Utilisez une base vide, ou `npx prisma migrate reset` (efface les données), puis `npx prisma db seed`.
 
 Pour les paiements, utilisez uniquement les [cartes de test Stripe](https://docs.stripe.com/testing), par exemple `4242 4242 4242 4242`.
+
+### Paiements Stripe en local (webhooks)
+
+Les inscriptions ne sont confirmées qu'à la réception du webhook signé `checkout.session.completed` (RM-12). En local, Stripe ne peut pas joindre `localhost` : la [Stripe CLI](https://docs.stripe.com/stripe-cli) relaie les événements.
+
+1. `stripe login` (une seule fois), puis dans un second terminal :
+   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
+2. Copier le secret affiché (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` de `web/.env`, puis redémarrer `npm run dev`. Ce secret est propre à la CLI : il diffère de celui de l'endpoint configuré sur Vercel.
+3. Scénarios à vérifier :
+
+| Scénario | Comment | Résultat attendu |
+|---|---|---|
+| Paiement réussi | Carte `4242 4242 4242 4242` | Page `/confirmation`, commande `PAYEE`, inscriptions `CONFIRMEE`, un `Paiement` `PAYE` |
+| Carte refusée | Carte `4000 0000 0000 9995` | Message d'erreur sur Stripe; au retour, le panier propose de reprendre le paiement, rien n'est payé |
+| Session expirée | `stripe checkout sessions expire cs_test_…` (id dans `Commande.stripeCheckoutSessionId`) | Commande et inscriptions `ANNULEE`, places libérées |
+| Événement en double | `stripe events resend evt_…` (id affiché par `stripe listen`) | Réponse `{"resultat":"doublon"}`, aucune modification |
+| Signature invalide | `curl -X POST localhost:3000/api/webhooks/stripe -H "stripe-signature: t=1,v1=faux" -d "{}"` | HTTP 400, aucune modification |
+
+Sur Vercel, l'endpoint `https://<domaine>/api/webhooks/stripe` se crée dans le Dashboard Stripe (*Developers → Webhooks*) avec les événements `checkout.session.completed` et `checkout.session.expired`; son secret va dans `STRIPE_WEBHOOK_SECRET` de Vercel.
 
 ## ⚖️ Règles d'or
 
