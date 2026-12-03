@@ -1,8 +1,10 @@
 "use server"
 
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { adresseRecu } from "@/lib/commande.serveur"
+import { creerSessionPortail } from "@/lib/portail.serveur"
 import { exigerRole } from "@/lib/roles.serveur"
 
 const schemaPaiement = z.coerce.number().int().positive()
@@ -21,4 +23,21 @@ export async function ouvrirRecu(paiementId: number): Promise<void> {
     console.error("Lecture du reçu Stripe impossible", erreur)
   }
   redirect(adresse ?? "/espace-client/commandes?recu=indisponible")
+}
+
+// #72 : ouvre le portail client Stripe « Gérer ma carte » (changer de carte,
+// sans pouvoir annuler les versements, RM-06), puis revient sur cette page.
+export async function gererCarte(): Promise<void> {
+  const compte = await exigerRole("PARENT")
+  const origine = z.url().safeParse((await headers()).get("origin"))
+
+  let adresse: string | null = null
+  if (origine.success) {
+    try {
+      adresse = await creerSessionPortail(compte.compteId, `${origine.data}/espace-client/commandes`)
+    } catch (erreur) {
+      console.error("Création de la session du portail Stripe impossible", erreur)
+    }
+  }
+  redirect(adresse ?? "/espace-client/commandes?portail=indisponible")
 }

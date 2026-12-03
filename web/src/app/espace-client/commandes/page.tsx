@@ -5,7 +5,7 @@ import { formaterMontant } from "@/lib/catalogue";
 import { listerCommandesDuCompte, type CommandeHistorique } from "@/lib/commande.serveur";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
 import { libelleStatutCommande, libelleStatutPaiement } from "@/lib/statut-commande";
-import { ouvrirRecu } from "./actions";
+import { gererCarte, ouvrirRecu } from "./actions";
 
 export const metadata: Metadata = { title: "Mes commandes" };
 export const dynamic = "force-dynamic";
@@ -29,7 +29,9 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
 
   // Filtrées par compteId : un parent ne voit que ses commandes.
   const commandes = await listerCommandesDuCompte(compte.compteId);
-  const recuIndisponible = (await searchParams).recu === "indisponible";
+  const parametres = await searchParams;
+  const recuIndisponible = parametres.recu === "indisponible";
+  const portailIndisponible = parametres.portail === "indisponible";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
@@ -41,6 +43,11 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
       {recuIndisponible && (
         <p role="alert" className="mt-6 text-[1.5em] font-bold text-red-700">
           Ce reçu n&apos;est pas disponible pour le moment.
+        </p>
+      )}
+      {portailIndisponible && (
+        <p role="alert" className="mt-6 text-[1.5em] font-bold text-red-700">
+          La gestion de la carte est momentanément indisponible. Réessayez dans un instant.
         </p>
       )}
 
@@ -81,6 +88,15 @@ function CarteCommande({ commande: c }: { commande: CommandeHistorique }) {
         <p role="alert" className="mt-4 text-[1.5em] font-bold text-red-700">
           Paiement refusé — veuillez vérifier votre carte.
         </p>
+      )}
+
+      {/* #72 : changer la carte des prochains prélèvements (portail Stripe, RM-06). */}
+      {(c.statut === "EN_COURS_VERSEMENTS" || c.statut === "EN_RETARD") && (
+        <form action={gererCarte} className="mt-4">
+          <button type="submit" className={classeBouton}>
+            Gérer ma carte
+          </button>
+        </form>
       )}
 
       <ul className="mt-4 flex flex-col gap-1 texte-corps-taille">
