@@ -60,11 +60,19 @@ export async function anonymiserCompte(
       where: { compteId },
       data: { ...valeursNeutresCompte(compteId), anonymiseLe: maintenant },
     })
-    // Enfants et profil du titulaire (US-17).
+    // Profil du titulaire (US-17) : sa date de naissance est facultative.
     await tx.eleve.updateMany({
-      where: { compteId },
+      where: { compteId, estTitulaire: true },
       data: { prenom: "Anonyme", nom: "Anonyme", dateNaissance: null },
     })
+    // Enfants : la contrainte Eleve_dateNaissance_enfant_check exige une date.
+    // Elle est généralisée au 1er janvier de l'année de naissance : sans nom, elle
+    // n'identifie plus l'enfant, et l'âge reste à peu près juste dans l'historique.
+    await tx.$executeRaw`
+      UPDATE "Eleve"
+      SET "prenom" = 'Anonyme', "nom" = 'Anonyme',
+          "dateNaissance" = date_trunc('year', "dateNaissance")::date
+      WHERE "compteId" = ${compteId} AND NOT "estTitulaire"`
     // Un panier n'est pas une commande comptable : il est annulé avec ses
     // inscriptions (comme RM-02 dans panier.serveur.ts), jamais supprimé.
     await tx.inscriptionEleve.updateMany({

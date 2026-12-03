@@ -24,6 +24,10 @@ vi.mock("@/lib/db", () => {
       base.journal.push(sql.join("?"))
       return []
     }),
+    $executeRaw: vi.fn(async (sql: TemplateStringsArray) => {
+      base.journal.push(sql.join("?"))
+      return 1
+    }),
     compteUtilisateur: {
       findUnique: vi.fn(async () => base.compte),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -85,6 +89,8 @@ describe("anonymiserCompte", () => {
     expect(base.journal[0]).toMatch(/FOR UPDATE/)
     expect(base.journal).toContain("compte.update anonyme-7@invalid")
     expect(base.journal).toContain("eleve.updateMany")
+    // Enfants : date généralisée, jamais mise à null (contrainte CHECK de la base).
+    expect(base.journal.some((l) => /date_trunc\('year'/.test(l) && /NOT "estTitulaire"/.test(l))).toBe(true)
     expect(base.journal.at(-1)).toBe("clerk.deleteUser user_abc")
   })
 
