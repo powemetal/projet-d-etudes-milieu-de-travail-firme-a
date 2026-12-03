@@ -1,0 +1,96 @@
+import { clerkClient } from "@clerk/nextjs/server"
+import { prisma } from "@/lib/db"
+import { valeursNeutresCompte, verifierAdmissibilite } from "@/lib/anonymisation"
+
+export type ResultatAnonymisation =
+  | { ok: true }
+  | { ok: false; raison: string }
+
+// US-16 (Loi 25) : remplace les renseignements personnels du compte et de ses
+// élèves par des valeurs neutres, puis supprime l'utilisateur chez Clerk.
+// Les commandes et paiements sont conservés pour la comptabilité (ENF-05, RM-08).
+// Le compteId et le clerkId doivent provenir d'obtenirCompteCourant(), jamais du navigateur.
+export async function anonymiserCompte(
+  compteId: number,
+  clerkId: string,
+): Promise<ResultatAnonymisation> {
+  const maintenant = new Date()
+
+  const resultat = await prisma.$transaction(async (tx) => {
+    // Même verrou que le panier et la caisse (panier.serveur.ts) : une commande
+    // ne peut pas être créée entre la vérification et l'anonymisation.
+    await tx.$queryRaw`SELECT 1 FROM "CompteUtilisateur" WHERE "compteId" = ${compteId} FOR UPDATE`
+
+    const compte = await tx.compteUtilisateur.findUnique({
+      where: { compteId },
+      select: {
+        anonymiseLe: true,
+        roles: { select: { role: { select: { nom: true } } } },
+        commandes: {
+          select: {
+            statut: true,
+            expireLe: true,
+            inscriptions: {
+              select: { statut: true, cours: { select: { dateDebutSession: true } } },
+            },
+          },
+        },
+      },
+    })
+    if (!compte) return { ok: false as const, raison: "Compte introuvable." }
+    if (compte.anonymiseLe) return { ok: false as const, raison: "Ce compte est déjà anonymisé." }
+
+    const admissibilite = verifierAdmissibilite(
+      {
+        roles: compte.roles.map((r) => r.role.nom),
+        commandes: compte.commandes.map((c) => ({
+          statut: c.statut,
+          expireLe: c.expireLe,
+          inscriptions: c.inscriptions.map((i) => ({
+            statut: i.statut,
+            dateDebutSession: i.cours.dateDebutSession,
+          })),
+        })),
+      },
+      maintenant,
+    )
+    if (!admissibilite.ok) return admissibilite
+
+    await tx.compteUtilisateur.update({
+      where: { compteId },
+      data: { ...valeursNeutresCompte(compteId), anonymiseLe: maintenant },
+    })
+    // Enfants et profil du titulaire (US-17).
+    await tx.eleve.updateMany({
+      where: { compteId },
+      data: { prenom: "Anonyme", nom: "Anonyme", dateNaissance: null },
+    })
+    // Un panier n'est pas une commande comptable : il est annulé avec ses
+    // inscriptions (comme RM-02 dans panier.serveur.ts), jamais supprimé.
+    await tx.inscriptionEleve.updateMany({
+      where: { commande: { compteId, statut: "PANIER" }, statut: "EN_ATTENTE_PAIEMENT" },
+      data: { statut: "ANNULEE" },
+    })
+    await tx.commande.updateMany({
+      where: { compteId, statut: "PANIER" },
+      data: { statut: "ANNULEE" },
+    })
+    return { ok: true as const }
+  })
+  if (!resultat.ok) return resultat
+
+  // Après la transaction : si Clerk échoue, nos données sont déjà anonymisées
+  // et le compte Clerk ne pointe plus vers aucun CompteUtilisateur (clerkId neutre).
+  try {
+    const client = await clerkClient()
+    await client.users.deleteUser(clerkId)
+  } catch (e) {
+    console.error(`Anonymisation du compte ${compteId} : échec de la suppression Clerk`, e)
+    return {
+      ok: false,
+      raison:
+        "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Contactez le secrétariat.",
+    }
+  }
+  return { ok: true }
+}
