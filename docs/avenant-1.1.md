@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| **Numéro de l'avenant** | F16-11-2026-01-A1, version 1.0 |
+| **Numéro de l'avenant** | F16-11-2026-01-A1, version 1.1 |
+| **Révision** | Version 1.1 du jeudi 3 décembre 2026 : prix ramené de 650 $ à 500 $ avant taxes à la demande du client (réponse d'Isabelle Charron à la version 1.0), critères d'acceptation inchangés |
 | **Firme** | Phoenix Reboot (Firme A), représentée par Francis Boisvert, chargé de compte |
 | **Client** | Studio Pirouette, représenté par Isabelle Charron, directrice |
 | **Contrat visé** | Contrat de services F16-11-2026-01, version 1.0, du lundi 16 novembre 2026 (clause 8 : les demandes de changement) |
@@ -63,14 +64,14 @@ En tant que parent, je veux voir clairement ce que je viens d'ajouter à mon pan
 
 | Élément | Montant |
 |---|---|
-| Panneau latéral du panier (US4), avant taxes | 650,00 $ |
-| TPS (5 %) | 32,50 $ |
-| TVQ (9,975 %) | 64,84 $ |
-| **Total, taxes incluses** | **747,34 $** |
+| Panneau latéral du panier (US4), avant taxes | 500,00 $ |
+| TPS (5 %) | 25,00 $ |
+| TVQ (9,975 %) | 49,88 $ |
+| **Total, taxes incluses** | **574,88 $** |
 
-Ce montant s'ajoute au prix prévu au contrat initial (4 500 $ avant taxes), pour un nouveau total de 5 150 $ avant taxes, sous le budget plafond de 6 000 $ (clause 5).
+Ce montant s'ajoute au prix prévu au contrat initial (4 500 $ avant taxes), pour un nouveau total de 5 000 $ avant taxes, sous le budget plafond de 6 000 $ (clause 5).
 
-**Paiement :** un seul versement de 747,34 $, payable à l'acceptation de US4 (section 4). Le calendrier des trois versements du contrat initial ne change pas.
+**Paiement :** un seul versement de 574,88 $, payable à l'acceptation de US4 (section 4). Le calendrier des trois versements du contrat initial ne change pas.
 
 ## 4. Échéancier
 
@@ -94,7 +95,7 @@ Si le client ne signe pas cet avenant, la fonctionnalité n'est pas développée
 
 Comme le contrat (clause 17), l'avenant se signe **par écrit dans Teams**. Le chargé de compte publie l'avenant (lien vers la version fusionnée dans `main`) dans le canal client. La décideuse du client répond, puis le chargé de compte :
 
-> « J'accepte l'avenant F16-11-2026-01-A1, version 1.0, au contrat F16-11-2026-01. — [Nom], [fonction] »
+> « J'accepte l'avenant F16-11-2026-01-A1, version 1.1, au contrat F16-11-2026-01. — [Nom], [fonction] »
 
 | | Firme | Client |
 |---|---|---|
