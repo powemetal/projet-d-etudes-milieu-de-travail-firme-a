@@ -31,12 +31,19 @@ describe("env", () => {
     expect(() => lireEnv(incomplet)).toThrow(/DATABASE_URL_UNPOOLED/)
   })
 
-  it("accepte l'absence des clés Stripe (US-07 pas encore implémenté)", async () => {
+  it("exige les clés Stripe (US-07)", async () => {
     const { lireEnv } = await importerEnv(valide)
     const sansStripe: Record<string, string | undefined> = { ...valide }
     delete sansStripe.STRIPE_SECRET_KEY
     delete sansStripe.STRIPE_WEBHOOK_SECRET
-    expect(() => lireEnv(sansStripe)).not.toThrow()
+    expect(() => lireEnv(sansStripe)).toThrow(/STRIPE_SECRET_KEY[\s\S]*STRIPE_WEBHOOK_SECRET/)
+  })
+
+  it("refuse une clé Stripe de production (mode test seulement)", async () => {
+    const { lireEnv } = await importerEnv(valide)
+    expect(() => lireEnv({ ...valide, STRIPE_SECRET_KEY: "sk_live_x" })).toThrow(
+      /STRIPE_SECRET_KEY/,
+    )
   })
 
   it("refuse une valeur vide", async () => {
