@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { formaterMontant } from "@/lib/catalogue";
+import { listerCommandesDuCompte, type CommandeHistorique } from "@/lib/commande.serveur";
+import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import { libelleStatutCommande, libelleStatutPaiement } from "@/lib/statut-commande";
+import { ouvrirRecu } from "./actions";
+
+export const metadata: Metadata = { title: "Mes commandes" };
+export const dynamic = "force-dynamic";
+
+const classeCarte =
+  "rounded-[var(--rayon-carte)] border-2 border-SP5 bg-white px-6 py-6 sm:px-10";
+const classeBouton =
+  "texte-titre-2 rounded-[var(--rayon-bouton)] bg-SP5 px-8 py-3 text-center text-SP3 transition-colors hover:text-SP4";
+
+const formatDate = new Intl.DateTimeFormat("fr-CA", {
+  timeZone: "America/Toronto",
+  dateStyle: "long",
+});
+// dateEcheance est une date sans heure (@db.Date), stockée à minuit UTC.
+const formatEcheance = new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", dateStyle: "long" });
+
+// #74 : historique des commandes du parent connecté (cahier § 6, écran Compte).
+export default async function Page({ searchParams }: PageProps<"/espace-client/commandes">) {
+  const compte = await obtenirCompteCourant();
+  if (!compte) redirect("/connexion");
+
+  // Filtrées par compteId : un parent ne voit que ses commandes.
+  const commandes = await listerCommandesDuCompte(compte.compteId);
+  const recuIndisponible = (await searchParams).recu === "indisponible";
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+      <h1 className="texte-titre-1 text-SP1">Mes commandes</h1>
+      <Link href="/espace-client" className="mt-2 inline-block texte-corps-taille underline">
+        Retour à mon espace client
+      </Link>
+
+      {recuIndisponible && (
+        <p role="alert" className="mt-6 text-[1.5em] font-bold text-red-700">
+          Ce reçu n&apos;est pas disponible pour le moment.
+        </p>
+      )}
+
+      {commandes.length === 0 ? (
+        <section className={`mt-8 ${classeCarte}`}>
+          <p className="texte-corps-taille">Aucune inscription active.</p>
+          <Link href="/cours" className={`${classeBouton} mt-6 inline-block`}>
+            Voir les cours
+          </Link>
+        </section>
+      ) : (
+        <ul className="mt-8 flex flex-col gap-8">
+          {commandes.map((c) => (
+            <li key={c.commandeId}>
+              <CarteCommande commande={c} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function CarteCommande({ commande: c }: { commande: CommandeHistorique }) {
+  const versements = c.modePaiement === "VERSEMENTS_MENSUELS";
+  return (
+    <article aria-labelledby={`commande-${c.commandeId}`} className={classeCarte}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id={`commande-${c.commandeId}`} className="texte-titre-2 text-SP1">
+          Commande {c.numero}
+        </h2>
+        <p className="texte-corps-taille font-bold">{libelleStatutCommande(c.statut)}</p>
+      </div>
+      <p className="texte-corps-taille">Passée le {formatDate.format(c.creeLe)}</p>
+
+      {/* Cahier § 6 : état d'erreur d'un versement refusé. */}
+      {c.statut === "EN_RETARD" && (
+        <p role="alert" className="mt-4 text-[1.5em] font-bold text-red-700">
+          Paiement refusé — veuillez vérifier votre carte.
+        </p>
+      )}
+
+      <ul className="mt-4 flex flex-col gap-1 texte-corps-taille">
+        {c.inscriptions.map((i) => (
+          <li key={i.inscriptionId} className="flex justify-between gap-4">
+            <span>
+              {i.eleve.prenom} {i.eleve.nom} — {i.nomCoursSnapshot}
+            </span>
+            <span>{formaterMontant(i.prixInscriptionCents)}</span>
+          </li>
+        ))}
+      </ul>
+
+      {/* Montants figés à la caisse (RM-08), jamais recalculés ici. */}
+      <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t-2 border-SP5 pt-4 texte-corps-taille">
+        <Ligne libelle="Sous-total" cents={c.sousTotalCents} />
+        {c.rabaisCents > 0 && <Ligne libelle="Rabais fratrie (10 %)" cents={-c.rabaisCents} />}
+        <Ligne libelle="TPS (5 %)" cents={c.tpsCents} />
+        <Ligne libelle="TVQ (9,975 %)" cents={c.tvqCents} />
+        <Ligne libelle="Total" cents={c.totalCents} gras />
+      </dl>
+
+      <h3 className="mt-6 texte-corps-taille font-extrabold">
+        {versements ? "Versements mensuels" : "Paiement"}
+      </h3>
+      <ul className="mt-2 flex flex-col gap-2 texte-corps-taille">
+        {c.paiements.map((p, index) => (
+          <li key={p.paiementId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span>
+              {versements ? `Versement ${index + 1} — ` : ""}
+              {formatEcheance.format(p.dateEcheance)} : {formaterMontant(p.montantCents)} (
+              {libelleStatutPaiement(p.statut)})
+            </span>
+            {p.recuDisponible && (
+              <form action={ouvrirRecu.bind(null, p.paiementId)}>
+                <button type="submit" className="underline">
+                  Voir le reçu
+                </button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+function Ligne({ libelle, cents, gras = false }: { libelle: string; cents: number; gras?: boolean }) {
+  const classe = gras ? "font-extrabold" : "";
+  return (
+    <>
+      <dt className={classe}>{libelle}</dt>
+      <dd className={`text-right ${classe}`}>{formaterMontant(cents)}</dd>
+    </>
+  );
+}
