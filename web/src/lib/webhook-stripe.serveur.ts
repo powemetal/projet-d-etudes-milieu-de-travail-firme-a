@@ -1,8 +1,10 @@
 import type Stripe from "stripe"
 import { prisma } from "@/lib/db"
 import { Prisma } from "@/generated/prisma/client"
+import { convertirEnEcheancier } from "@/lib/echeancier.serveur"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
 import { stripe } from "@/lib/stripe"
+import { calculerEcheances, repartirVersements } from "@/lib/versements"
 
 type Tx = Prisma.TransactionClient
 
@@ -29,6 +31,8 @@ export async function traiterEvenementStripe(event: Stripe.Event): Promise<Resul
           return confirmerPaiement(tx, event.data.object)
         case "checkout.session.expired":
           return annulerSessionExpiree(tx, event.data.object)
+        case "invoice.paid":
+          return enregistrerVersement(tx, event.data.object)
         default:
           return "ignore"
       }
@@ -58,40 +62,45 @@ async function lireCommandeDeSession(tx: Tx, sessionId: string) {
   })
 }
 
-function idPaymentIntent(session: Stripe.Checkout.Session): string | null {
-  const pi = session.payment_intent
-  return typeof pi === "string" ? pi : (pi?.id ?? null)
+// Identifiant d'un objet Stripe développé ou non.
+function idStripe(objet: string | { id: string } | null | undefined): string | null {
+  return typeof objet === "string" ? objet : (objet?.id ?? null)
 }
 
-// checkout.session.completed (paiement unique) : commande PAYEE, inscriptions
-// CONFIRMEE, Paiement PAYE. Aucune place n'est confirmée avant ce webhook signé.
+type CommandeLue = NonNullable<Awaited<ReturnType<typeof lireCommandeDeSession>>>
+
+// checkout.session.completed : paiement unique (commande PAYEE) ou premier
+// des 3 versements (commande EN_COURS_VERSEMENTS, #70). Inscriptions CONFIRMEE.
+// Aucune place n'est confirmée avant ce webhook signé.
 async function confirmerPaiement(
   tx: Tx,
   session: Stripe.Checkout.Session,
 ): Promise<ResultatWebhook> {
-  // Les versements mensuels (mode subscription) arrivent avec US-08 (#70).
-  if (session.mode !== "payment" || session.payment_status !== "paid") return "ignore"
+  const versements = session.mode === "subscription"
+  if ((session.mode !== "payment" && !versements) || session.payment_status !== "paid") {
+    return "ignore"
+  }
 
   const commande = await lireCommandeDeSession(tx, session.id)
   if (!commande) {
     console.warn(`Webhook Stripe : aucune commande pour la session ${session.id}.`)
     return "ignore"
   }
-  const paymentIntentId = idPaymentIntent(session)
+  const confirmer = versements ? marquerEnVersements : marquerPayee
 
   if (commande.statut === "EN_ATTENTE_PAIEMENT") {
-    await marquerPayee(tx, commande.commandeId, session, paymentIntentId)
+    await confirmer(tx, commande, session)
     return "traite"
   }
 
   // Paiement reçu après l'expiration locale de la réservation (webhook en retard).
   // Les places sont confirmées si elles sont encore libres, sinon le parent est
-  // remboursé en entier.
+  // remboursé en entier (et l'abonnement arrêté s'il s'agit de versements).
   if (commande.statut === "ANNULEE") {
     if (await placesEncoreLibres(tx, commande)) {
-      await marquerPayee(tx, commande.commandeId, session, paymentIntentId)
+      await confirmer(tx, commande, session)
     } else {
-      await rembourserPaiementTardif(tx, commande.commandeId, session, paymentIntentId)
+      await rembourserPaiementTardif(tx, commande.commandeId, session)
     }
     return "traite"
   }
@@ -99,18 +108,54 @@ async function confirmerPaiement(
   return "ignore"
 }
 
-async function marquerPayee(
-  tx: Tx,
-  commandeId: number,
-  session: Stripe.Checkout.Session,
-  paymentIntentId: string | null,
-): Promise<void> {
-  await tx.inscriptionEleve.updateMany({
+function confirmerInscriptions(tx: Tx, commandeId: number) {
+  return tx.inscriptionEleve.updateMany({
     where: { commandeId, statut: { in: ["EN_ATTENTE_PAIEMENT", "ANNULEE"] } },
     data: { statut: "CONFIRMEE" },
   })
-  await tx.commande.update({ where: { commandeId }, data: { statut: "PAYEE" } })
-  await creerPaiement(tx, commandeId, session, paymentIntentId)
+}
+
+async function marquerPayee(
+  tx: Tx,
+  commande: CommandeLue,
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  await confirmerInscriptions(tx, commande.commandeId)
+  await tx.commande.update({ where: { commandeId: commande.commandeId }, data: { statut: "PAYEE" } })
+  await creerPaiement(tx, commande.commandeId, session, idStripe(session.payment_intent))
+}
+
+// #70 : premier versement payé. Les 3 Paiement sont créés avec leurs échéances
+// (le premier PAYE), puis l'abonnement Stripe est converti en échéancier qui
+// s'arrête après le 3e prélèvement (RM-04). L'appel à Stripe a lieu dans la
+// transaction : s'il échoue, Stripe renverra l'événement.
+async function marquerEnVersements(
+  tx: Tx,
+  commande: CommandeLue,
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const subscriptionId = idStripe(session.subscription)
+  if (!subscriptionId) throw new Error(`Session ${session.id} sans abonnement.`)
+  const montants = repartirVersements(commande.totalCents)
+  const maintenant = new Date()
+  const echeances = calculerEcheances(maintenant)
+
+  await confirmerInscriptions(tx, commande.commandeId)
+  await tx.commande.update({
+    where: { commandeId: commande.commandeId },
+    data: { statut: "EN_COURS_VERSEMENTS", stripeSubscriptionId: subscriptionId },
+  })
+  await tx.paiement.createMany({
+    data: montants.map((montantCents, i) => ({
+      commandeId: commande.commandeId,
+      montantCents,
+      dateEcheance: echeances[i],
+      ...(i === 0
+        ? { statut: "PAYE" as const, datePaiement: maintenant, stripeInvoiceId: idStripe(session.invoice) }
+        : { statut: "EN_ATTENTE" as const }),
+    })),
+  })
+  await convertirEnEcheancier(subscriptionId, montants)
 }
 
 async function creerPaiement(
@@ -178,9 +223,16 @@ async function rembourserPaiementTardif(
   tx: Tx,
   commandeId: number,
   session: Stripe.Checkout.Session,
-  paymentIntentId: string | null,
 ): Promise<void> {
+  const paymentIntentId = await paymentIntentDeSession(session)
   if (!paymentIntentId) throw new Error(`Session ${session.id} payée sans PaymentIntent.`)
+  const subscriptionId = idStripe(session.subscription)
+  if (subscriptionId) {
+    // Versements : arrêter l'abonnement avant de rembourser le premier versement.
+    await stripe().subscriptions.cancel(subscriptionId, {}, {
+      idempotencyKey: `annulation-tardive-${subscriptionId}`,
+    })
+  }
   await stripe().refunds.create(
     { payment_intent: paymentIntentId, metadata: { commandeId: String(commandeId) } },
     { idempotencyKey: `remboursement-tardif-${paymentIntentId}` },
@@ -188,6 +240,67 @@ async function rembourserPaiementTardif(
   await creerPaiement(tx, commandeId, session, paymentIntentId)
   await tx.commande.update({ where: { commandeId }, data: { statut: "REMBOURSEE" } })
   console.warn(`Commande ${commandeId} payée après expiration, places prises : remboursée.`)
+}
+
+// PaymentIntent du paiement d'une session : direct en paiement unique, ou celui
+// de la première facture de l'abonnement.
+async function paymentIntentDeSession(session: Stripe.Checkout.Session): Promise<string | null> {
+  const direct = idStripe(session.payment_intent)
+  if (direct) return direct
+  const factureId = idStripe(session.invoice)
+  if (!factureId) return null
+  const paiements = await stripe().invoicePayments.list({ invoice: factureId, limit: 1 })
+  return idStripe(paiements.data[0]?.payment.payment_intent)
+}
+
+// #70 : invoice.paid d'un abonnement de versements. Le Paiement suivant passe à
+// PAYE; au dernier, la commande passe à PAYEE. Le premier versement est déjà
+// enregistré par checkout.session.completed (même facture : ignorée ici).
+async function enregistrerVersement(tx: Tx, facture: Stripe.Invoice): Promise<ResultatWebhook> {
+  const subscriptionId = idStripe(facture.parent?.subscription_details?.subscription)
+  if (!subscriptionId) return "ignore"
+  const commande = await tx.commande.findUnique({
+    where: { stripeSubscriptionId: subscriptionId },
+    select: { commandeId: true },
+  })
+  // Facture arrivée avant checkout.session.completed : le premier versement y sera enregistré.
+  if (!commande) return "ignore"
+  await tx.$queryRaw`SELECT 1 FROM "Commande" WHERE "commandeId" = ${commande.commandeId} FOR UPDATE`
+
+  const dejaEnregistree = await tx.paiement.findFirst({
+    where: { commandeId: commande.commandeId, stripeInvoiceId: facture.id },
+    select: { paiementId: true },
+  })
+  if (dejaEnregistree) return "ignore"
+
+  const prochain = await tx.paiement.findFirst({
+    where: { commandeId: commande.commandeId, statut: { in: ["EN_ATTENTE", "ECHOUE"] } },
+    orderBy: { dateEcheance: "asc" },
+    select: { paiementId: true, montantCents: true },
+  })
+  if (!prochain) {
+    console.warn(`Facture ${facture.id} payée sans versement attendu (commande ${commande.commandeId}).`)
+    return "ignore"
+  }
+  if (facture.amount_paid !== prochain.montantCents) {
+    console.warn(
+      `Facture ${facture.id} : ${facture.amount_paid} cents payés, ${prochain.montantCents} attendus.`,
+    )
+  }
+  await tx.paiement.update({
+    where: { paiementId: prochain.paiementId },
+    data: { statut: "PAYE", datePaiement: new Date(), stripeInvoiceId: facture.id },
+  })
+
+  const restants = await tx.paiement.count({
+    where: { commandeId: commande.commandeId, statut: { not: "PAYE" } },
+  })
+  // Un versement payé après un échec (US-09) remet la commande en cours.
+  await tx.commande.updateMany({
+    where: { commandeId: commande.commandeId, statut: { in: ["EN_COURS_VERSEMENTS", "EN_RETARD"] } },
+    data: { statut: restants === 0 ? "PAYEE" : "EN_COURS_VERSEMENTS" },
+  })
+  return "traite"
 }
 
 // checkout.session.expired (RM-02) : commande ANNULEE, places libérées.

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db"
-import type { StatutCommande } from "@/generated/prisma/enums"
+import type { ModePaiement, StatutCommande, StatutPaiement } from "@/generated/prisma/enums"
 
 // Le compteId doit toujours provenir d'obtenirCompteCourant(), jamais du
 // navigateur : la commande d'un autre compte est introuvable.
@@ -7,6 +7,7 @@ import type { StatutCommande } from "@/generated/prisma/enums"
 export type CommandePayeeDetail = {
   numero: string
   statut: StatutCommande
+  modePaiement: ModePaiement
   sousTotalCents: number
   rabaisCents: number
   tpsCents: number
@@ -18,6 +19,8 @@ export type CommandePayeeDetail = {
     prixInscriptionCents: number
     eleve: { prenom: string; nom: string }
   }[]
+  // Échéancier des versements mensuels (#70); un seul paiement sinon.
+  paiements: { paiementId: number; montantCents: number; dateEcheance: Date; statut: StatutPaiement }[]
 }
 
 // Commande liée à une session Stripe Checkout (page /confirmation, #68).
@@ -31,6 +34,7 @@ export async function lireCommandeDeSession(
     select: {
       numero: true,
       statut: true,
+      modePaiement: true,
       sousTotalCents: true,
       rabaisCents: true,
       tpsCents: true,
@@ -44,6 +48,10 @@ export async function lireCommandeDeSession(
           prixInscriptionCents: true,
           eleve: { select: { prenom: true, nom: true } },
         },
+      },
+      paiements: {
+        orderBy: { dateEcheance: "asc" },
+        select: { paiementId: true, montantCents: true, dateEcheance: true, statut: true },
       },
     },
   })

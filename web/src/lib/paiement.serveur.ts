@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/db"
-import { calculerExpirations, construireLignesCheckout } from "@/lib/checkout"
+import {
+  calculerExpirations,
+  construireLignesCheckout,
+  construireLigneVersement,
+} from "@/lib/checkout"
 import { stripe } from "@/lib/stripe"
+import { repartirVersements } from "@/lib/versements"
+import type Stripe from "stripe"
 
 // Client Stripe du compte (stripeCustomerId), créé au premier paiement. Seul le
 // courriel est transmis (Loi 25). Si deux paiements se croisent, le premier
@@ -27,9 +33,10 @@ async function obtenirClientStripe(compte: { compteId: number; email: string }):
   return enregistre.stripeCustomerId ?? client.id
 }
 
-// #66 : crée la session Stripe Checkout (paiement unique) d'une commande que
-// reserverCommande vient de passer à EN_ATTENTE_PAIEMENT. Les montants sont
-// relus en base (RM-09). Retourne l'adresse de la page de paiement Stripe.
+// #66, #70 : crée la session Stripe Checkout d'une commande que
+// reserverCommande vient de passer à EN_ATTENTE_PAIEMENT : paiement unique
+// (mode payment) ou 3 versements (mode subscription). Les montants sont relus
+// en base (RM-09). Retourne l'adresse de la page de paiement Stripe.
 export async function creerSessionPaiement(
   compte: { compteId: number; email: string },
   commandeId: number,
@@ -43,6 +50,8 @@ export async function creerSessionPaiement(
       stripeCheckoutSessionId: null,
     },
     select: {
+      numero: true,
+      modePaiement: true,
       totalCents: true,
       tpsCents: true,
       tvqCents: true,
@@ -52,21 +61,33 @@ export async function creerSessionPaiement(
       },
     },
   })
-  const lignes = construireLignesCheckout(commande)
+  const metadata = { commandeId: String(commandeId) }
+  const parametresMode: Stripe.Checkout.SessionCreateParams =
+    commande.modePaiement === "VERSEMENTS_MENSUELS"
+      ? {
+          mode: "subscription",
+          line_items: [
+            construireLigneVersement(commande.numero, repartirVersements(commande.totalCents)),
+          ],
+          subscription_data: { metadata },
+        }
+      : {
+          mode: "payment",
+          line_items: construireLignesCheckout(commande),
+          payment_intent_data: { metadata },
+        }
   const customer = await obtenirClientStripe(compte)
   const { expiresAtStripe, expireLe } = calculerExpirations(Date.now())
 
   const session = await stripe().checkout.sessions.create(
     {
-      mode: "payment",
+      ...parametresMode,
       // Carte seulement : le paiement est connu dès checkout.session.completed
       // (pas de moyen de paiement différé à suivre).
       allowed_payment_method_types: ["card"],
       customer,
-      line_items: lignes,
       client_reference_id: String(commandeId),
-      metadata: { commandeId: String(commandeId) },
-      payment_intent_data: { metadata: { commandeId: String(commandeId) } },
+      metadata,
       expires_at: expiresAtStripe,
       locale: "fr-CA",
       success_url: `${origine}/confirmation?session_id={CHECKOUT_SESSION_ID}`,
