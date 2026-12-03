@@ -156,7 +156,8 @@ Pour les paiements, utilisez uniquement les [cartes de test Stripe](https://docs
 Les inscriptions ne sont confirmées qu'à la réception du webhook signé `checkout.session.completed` (RM-12). En local, Stripe ne peut pas joindre `localhost` : la [Stripe CLI](https://docs.stripe.com/stripe-cli) relaie les événements.
 
 1. `stripe login` (une seule fois), puis dans un second terminal :
-   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
+   `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:3000/api/webhooks/stripe`
+   (la Stripe CLI 1.55 et plus exige `--events`; ajouter les événements des versements et remboursements quand ils seront gérés)
 2. Copier le secret affiché (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` de `web/.env`, puis redémarrer `npm run dev`. Ce secret est propre à la CLI : il diffère de celui de l'endpoint configuré sur Vercel.
 3. Scénarios à vérifier :
 
