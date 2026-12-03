@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { formaterMontant } from "@/lib/catalogue"
+import type { ModePaiement } from "@/generated/prisma/enums"
 import { passerALaCaisse, retirerDuPanier } from "./actions"
 
 export type ArticleAffiche = {
@@ -28,13 +29,17 @@ export default function PanneauPanier({
   articles,
   rabaisPourcentage,
   montants,
+  versementsCents,
 }: {
   compte: { nom: string; email: string }
   articles: ArticleAffiche[]
   rabaisPourcentage: number | null
   montants: Montants
+  // Montants des 3 versements si la commande y est admissible (RM-04), sinon null.
+  versementsCents: number[] | null
 }) {
   const [erreur, setErreur] = useState<string | null>(null)
+  const [modePaiement, setModePaiement] = useState<ModePaiement>("UNIQUE")
   const [enCours, demarrer] = useTransition()
 
   function retirer(a: ArticleAffiche) {
@@ -49,7 +54,8 @@ export default function PanneauPanier({
   function payer() {
     setErreur(null)
     demarrer(async () => {
-      const r = await passerALaCaisse()
+      // Sous le seuil, seul le paiement unique est possible (revalidé par le serveur).
+      const r = await passerALaCaisse(versementsCents ? modePaiement : "UNIQUE")
       if (r.ok) window.location.assign(r.url)
       else setErreur(r.message)
     })
@@ -164,6 +170,40 @@ export default function PanneauPanier({
             <Ligne libelle="TVQ (9,975%) :" cents={montants.tvqCents} />
             <Ligne libelle="TOTAL :" cents={montants.totalCents} gras />
           </dl>
+
+          {versementsCents && (
+            <fieldset className="bg-SP3 px-6 py-6 texte-corps-italique text-SP1 sm:px-10">
+              <legend className="sr-only">Mode de paiement</legend>
+              <p className="font-extrabold" aria-hidden="true">
+                Mode de paiement :
+              </p>
+              <label className="mt-2 flex cursor-pointer items-center gap-3">
+                <input
+                  type="radio"
+                  name="modePaiement"
+                  value="UNIQUE"
+                  checked={modePaiement === "UNIQUE"}
+                  onChange={() => setModePaiement("UNIQUE")}
+                  className="h-5 w-5 accent-SP5"
+                />
+                Paiement unique de {formaterMontant(montants.totalCents)}
+              </label>
+              <label className="mt-2 flex cursor-pointer items-center gap-3">
+                <input
+                  type="radio"
+                  name="modePaiement"
+                  value="VERSEMENTS_MENSUELS"
+                  checked={modePaiement === "VERSEMENTS_MENSUELS"}
+                  onChange={() => setModePaiement("VERSEMENTS_MENSUELS")}
+                  className="h-5 w-5 accent-SP5"
+                />
+                <span>
+                  3 versements mensuels : {formaterMontant(versementsCents[0])} aujourd&apos;hui,
+                  puis {libelleVersementsSuivants(versementsCents)}
+                </span>
+              </label>
+            </fieldset>
+          )}
         </section>
       </div>
 
@@ -195,4 +235,12 @@ function Ligne({ libelle, cents, gras = false }: { libelle: string; cents: numbe
       <dd className={`text-right ${classe}`}>{formaterMontant(cents)}</dd>
     </>
   )
+}
+
+// « 2 × 206,96 $ » ou « 206,96 $ puis 206,95 $ » selon l'ajustement au cent près.
+function libelleVersementsSuivants(versements: number[]): string {
+  const [, deuxieme, troisieme] = versements
+  return deuxieme === troisieme
+    ? `2 × ${formaterMontant(deuxieme)} les mois suivants`
+    : `${formaterMontant(deuxieme)} et ${formaterMontant(troisieme)} les mois suivants`
 }

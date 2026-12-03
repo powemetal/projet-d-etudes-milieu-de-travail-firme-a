@@ -15,7 +15,7 @@ import {
   creerSessionPaiement,
   defaireReservation,
 } from "@/lib/paiement.serveur"
-import { schemaAjoutPanier, schemaRetraitPanier } from "@/lib/validation/panier"
+import { schemaAjoutPanier, schemaCaisse, schemaRetraitPanier } from "@/lib/validation/panier"
 
 export type ResultatPanier = { ok: true } | { ok: false; message: string }
 
@@ -78,15 +78,18 @@ export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPa
   return { ok: true }
 }
 
-// Réserve les places (#65, RM-01, RM-02), puis crée la session Stripe
-// Checkout (#66). Si Stripe échoue, la réservation est défaite.
-export async function passerALaCaisse(): Promise<ResultatCaisse> {
+// Réserve les places (#65, RM-01, RM-02) avec le mode de paiement choisi
+// (#69, RM-04), puis crée la session Stripe Checkout (#66, #70). Si Stripe
+// échoue, la réservation est défaite.
+export async function passerALaCaisse(modePaiement: unknown): Promise<ResultatCaisse> {
   const compte = await exigerRole("PARENT")
+  const r = schemaCaisse.safeParse({ modePaiement })
+  if (!r.success) return { ok: false, message: MESSAGE_DONNEES_INVALIDES }
   const origine = await lireOrigine()
 
   let commandeId: number
   try {
-    ;({ commandeId } = await reserverCommande(compte.compteId))
+    ;({ commandeId } = await reserverCommande(compte.compteId, r.data.modePaiement))
   } catch (erreur) {
     return versEchec(erreur)
   }
