@@ -17,9 +17,12 @@ export default async function Page() {
   const compte = await obtenirCompteCourant();
   if (!compte) redirect("/connexion");
 
-  // Le schéma ne contient pas encore le contact d'urgence (ticket #108) :
-  // valeurs par défaut, affichées « Non renseigné ».
-  const contactUrgence: ContactUrgence = { nom: null, telephone: null, lien: null };
+  // #108 : valeurs vides affichées « Non renseigné » par la carte.
+  const contactUrgence: ContactUrgence = {
+    nom: compte.contactUrgenceNom,
+    telephone: compte.contactUrgenceTelephone,
+    lien: compte.contactUrgenceLien,
+  };
 
   // Le compteId vient du compte connecté : un parent ne voit que ses enfants
   // et son propre profil d'élève (titulaire, US-17).

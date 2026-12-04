@@ -17,6 +17,9 @@ export default async function Page() {
         nom={compte.nom}
         telephone={compte.telephone ?? ""}
         email={compte.email}
+        contactUrgenceNom={compte.contactUrgenceNom ?? ""}
+        contactUrgenceTelephone={compte.contactUrgenceTelephone ?? ""}
+        contactUrgenceLien={compte.contactUrgenceLien ?? ""}
       />
     </div>
   )
