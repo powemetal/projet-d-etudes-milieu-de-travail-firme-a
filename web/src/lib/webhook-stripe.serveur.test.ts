@@ -82,17 +82,21 @@ vi.mock("@/lib/db", () => {
         )
         return { count: data.length }
       }),
-      findFirst: vi.fn(async ({ where }: { where: { stripeInvoiceId?: string } }) =>
+      findFirst: vi.fn(async ({ where }: { where: { stripeInvoiceId?: string | null } }) =>
         where.stripeInvoiceId
           ? (etat.paiements.find((p) => p.stripeInvoiceId === where.stripeInvoiceId) ?? null)
-          : (etat.paiements.find((p) => p.statut !== "PAYE") ?? null),
+          : (etat.paiements.find((p) => p.statut !== "PAYE" && p.stripeInvoiceId === null) ?? null),
       ),
       update: vi.fn(
         async ({ where, data }: { where: { paiementId: number }; data: Partial<PaiementFictif> }) => {
           Object.assign(etat.paiements.find((p) => p.paiementId === where.paiementId)!, data)
         },
       ),
-      count: vi.fn(async () => etat.paiements.filter((p) => p.statut !== "PAYE").length),
+      count: vi.fn(async ({ where }: { where: { statut: string | { not: string } } }) =>
+        etat.paiements.filter((p) =>
+          typeof where.statut === "string" ? p.statut === where.statut : p.statut !== where.statut.not,
+        ).length,
+      ),
     },
   }
   return {
@@ -269,14 +273,20 @@ const sessionVersements = {
   amount_total: 20696,
 } as const
 
-function facture(id: string, montant: number): Stripe.Event {
+function facture(
+  id: string,
+  montant: number,
+  type = "invoice.paid",
+  billing_reason = "subscription_cycle",
+): Stripe.Event {
   return {
-    id: `evt_${id}`,
-    type: "invoice.paid",
+    id: `evt_${type}_${id}_${Math.random()}`,
+    type,
     data: {
       object: {
         id,
         amount_paid: montant,
+        billing_reason,
         parent: { subscription_details: { subscription: "sub_1" } },
       },
     },
@@ -321,8 +331,7 @@ describe("versements mensuels", () => {
     await traiterEvenementStripe(evenement("evt_v1", "checkout.session.completed", sessionVersements))
     etat.commandeParAbonnement = { commandeId: 7 }
     await traiterEvenementStripe(facture("in_2", 20696))
-    const doublon = { ...facture("in_2", 20696), id: "evt_in_2_bis" } as Stripe.Event
-    expect(await traiterEvenementStripe(doublon)).toBe("ignore")
+    expect(await traiterEvenementStripe(facture("in_2", 20696))).toBe("ignore")
     expect(etat.paiements.filter((p) => p.statut === "PAYE")).toHaveLength(2)
   })
 
@@ -342,5 +351,50 @@ describe("versements mensuels", () => {
     )
     expect(etat.commande?.statut).toBe("REMBOURSEE")
     expect(convertirEnEcheancier).not.toHaveBeenCalled()
+  })
+})
+
+// #71, RM-05 : échec d'un versement mensuel.
+describe("échec d'un versement", () => {
+  async function enVersements() {
+    await traiterEvenementStripe(evenement("evt_v1", "checkout.session.completed", sessionVersements))
+    etat.commandeParAbonnement = { commandeId: 7 }
+  }
+  const echec = (id: string, raison?: string) =>
+    facture(id, 0, "invoice.payment_failed", raison)
+
+  it("passe le versement à ECHOUE et la commande à EN_RETARD, inscriptions gardées", async () => {
+    await enVersements()
+    vi.mocked(tx.inscriptionEleve.updateMany).mockClear()
+    expect(await traiterEvenementStripe(echec("in_2"))).toBe("traite")
+    expect(etat.paiements[1]).toMatchObject({ statut: "ECHOUE", stripeInvoiceId: "in_2" })
+    expect(etat.commande?.statut).toBe("EN_RETARD")
+    expect(tx.inscriptionEleve.updateMany).not.toHaveBeenCalled()
+  })
+
+  it("ignore les nouvelles tentatives qui échouent encore", async () => {
+    await enVersements()
+    await traiterEvenementStripe(echec("in_2"))
+    expect(await traiterEvenementStripe(echec("in_2"))).toBe("ignore")
+    expect(etat.paiements.filter((p) => p.statut === "ECHOUE")).toHaveLength(1)
+  })
+
+  it("la régularisation de la même facture remet la commande EN_COURS_VERSEMENTS", async () => {
+    await enVersements()
+    await traiterEvenementStripe(echec("in_2"))
+    expect(await traiterEvenementStripe(facture("in_2", 20696))).toBe("traite")
+    expect(etat.paiements[1]).toMatchObject({ statut: "PAYE", stripeInvoiceId: "in_2" })
+    expect(etat.paiements[2]).toMatchObject({ statut: "EN_ATTENTE", stripeInvoiceId: null })
+    expect(etat.commande?.statut).toBe("EN_COURS_VERSEMENTS")
+  })
+
+  it("ignore l'échec de la facture de Checkout (premier versement)", async () => {
+    await enVersements()
+    expect(await traiterEvenementStripe(echec("in_1", "subscription_create"))).toBe("ignore")
+    expect(etat.commande?.statut).toBe("EN_COURS_VERSEMENTS")
+  })
+
+  it("ignore un abonnement inconnu", async () => {
+    expect(await traiterEvenementStripe(echec("in_9"))).toBe("ignore")
   })
 })

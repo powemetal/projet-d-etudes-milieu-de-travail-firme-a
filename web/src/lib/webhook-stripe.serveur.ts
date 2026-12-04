@@ -33,6 +33,8 @@ export async function traiterEvenementStripe(event: Stripe.Event): Promise<Resul
           return annulerSessionExpiree(tx, event.data.object)
         case "invoice.paid":
           return enregistrerVersement(tx, event.data.object)
+        case "invoice.payment_failed":
+          return enregistrerEchecVersement(tx, event.data.object)
         default:
           return "ignore"
       }
@@ -253,52 +255,101 @@ async function paymentIntentDeSession(session: Stripe.Checkout.Session): Promise
   return idStripe(paiements.data[0]?.payment.payment_intent)
 }
 
-// #70 : invoice.paid d'un abonnement de versements. Le Paiement suivant passe à
-// PAYE; au dernier, la commande passe à PAYEE. Le premier versement est déjà
-// enregistré par checkout.session.completed (même facture : ignorée ici).
-async function enregistrerVersement(tx: Tx, facture: Stripe.Invoice): Promise<ResultatWebhook> {
+// Commande d'un abonnement de versements, verrouillée. null si la facture ne
+// vient pas d'un abonnement connu (par exemple arrivée avant
+// checkout.session.completed : le premier versement y sera enregistré).
+async function lireCommandeDeFacture(tx: Tx, facture: Stripe.Invoice) {
   const subscriptionId = idStripe(facture.parent?.subscription_details?.subscription)
-  if (!subscriptionId) return "ignore"
+  if (!subscriptionId) return null
   const commande = await tx.commande.findUnique({
     where: { stripeSubscriptionId: subscriptionId },
     select: { commandeId: true },
   })
-  // Facture arrivée avant checkout.session.completed : le premier versement y sera enregistré.
-  if (!commande) return "ignore"
+  if (!commande) return null
   await tx.$queryRaw`SELECT 1 FROM "Commande" WHERE "commandeId" = ${commande.commandeId} FOR UPDATE`
-
-  const dejaEnregistree = await tx.paiement.findFirst({
-    where: { commandeId: commande.commandeId, stripeInvoiceId: facture.id },
-    select: { paiementId: true },
+  return tx.commande.findUniqueOrThrow({
+    where: { commandeId: commande.commandeId },
+    select: { commandeId: true, statut: true },
   })
-  if (dejaEnregistree) return "ignore"
+}
 
-  const prochain = await tx.paiement.findFirst({
-    where: { commandeId: commande.commandeId, statut: { in: ["EN_ATTENTE", "ECHOUE"] } },
-    orderBy: { dateEcheance: "asc" },
-    select: { paiementId: true, montantCents: true },
-  })
-  if (!prochain) {
+// Versement concerné par une facture : celui déjà lié à cette facture (nouvelle
+// tentative après un échec), sinon le prochain versement non payé.
+async function versementDeFacture(tx: Tx, commandeId: number, factureId: string) {
+  const selection = { paiementId: true, montantCents: true, statut: true } as const
+  return (
+    (await tx.paiement.findFirst({
+      where: { commandeId, stripeInvoiceId: factureId },
+      select: selection,
+    })) ??
+    (await tx.paiement.findFirst({
+      where: { commandeId, statut: { in: ["EN_ATTENTE", "ECHOUE"] }, stripeInvoiceId: null },
+      orderBy: { dateEcheance: "asc" },
+      select: selection,
+    }))
+  )
+}
+
+// #70 : invoice.paid d'un abonnement de versements. Le versement passe à PAYE;
+// au dernier, la commande passe à PAYEE. Un versement régularisé après un échec
+// (US-09, #71) remet la commande EN_COURS_VERSEMENTS. Le premier versement est
+// déjà enregistré par checkout.session.completed (même facture : ignorée ici).
+async function enregistrerVersement(tx: Tx, facture: Stripe.Invoice): Promise<ResultatWebhook> {
+  const commande = await lireCommandeDeFacture(tx, facture)
+  if (!commande) return "ignore"
+
+  const versement = await versementDeFacture(tx, commande.commandeId, facture.id)
+  if (!versement) {
     console.warn(`Facture ${facture.id} payée sans versement attendu (commande ${commande.commandeId}).`)
     return "ignore"
   }
-  if (facture.amount_paid !== prochain.montantCents) {
+  if (versement.statut === "PAYE") return "ignore"
+  if (facture.amount_paid !== versement.montantCents) {
     console.warn(
-      `Facture ${facture.id} : ${facture.amount_paid} cents payés, ${prochain.montantCents} attendus.`,
+      `Facture ${facture.id} : ${facture.amount_paid} cents payés, ${versement.montantCents} attendus.`,
     )
   }
   await tx.paiement.update({
-    where: { paiementId: prochain.paiementId },
+    where: { paiementId: versement.paiementId },
     data: { statut: "PAYE", datePaiement: new Date(), stripeInvoiceId: facture.id },
   })
 
   const restants = await tx.paiement.count({
     where: { commandeId: commande.commandeId, statut: { not: "PAYE" } },
   })
-  // Un versement payé après un échec (US-09) remet la commande en cours.
+  // Encore en retard si un autre versement est toujours en échec.
+  const enEchec = await tx.paiement.count({
+    where: { commandeId: commande.commandeId, statut: "ECHOUE" },
+  })
   await tx.commande.updateMany({
     where: { commandeId: commande.commandeId, statut: { in: ["EN_COURS_VERSEMENTS", "EN_RETARD"] } },
-    data: { statut: restants === 0 ? "PAYEE" : "EN_COURS_VERSEMENTS" },
+    data: { statut: restants === 0 ? "PAYEE" : enEchec > 0 ? "EN_RETARD" : "EN_COURS_VERSEMENTS" },
+  })
+  return "traite"
+}
+
+// #71, RM-05 : invoice.payment_failed d'un versement mensuel. Le versement
+// passe à ECHOUE et la commande à EN_RETARD; les inscriptions restent
+// confirmées (période de grâce de 7 jours, voir retards.ts). Stripe envoie
+// lui-même le courriel au parent et retente le prélèvement.
+async function enregistrerEchecVersement(
+  tx: Tx,
+  facture: Stripe.Invoice,
+): Promise<ResultatWebhook> {
+  // Le premier versement est payé dans Checkout : un refus y est affiché au parent.
+  if (facture.billing_reason === "subscription_create") return "ignore"
+  const commande = await lireCommandeDeFacture(tx, facture)
+  if (!commande || !["EN_COURS_VERSEMENTS", "EN_RETARD"].includes(commande.statut)) return "ignore"
+
+  const versement = await versementDeFacture(tx, commande.commandeId, facture.id)
+  if (!versement || versement.statut !== "EN_ATTENTE") return "ignore" // déjà en échec ou payé
+  await tx.paiement.update({
+    where: { paiementId: versement.paiementId },
+    data: { statut: "ECHOUE", stripeInvoiceId: facture.id },
+  })
+  await tx.commande.update({
+    where: { commandeId: commande.commandeId },
+    data: { statut: "EN_RETARD" },
   })
   return "traite"
 }

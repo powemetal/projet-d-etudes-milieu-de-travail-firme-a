@@ -19,7 +19,7 @@ Le dépôt est divisé en deux répertoires principaux :
 - `npx prisma migrate dev --name <nom>` : Créer et appliquer une migration sur PostgreSQL (Neon).
 - `npx prisma generate` : Régénérer le client Prisma après modification du schéma.
 - `npx vitest run` : Exécuter la suite de tests unitaires (taxes, rabais, règles métier).
-- `stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid --forward-to localhost:3000/api/webhooks/stripe` : Relayer les webhooks Stripe en local (`--events` obligatoire depuis la CLI 1.55; procédure de test dans le `README.md`).
+- `stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid,invoice.payment_failed --forward-to localhost:3000/api/webhooks/stripe` : Relayer les webhooks Stripe en local (`--events` obligatoire depuis la CLI 1.55; procédure de test dans le `README.md`).
 
 ## 3. Stack technique et conventions de code
 

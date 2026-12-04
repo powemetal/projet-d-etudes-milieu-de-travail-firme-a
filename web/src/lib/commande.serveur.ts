@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db"
 import type { ModePaiement, StatutCommande, StatutPaiement } from "@/generated/prisma/enums"
+import { STATUTS_COMMANDE_HISTORIQUE } from "@/lib/statut-commande"
+import { stripe } from "@/lib/stripe"
 
 // Le compteId doit toujours provenir d'obtenirCompteCourant(), jamais du
 // navigateur : la commande d'un autre compte est introuvable.
@@ -72,4 +74,81 @@ export async function lireCommandeEnAttente(compteId: number): Promise<CommandeE
     orderBy: { commandeId: "desc" },
     select: { numero: true, expireLe: true, totalCents: true },
   })
+}
+
+export type CommandeHistorique = Omit<CommandePayeeDetail, "paiements"> & {
+  commandeId: number
+  creeLe: Date
+  paiements: (CommandePayeeDetail["paiements"][number] & { recuDisponible: boolean })[]
+}
+
+// #74 « Mes commandes » : commandes payées ou en paiement du compte, de la plus
+// récente à la plus ancienne. Montants figés (RM-08).
+export async function listerCommandesDuCompte(compteId: number): Promise<CommandeHistorique[]> {
+  const commandes = await prisma.commande.findMany({
+    where: { compteId, statut: { in: STATUTS_COMMANDE_HISTORIQUE } },
+    orderBy: { creeLe: "desc" },
+    select: {
+      commandeId: true,
+      numero: true,
+      creeLe: true,
+      statut: true,
+      modePaiement: true,
+      sousTotalCents: true,
+      rabaisCents: true,
+      tpsCents: true,
+      tvqCents: true,
+      totalCents: true,
+      inscriptions: {
+        orderBy: { inscriptionId: "asc" },
+        select: {
+          inscriptionId: true,
+          nomCoursSnapshot: true,
+          prixInscriptionCents: true,
+          eleve: { select: { prenom: true, nom: true } },
+        },
+      },
+      paiements: {
+        orderBy: { dateEcheance: "asc" },
+        select: {
+          paiementId: true,
+          montantCents: true,
+          dateEcheance: true,
+          statut: true,
+          stripePaymentIntentId: true,
+          stripeInvoiceId: true,
+        },
+      },
+    },
+  })
+  return commandes.map((c) => ({
+    ...c,
+    paiements: c.paiements.map(({ stripePaymentIntentId, stripeInvoiceId, ...p }) => ({
+      ...p,
+      recuDisponible: p.statut === "PAYE" && Boolean(stripePaymentIntentId || stripeInvoiceId),
+    })),
+  }))
+}
+
+// Adresse du reçu Stripe d'un paiement du compte : reçu de la carte (paiement
+// unique) ou facture hébergée par Stripe (versement). null si le paiement
+// n'appartient pas au compte ou n'a pas de reçu.
+export async function adresseRecu(compteId: number, paiementId: number): Promise<string | null> {
+  const paiement = await prisma.paiement.findFirst({
+    where: { paiementId, statut: "PAYE", commande: { compteId } },
+    select: { stripePaymentIntentId: true, stripeInvoiceId: true },
+  })
+  if (!paiement) return null
+  if (paiement.stripeInvoiceId) {
+    const facture = await stripe().invoices.retrieve(paiement.stripeInvoiceId)
+    return facture.hosted_invoice_url ?? null
+  }
+  if (paiement.stripePaymentIntentId) {
+    const intention = await stripe().paymentIntents.retrieve(paiement.stripePaymentIntentId, {
+      expand: ["latest_charge"],
+    })
+    const charge = intention.latest_charge
+    return typeof charge === "object" && charge ? (charge.receipt_url ?? null) : null
+  }
+  return null
 }
