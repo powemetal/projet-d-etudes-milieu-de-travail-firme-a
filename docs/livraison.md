@@ -53,7 +53,7 @@ Les données de paiement (carte de crédit) ne passent jamais par l'application 
 |---|---|---|
 | Mon espace client, Mes coordonnées | Le parent connecté, pour son propre compte seulement | Ses coordonnées, ses enfants (prénom, nom, date de naissance) et leurs inscriptions |
 | Nos cours, Panier, Confirmation | Le parent connecté | Prénom et nom de ses propres enfants et de lui-même ; son courriel au panier |
-| Espace prof (Mes cours) | Un compte avec le rôle Professeur, pour ses propres cours seulement | Prénom et nom des élèves inscrits et payés ; **nom du compte parent (décision attendue de la cliente)** |
+| Espace prof (Mes cours) | Un compte avec le rôle Professeur, pour ses propres cours seulement | Prénom et nom des élèves inscrits et payés seulement (ni le nom du compte parent, ni ses coordonnées) |
 | Administration : Gestion des cours | Un compte avec le rôle Administrateur | Prénom et nom des élèves inscrits (payés ou en attente de paiement) et nom du compte parent |
 | Administration : Professeurs | Un compte avec le rôle Administrateur | Prénom, nom et courriel des professeurs |
 
