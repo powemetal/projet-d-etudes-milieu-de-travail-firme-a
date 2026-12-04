@@ -10,7 +10,9 @@ import { filtreInscriptionActive } from "@/lib/eleves.serveur"
 export type EleveCoursGestion = {
   inscriptionId: number
   enfant: string
-  parent: string
+  // Admin seulement. null pour le professeur : il n'en a pas besoin pour donner
+  // son cours (Loi 25, minimisation, #124).
+  parent: string | null
 }
 
 export type CoursGestion = {
@@ -27,14 +29,16 @@ export type CoursGestion = {
 // Sans professeurId (admin) : tous les cours, inscriptions actives (RM-01, places occupées).
 // Avec (prof, US-14 #53) : seulement les cours de ce professeur et ses élèves confirmés
 // (payés), pas les réservations en attente de paiement.
+// Le nom du compte parent n'est lu que pour l'admin : pour le professeur, il ne
+// quitte jamais la base (le cacher dans la page ne suffirait pas, #124).
 // L'appelant doit avoir vérifié le rôle (exigerAdmin / exigerRole) côté serveur.
 export async function listerCoursGestion(professeurId?: number): Promise<CoursGestion[]> {
-  const filtreInscriptions =
-    professeurId === undefined
-      ? filtreInscriptionActive(new Date())
-      : { statut: "CONFIRMEE" as const }
+  const estAdmin = professeurId === undefined
+  const filtreInscriptions = estAdmin
+    ? filtreInscriptionActive(new Date())
+    : { statut: "CONFIRMEE" as const }
   const cours = await prisma.cours.findMany({
-    where: professeurId === undefined ? {} : { professeurId },
+    where: estAdmin ? {} : { professeurId },
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     select: {
       coursId: true,
@@ -56,7 +60,7 @@ export async function listerCoursGestion(professeurId?: number): Promise<CoursGe
             select: {
               prenom: true,
               nom: true,
-              compte: { select: { prenom: true, nom: true } },
+              compte: estAdmin && { select: { prenom: true, nom: true } },
             },
           },
         },
@@ -82,7 +86,7 @@ export async function listerCoursGestion(professeurId?: number): Promise<CoursGe
     eleves: c.inscriptions.map((i) => ({
       inscriptionId: i.inscriptionId,
       enfant: `${i.eleve.prenom} ${i.eleve.nom}`,
-      parent: `${i.eleve.compte.prenom} ${i.eleve.compte.nom}`,
+      parent: i.eleve.compte ? `${i.eleve.compte.prenom} ${i.eleve.compte.nom}` : null,
     })),
   }))
 }
