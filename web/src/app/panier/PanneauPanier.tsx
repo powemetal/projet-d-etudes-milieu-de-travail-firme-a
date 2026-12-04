@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { formaterMontant } from "@/lib/catalogue"
 import { passerALaCaisse, retirerDuPanier } from "./actions"
@@ -35,7 +34,6 @@ export default function PanneauPanier({
   rabaisPourcentage: number | null
   montants: Montants
 }) {
-  const router = useRouter()
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, demarrer] = useTransition()
 
@@ -47,13 +45,12 @@ export default function PanneauPanier({
     })
   }
 
-  // Réserve les places (RM-01, RM-02) puis mène à la confirmation.
-  // La redirection vers Stripe Checkout se branchera ici avec US-07 (#66).
+  // Réserve les places (RM-01, RM-02) puis redirige vers Stripe Checkout (#66).
   function payer() {
     setErreur(null)
     demarrer(async () => {
       const r = await passerALaCaisse()
-      if (r.ok) router.push(`/panier/confirmation?commande=${r.commandeId}`)
+      if (r.ok) window.location.assign(r.url)
       else setErreur(r.message)
     })
   }
