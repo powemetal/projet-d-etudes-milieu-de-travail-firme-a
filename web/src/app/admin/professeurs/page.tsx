@@ -2,10 +2,14 @@ import BoutonSupprimer from "@/components/BoutonSupprimer"
 import { prisma } from "@/lib/db"
 import { retirerProfesseur } from "./actions"
 import FormulaireNommer from "./FormulaireNommer"
+import { exigerAdmin } from "@/lib/acces-admin"
 
 export const dynamic = "force-dynamic"
 
+// Rôle ADMIN vérifié dans la page même : le layout /admin ne suffit pas,
+// il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function Page() {
+  await exigerAdmin()
   const professeurs = await prisma.professeur.findMany({
     orderBy: { compte: { nom: "asc" } },
     include: { compte: true, _count: { select: { cours: true } } },
