@@ -92,6 +92,13 @@ export default async function Page() {
           ))}
           <AjoutEleve />
         </section>
+
+        {/* US-16 (Loi 25) : première étape de la suppression des données. */}
+        <p className="text-center texte-corps-taille text-SP1">
+          <Link href="/espace-client/supprimer-donnees" className="underline">
+            Supprimer mes données personnelles
+          </Link>
+        </p>
       </div>
     </div>
   );

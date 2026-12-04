@@ -2,10 +2,14 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/db"
 import FormulaireSalle from "../FormulaireSalle"
 import { modifierSalle } from "../actions"
+import { exigerAdmin } from "@/lib/acces-admin"
 
 export const dynamic = "force-dynamic"
 
+// Rôle ADMIN vérifié dans la page même : le layout /admin ne suffit pas,
+// il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function Page({ params }: PageProps<"/admin/salles/[id]">) {
+  await exigerAdmin()
   const salleId = Number((await params).id)
   if (!Number.isInteger(salleId)) notFound()
 
