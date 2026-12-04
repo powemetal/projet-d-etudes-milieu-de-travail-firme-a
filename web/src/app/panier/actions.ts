@@ -1,6 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
+import { z } from "zod"
 import { exigerRole } from "@/lib/roles.serveur"
 import {
   ErreurPanier,
@@ -8,15 +10,31 @@ import {
   reserverCommande,
   retirerInscriptionDuPanier,
 } from "@/lib/panier.serveur"
-import { schemaAjoutPanier, schemaRetraitPanier } from "@/lib/validation/panier"
+import {
+  adresseReprisePaiement,
+  creerSessionPaiement,
+  defaireReservation,
+} from "@/lib/paiement.serveur"
+import { schemaAjoutPanier, schemaCaisse, schemaRetraitPanier } from "@/lib/validation/panier"
 
 export type ResultatPanier = { ok: true } | { ok: false; message: string }
 
-export type ResultatCaisse =
-  | { ok: true; commandeId: number }
-  | { ok: false; message: string }
+// url : page de paiement Stripe Checkout vers laquelle rediriger le navigateur.
+export type ResultatCaisse = { ok: true; url: string } | { ok: false; message: string }
 
 const MESSAGE_DONNEES_INVALIDES = "Données invalides."
+const MESSAGE_PAIEMENT_INDISPONIBLE =
+  "Le paiement en ligne est momentanément indisponible. Réessayez dans un instant."
+const MESSAGE_SESSION_TERMINEE =
+  "Cette session de paiement n'est plus disponible. Votre panier a été mis à jour."
+
+// Adresse du site, pour les retours de Stripe. L'en-tête Origin accompagne
+// toujours l'appel d'une server action (Next.js le vérifie).
+async function lireOrigine(): Promise<string> {
+  const origine = z.url().safeParse((await headers()).get("origin"))
+  if (!origine.success) throw new Error("En-tête Origin absent ou invalide.")
+  return origine.data
+}
 
 // Convertit une erreur métier en message pour le parent; relance les autres.
 function versEchec(erreur: unknown): { ok: false; message: string } {
@@ -60,14 +78,44 @@ export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPa
   return { ok: true }
 }
 
-// Réserve les places (#65). La création de la session Stripe s'ajoutera ici (#66).
-export async function passerALaCaisse(): Promise<ResultatCaisse> {
+// Réserve les places (#65, RM-01, RM-02) avec le mode de paiement choisi
+// (#69, RM-04), puis crée la session Stripe Checkout (#66, #70). Si Stripe
+// échoue, la réservation est défaite.
+export async function passerALaCaisse(modePaiement: unknown): Promise<ResultatCaisse> {
   const compte = await exigerRole("PARENT")
+  const r = schemaCaisse.safeParse({ modePaiement })
+  if (!r.success) return { ok: false, message: MESSAGE_DONNEES_INVALIDES }
+  const origine = await lireOrigine()
+
+  let commandeId: number
   try {
-    const { commandeId } = await reserverCommande(compte.compteId)
-    rafraichir()
-    return { ok: true, commandeId }
+    ;({ commandeId } = await reserverCommande(compte.compteId, r.data.modePaiement))
   } catch (erreur) {
     return versEchec(erreur)
   }
+
+  try {
+    const url = await creerSessionPaiement(compte, commandeId, origine)
+    rafraichir()
+    return { ok: true, url }
+  } catch (erreur) {
+    console.error("Création de la session Stripe impossible", erreur)
+    await defaireReservation(compte.compteId, commandeId)
+    rafraichir()
+    return { ok: false, message: MESSAGE_PAIEMENT_INDISPONIBLE }
+  }
+}
+
+// Reprend le paiement d'une commande en attente (carte refusée, retour depuis Stripe).
+export async function reprendrePaiement(): Promise<ResultatCaisse> {
+  const compte = await exigerRole("PARENT")
+  try {
+    const url = await adresseReprisePaiement(compte.compteId)
+    if (url) return { ok: true, url }
+  } catch (erreur) {
+    console.error("Lecture de la session Stripe impossible", erreur)
+    return { ok: false, message: MESSAGE_PAIEMENT_INDISPONIBLE }
+  }
+  rafraichir()
+  return { ok: false, message: MESSAGE_SESSION_TERMINEE }
 }

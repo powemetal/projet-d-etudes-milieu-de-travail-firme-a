@@ -32,6 +32,8 @@ jobs:
       DATABASE_URL_UNPOOLED: postgresql://ci:ci@localhost:5432/ci
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
       CLERK_SECRET_KEY: sk_test_factice_pour_la_ci
+      STRIPE_SECRET_KEY: sk_test_factice_pour_la_ci
+      STRIPE_WEBHOOK_SECRET: whsec_factice_pour_la_ci
       NEXT_PUBLIC_CLERK_SIGN_IN_URL: /connexion
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: /inscription
       NEXT_TELEMETRY_DISABLED: "1"

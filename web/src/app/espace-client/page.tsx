@@ -48,7 +48,16 @@ export default async function Page() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
-      <h1 className="texte-titre-1 text-SP1">Mon espace client</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="texte-titre-1 text-SP1">Mon espace client</h1>
+        {/* #74 : historique des commandes, reçus et versements. */}
+        <Link
+          href="/espace-client/commandes"
+          className="texte-titre-2 rounded-[var(--rayon-bouton)] bg-SP5 px-8 py-3 text-SP3 transition-colors hover:text-SP4"
+        >
+          Mes commandes
+        </Link>
+      </div>
 
       <div className="mt-8 flex flex-col gap-10">
         <CarteTitulaire

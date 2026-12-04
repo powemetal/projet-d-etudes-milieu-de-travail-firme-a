@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db"
 import { Prisma } from "@/generated/prisma/client"
+import type { ModePaiement } from "@/generated/prisma/enums"
 import { calculerFacture, type Facture } from "@/lib/facture"
 import { placesRestantes, placesRestantesPourCours } from "@/lib/places.serveur"
+import { schemaModePaiementPourCommande } from "@/lib/validation/panier"
 
 // Messages affichés au parent (cahier § 4.2, critères 1 et 2).
 export const MESSAGE_COURS_COMPLET = "Ce cours est complet"
@@ -258,9 +260,13 @@ export type CommandeReservee = {
 // Passage à la caisse (US-04, #65). Dans une transaction : verrouille les cours,
 // revérifie les places (RM-01), fige les prix et le snapshot (RM-08), calcule
 // la facture (RM-03, RM-11) et passe la commande à EN_ATTENTE_PAIEMENT pour
-// 30 minutes (RM-02). À appeler avant de créer la session Stripe.
+// 30 minutes (RM-02), avec le mode de paiement choisi (RM-04). À appeler avant
+// de créer la session Stripe.
 // Lance ErreurPanier(MESSAGE_DERNIERE_PLACE) si un cours est devenu complet.
-export async function reserverCommande(compteId: number): Promise<CommandeReservee> {
+export async function reserverCommande(
+  compteId: number,
+  modePaiement: ModePaiement = "UNIQUE",
+): Promise<CommandeReservee> {
   await annulerCommandesExpirees()
   return prisma.$transaction(async (tx) => {
     await verrouillerCompte(tx, compteId)
@@ -307,6 +313,12 @@ export async function reserverCommande(compteId: number): Promise<CommandeReserv
         estTitulaire: i.eleve.estTitulaire,
       })),
     )
+    // RM-04 : versements refusés sous le seuil, même si le navigateur les demande.
+    const mode = schemaModePaiementPourCommande(facture.sousTotalCents, facture.rabaisCents).safeParse(
+      modePaiement,
+    )
+    if (!mode.success) throw new ErreurPanier(mode.error.issues[0].message)
+
     for (const [index, i] of inscriptions.entries()) {
       const ligne = facture.lignes[index]
       await tx.inscriptionEleve.update({
@@ -327,6 +339,7 @@ export async function reserverCommande(compteId: number): Promise<CommandeReserv
       where: { commandeId: panier.commandeId },
       data: {
         statut: "EN_ATTENTE_PAIEMENT",
+        modePaiement: mode.data,
         sousTotalCents: facture.sousTotalCents,
         rabaisCents: facture.rabaisCents,
         tpsCents: facture.tpsCents,

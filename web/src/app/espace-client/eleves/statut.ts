@@ -1,5 +1,5 @@
 import type { StatutInscription } from "@/generated/prisma/enums"
-import { formaterHeureLocale } from "@/app/panier/confirmation/heure"
+import { formaterHeureLocale } from "@/lib/heure"
 
 // Libellé du statut d'une inscription, affiché sur la carte de l'enfant.
 // La carte ne reçoit que les inscriptions actives (RM-01) : confirmées, ou

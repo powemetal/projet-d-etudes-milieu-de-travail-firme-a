@@ -4,6 +4,7 @@ const estRoutePrivee = createRouteMatcher([
   "/compte(.*)",
   "/espace-client(.*)",
   "/panier(.*)",
+  "/confirmation(.*)",
   "/admin(.*)",
   "/prof(.*)",
 ])

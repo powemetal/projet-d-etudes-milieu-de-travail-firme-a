@@ -5,9 +5,9 @@ const schemaEnv = z.object({
   DATABASE_URL_UNPOOLED: z.string().min(1),
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
-  // Optionnelles tant que le paiement (US-07) n'est pas implémenté : elles deviendront obligatoires avec US-07.
-  STRIPE_SECRET_KEY: z.string().min(1).optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
+  // Stripe en mode test seulement (#66) : la clé secrète doit commencer par sk_test_.
+  STRIPE_SECRET_KEY: z.string().startsWith("sk_test_", "doit être une clé de test (sk_test_…)"),
+  STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
 })
 
 export type Env = z.infer<typeof schemaEnv>
