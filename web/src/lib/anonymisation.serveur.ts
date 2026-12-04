@@ -15,6 +15,8 @@ export async function anonymiserCompte(
   clerkId: string,
 ): Promise<ResultatAnonymisation> {
   const maintenant = new Date()
+  // Le clerkId neutre n'est posé qu'après la suppression chez Clerk (voir la fin).
+  const { clerkId: clerkIdNeutre, ...neutres } = valeursNeutresCompte(compteId)
 
   const resultat = await prisma.$transaction(async (tx) => {
     // Même verrou que le panier et la caisse (panier.serveur.ts) : une commande
@@ -58,7 +60,9 @@ export async function anonymiserCompte(
 
     await tx.compteUtilisateur.update({
       where: { compteId },
-      data: { ...valeursNeutresCompte(compteId), anonymiseLe: maintenant },
+      // Le vrai clerkId est gardé : si la suppression Clerk échoue, le compte reste
+      // trouvé (et refusé, anonymiseLe) au lieu d'être recréé avec les vraies données.
+      data: { ...neutres, anonymiseLe: maintenant },
     })
     // Profil du titulaire (US-17) : sa date de naissance est facultative.
     await tx.eleve.updateMany({
@@ -87,8 +91,9 @@ export async function anonymiserCompte(
   })
   if (!resultat.ok) return resultat
 
-  // Après la transaction : si Clerk échoue, nos données sont déjà anonymisées
-  // et le compte Clerk ne pointe plus vers aucun CompteUtilisateur (clerkId neutre).
+  // Après la transaction : nos données sont anonymisées. Si Clerk échoue, le
+  // compte garde son vrai clerkId et anonymiseLe : obtenirCompteCourant() le
+  // traite comme « non connecté » et ne le recrée pas (revue de #32).
   try {
     const client = await clerkClient()
     await client.users.deleteUser(clerkId)
@@ -99,6 +104,17 @@ export async function anonymiserCompte(
       raison:
         "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Contactez le secrétariat.",
     }
+  }
+
+  // L'utilisateur Clerk n'existe plus : le lien vers lui peut être effacé. Un
+  // échec ici est sans risque (ce clerkId ne peut plus se connecter).
+  try {
+    await prisma.compteUtilisateur.update({
+      where: { compteId },
+      data: { clerkId: clerkIdNeutre },
+    })
+  } catch (e) {
+    console.error(`Anonymisation du compte ${compteId} : clerkId neutre non enregistré`, e)
   }
   return { ok: true }
 }

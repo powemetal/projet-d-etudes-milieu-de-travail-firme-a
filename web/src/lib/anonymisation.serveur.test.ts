@@ -31,7 +31,9 @@ vi.mock("@/lib/db", () => {
     compteUtilisateur: {
       findUnique: vi.fn(async () => base.compte),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        base.journal.push(`compte.update ${data.email}`)
+        // Le clerkId ne doit jamais changer avec le reste des données (revue de #32).
+        if (data.email && "clerkId" in data) throw new Error("clerkId modifié dans la transaction")
+        base.journal.push(data.email ? `compte.update ${data.email}` : `compte.clerkId ${data.clerkId}`)
         return {}
       }),
     },
@@ -83,7 +85,7 @@ beforeEach(() => {
 })
 
 describe("anonymiserCompte", () => {
-  it("verrouille le compte, anonymise, puis supprime l'utilisateur Clerk", async () => {
+  it("verrouille le compte, anonymise, supprime l'utilisateur Clerk, puis efface le clerkId", async () => {
     const r = await anonymiserCompte(7, "user_abc")
     expect(r).toEqual({ ok: true })
     expect(base.journal[0]).toMatch(/FOR UPDATE/)
@@ -91,7 +93,8 @@ describe("anonymiserCompte", () => {
     expect(base.journal).toContain("eleve.updateMany")
     // Enfants : date généralisée, jamais mise à null (contrainte CHECK de la base).
     expect(base.journal.some((l) => /date_trunc\('year'/.test(l) && /NOT "estTitulaire"/.test(l))).toBe(true)
-    expect(base.journal.at(-1)).toBe("clerk.deleteUser user_abc")
+    // Le clerkId neutre est posé seulement après la suppression chez Clerk.
+    expect(base.journal.slice(-2)).toEqual(["clerk.deleteUser user_abc", "compte.clerkId anonyme-7"])
   })
 
   it("ne modifie rien et ne touche pas à Clerk si une commande est en versements", async () => {
@@ -106,10 +109,13 @@ describe("anonymiserCompte", () => {
     expect((await anonymiserCompte(7, "user_abc")).ok).toBe(false)
   })
 
-  it("garde l'anonymisation si Clerk échoue et le signale", async () => {
+  it("garde l'anonymisation et le vrai clerkId si Clerk échoue, et le signale", async () => {
     base.clerkEchoue = true
     const r = await anonymiserCompte(7, "user_abc")
     expect(r).toEqual({ ok: false, raison: expect.stringContaining("ont été anonymisées") })
     expect(base.journal).toContain("compte.update anonyme-7@invalid")
+    // Le compte reste lié à l'utilisateur Clerk : obtenirCompteCourant() le
+    // trouve (anonymisé, donc refusé) et ne le recrée pas.
+    expect(base.journal.some((l) => l.startsWith("compte.clerkId"))).toBe(false)
   })
 })
