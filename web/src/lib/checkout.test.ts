@@ -4,6 +4,7 @@ import {
   MARGE_WEBHOOK_MS,
   calculerExpirations,
   construireLignesCheckout,
+  construireLigneVersement,
 } from "./checkout"
 
 // Exemple du cahier § 3.2 : forfait fratrie, 2 enfants × 300,00 $.
@@ -52,5 +53,21 @@ describe("calculerExpirations", () => {
     expect(expiresAtStripe * 1000 - maintenant).toBeGreaterThanOrEqual(30 * 60 * 1000)
     expect(expiresAtStripe).toBe(Math.floor(maintenant / 1000) + DUREE_SESSION_STRIPE_S)
     expect(expireLe.getTime()).toBe(expiresAtStripe * 1000 + MARGE_WEBHOOK_MS)
+  })
+})
+
+describe("construireLigneVersement", () => {
+  it("facture le premier versement chaque mois, taxes incluses", () => {
+    const ligne = construireLigneVersement("CMD-2026-0042", [20_696, 20_696, 20_695])
+    expect(ligne.quantity).toBe(1)
+    expect(ligne.price_data).toMatchObject({
+      currency: "cad",
+      unit_amount: 20_696,
+      recurring: { interval: "month" },
+      product_data: {
+        name: "Versement mensuel — Commande CMD-2026-0042",
+        description: "3 versements, TPS et TVQ incluses",
+      },
+    })
   })
 })

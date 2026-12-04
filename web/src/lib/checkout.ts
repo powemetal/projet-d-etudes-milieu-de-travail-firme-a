@@ -69,3 +69,25 @@ export function construireLignesCheckout(commande: CommandeAFacturer): LigneChec
   }
   return lignes
 }
+
+// #70 : ligne mensuelle de l'abonnement Stripe (3 versements). Une seule ligne,
+// taxes incluses (décision du membre) : le détail des taxes reste dans la
+// commande. Checkout facture le premier versement; l'échéancier (voir
+// echeancier.serveur.ts) ajuste la dernière échéance et arrête l'abonnement.
+export function construireLigneVersement(
+  numero: string,
+  versementsCents: number[],
+): LigneCheckout {
+  return {
+    quantity: 1,
+    price_data: {
+      currency: "cad",
+      unit_amount: versementsCents[0],
+      recurring: { interval: "month" },
+      product_data: {
+        name: `Versement mensuel — Commande ${numero}`,
+        description: `${versementsCents.length} versements, TPS et TVQ incluses`,
+      },
+    },
+  }
+}

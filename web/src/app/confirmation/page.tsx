@@ -32,10 +32,13 @@ export default async function Page({ searchParams }: PageProps<"/confirmation">)
   const commande = await lireCommandeDeSession(compte.compteId, parametres.data.session_id);
   if (!commande) redirect("/panier");
 
-  if (commande.statut === "PAYEE") {
+  if (commande.statut === "PAYEE" || commande.statut === "EN_COURS_VERSEMENTS") {
     return (
       <Gabarit titre="Paiement confirmé">
         <Recapitulatif commande={commande} />
+        {commande.modePaiement === "VERSEMENTS_MENSUELS" && (
+          <Echeancier paiements={commande.paiements} />
+        )}
         <p className="mt-4 texte-corps-taille">
           Vos inscriptions sont confirmées. Un reçu détaillé est envoyé par courriel à{" "}
           <span className="font-bold break-all">{compte.email}</span>.
@@ -129,8 +132,46 @@ function Recapitulatif({ commande }: { commande: CommandePayeeDetail }) {
         )}
         <Ligne libelle="TPS (5 %)" cents={commande.tpsCents} />
         <Ligne libelle="TVQ (9,975 %)" cents={commande.tvqCents} />
-        <Ligne libelle="Total payé" cents={commande.totalCents} gras />
+        <Ligne
+          libelle={commande.modePaiement === "VERSEMENTS_MENSUELS" ? "Total" : "Total payé"}
+          cents={commande.totalCents}
+          gras
+        />
       </dl>
+    </section>
+  );
+}
+
+const formatDate = new Intl.DateTimeFormat("fr-CA", {
+  timeZone: "UTC", // dateEcheance est une date sans heure (@db.Date)
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+// #70 : 3 versements prélevés automatiquement chaque mois, puis arrêt (RM-04).
+function Echeancier({ paiements }: { paiements: CommandePayeeDetail["paiements"] }) {
+  return (
+    <section aria-labelledby="titre-versements" className={classeCarte}>
+      <h2 id="titre-versements" className="texte-titre-2 text-SP1">
+        Vos 3 versements mensuels
+      </h2>
+      <ol className="mt-4 flex flex-col gap-1 texte-corps-taille">
+        {paiements.map((p, i) => (
+          <li key={p.paiementId} className="flex justify-between gap-4">
+            <span>
+              Versement {i + 1} — {formatDate.format(p.dateEcheance)}
+            </span>
+            <span>
+              {formaterMontant(p.montantCents)} ({p.statut === "PAYE" ? "payé" : "à venir"})
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 texte-corps-taille">
+        Les versements suivants sont prélevés automatiquement sur la même carte, puis
+        les prélèvements s&apos;arrêtent.
+      </p>
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { obtenirCompteCourant } from "@/lib/compte.serveur";
 import { TAUX_RABAIS_FRATRIE } from "@/lib/facture";
 import { formaterHeureLocale } from "@/lib/heure";
 import { lirePanier } from "@/lib/panier.serveur";
+import { repartirVersements, versementsAdmissibles } from "@/lib/versements";
 import PanneauPanier, { type ArticleAffiche } from "./PanneauPanier";
 import ReprisePaiement from "./ReprisePaiement";
 
@@ -76,6 +77,12 @@ export default async function Page({ searchParams }: PageProps<"/panier">) {
           tvqCents: facture.tvqCents,
           totalCents: facture.totalCents,
         }}
+        // RM-04 : le choix des versements n'est offert qu'au-dessus du seuil.
+        versementsCents={
+          versementsAdmissibles(facture.sousTotalCents, facture.rabaisCents)
+            ? repartirVersements(facture.totalCents)
+            : null
+        }
       />
     </div>
   );
