@@ -5,11 +5,15 @@ import { centsEnDollars } from "@/lib/validation/cours"
 import FormulaireCours from "../FormulaireCours"
 import { modifierCours } from "../actions"
 import { optionsFormulaireCours } from "../options"
+import { exigerAdmin } from "@/lib/acces-admin"
 
 export const metadata: Metadata = { title: "Modifier le cours" }
 export const dynamic = "force-dynamic"
 
+// Rôle ADMIN vérifié dans la page même : le layout /admin ne suffit pas,
+// il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function Page({ params }: PageProps<"/admin/cours/[id]">) {
+  await exigerAdmin()
   const coursId = Number((await params).id)
   if (!Number.isInteger(coursId)) notFound()
 

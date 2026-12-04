@@ -11,8 +11,6 @@ import {
 } from "@/components/styles-cartes"
 import type { CoursGestion, EleveCoursGestion } from "@/lib/gestion-cours.serveur"
 
-const NON_RENSEIGNE = "Non renseigné"
-
 type Props = {
   cours: CoursGestion[]
   // true : admin (Supprimer, Modifier, Ajouter un cours). false : prof, lecture seule.
@@ -188,20 +186,16 @@ function DetailEleves({ eleves }: { eleves: EleveCoursGestion[] }) {
             <p>Enfant</p>
             <p className="texte-titre-2">{choisi.enfant}</p>
           </div>
-          <div>
-            <p>Compte parent</p>
-            <p className="texte-titre-2">{choisi.parent}</p>
-          </div>
+          {/* Admin seulement : le professeur ne reçoit pas le nom du parent (#124). */}
+          {choisi.parent && (
+            <div>
+              <p>Compte parent</p>
+              <p className="texte-titre-2">{choisi.parent}</p>
+            </div>
+          )}
         </div>
-        {/* Contact d'urgence et santé : pas encore dans le schéma (#108), valeurs par défaut. */}
-        <div>
-          <p className="font-extrabold">Contact en cas d&apos;urgence</p>
-          <p>{NON_RENSEIGNE}</p>
-        </div>
-        <div className="sm:col-span-2">
-          <p className="font-extrabold">Informations de santé connues</p>
-          <p>Aucune information au dossier.</p>
-        </div>
+        {/* Pas de contact d'urgence ni de santé (Loi 25, #124) : la santé est hors
+            portée et le contact d'urgence viendra avec #108, pour l'admin seulement. */}
       </div>
     </div>
   )

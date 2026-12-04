@@ -35,7 +35,7 @@ Responsable de la protection des renseignements personnels : la directrice gén�
 
 | Renseignement collecté | Finalité | Où il est conservé | Qui y a accès | Durée de conservation |
 |---|---|---|---|---|
-| Prénom et nom du parent (titulaire du compte) | Identifier le compte, la facture et le panier | Base de données (Neon, États-Unis) et service de connexion Clerk (hors Québec) | Le parent ; l'administration | Tant que le compte existe ; anonymisation sur demande (à venir, US-16) |
+| Prénom et nom du parent (titulaire du compte) | Identifier le compte, la facture et le panier | Base de données (Neon, États-Unis) et service de connexion Clerk (hors Québec) | Le parent ; l'administration | Tant que le compte existe ; anonymisation sur demande du parent (US-16) |
 | Courriel du parent | Connexion, reçus, nomination d'un professeur par l'administration | Base de données et Clerk | Le parent ; l'administration (liste des professeurs) | Idem |
 | Téléphone du parent (facultatif) | Joindre le parent au besoin | Base de données | Le parent ; l'administration | Idem |
 | Contact en cas d'urgence du parent : nom, téléphone, lien avec le titulaire (facultatif) | Joindre quelqu'un en cas d'urgence pendant un cours | Base de données | Le parent seulement (n'est affiché à personne d'autre pour l'instant) | Tant que le compte existe ; effacé à l'anonymisation (US-16) ou si le parent vide les champs |
@@ -44,7 +44,9 @@ Responsable de la protection des renseignements personnels : la directrice gén�
 | Date du consentement du parent | Prouver le consentement à la collecte (enfant ou titulaire) | Base de données | Personne dans l'application (preuve en cas de vérification) | Idem |
 | Inscriptions et commandes (cours, montants, statut) | Facturation, places dans les cours, remboursements | Base de données | Le parent (ses propres commandes) ; l'administration | 7 ans (lois fiscales), anonymisées si le compte l'est |
 
-Les données de paiement (carte de crédit) ne passent jamais par l'application : elles seront traitées directement par Stripe (paiement en ligne, à venir).
+Les données de paiement (carte de crédit) ne passent jamais par l'application : elles sont traitées directement par Stripe. L'application transmet à Stripe le courriel du parent seulement.
+
+**Paiements chez Stripe** : à l'anonymisation, la fiche client Stripe (courriel, cartes enregistrées) est supprimée. Les transactions déjà faites gardent le courriel et le nom du titulaire de la carte saisis au paiement : ce registre est conservé par Stripe pour ses obligations légales, sans lien avec le compte anonymisé.
 
 ### 4.2 Qui voit quoi, page par page
 
@@ -52,7 +54,7 @@ Les données de paiement (carte de crédit) ne passent jamais par l'application 
 |---|---|---|
 | Mon espace client, Mes coordonnées | Le parent connecté, pour son propre compte seulement | Ses coordonnées et son contact en cas d'urgence, ses enfants (prénom, nom, date de naissance) et leurs inscriptions |
 | Nos cours, Panier, Confirmation | Le parent connecté | Prénom et nom de ses propres enfants et de lui-même ; son courriel au panier |
-| Espace prof (Mes cours) | Un compte avec le rôle Professeur, pour ses propres cours seulement | Prénom et nom des élèves inscrits et payés ; **nom du compte parent (décision attendue de la cliente)** |
+| Espace prof (Mes cours) | Un compte avec le rôle Professeur, pour ses propres cours seulement | Prénom et nom des élèves inscrits et payés seulement (ni le nom du compte parent, ni ses coordonnées) |
 | Administration : Gestion des cours | Un compte avec le rôle Administrateur | Prénom et nom des élèves inscrits (payés ou en attente de paiement) et nom du compte parent |
 | Administration : Professeurs | Un compte avec le rôle Administrateur | Prénom, nom et courriel des professeurs |
 

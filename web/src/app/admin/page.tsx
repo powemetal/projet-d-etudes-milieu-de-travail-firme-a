@@ -4,10 +4,14 @@ import { formaterMontant } from "@/lib/catalogue"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
 import { DELAI_GRACE_JOURS } from "@/lib/retards"
 import { listerCommandesEnRetard, type CommandeEnRetard } from "@/lib/retards.serveur"
+import { exigerAdmin } from "@/lib/acces-admin"
 
 export const dynamic = "force-dynamic"
 
+// Rôle ADMIN vérifié dans la page même : le layout /admin ne suffit pas,
+// il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function TableauDeBord() {
+  await exigerAdmin()
   const cours = await prisma.cours.findMany({
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     select: {

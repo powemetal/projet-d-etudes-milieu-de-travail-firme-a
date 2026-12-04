@@ -53,7 +53,9 @@ export async function obtenirCompteCourant(): Promise<CompteCourant | null> {
     where: { clerkId: userId },
     include: inclusion,
   })
-  if (existant) return versCompte(existant)
+  // US-16 : un compte anonymisé n'est plus utilisable, même si l'utilisateur
+  // Clerk existe encore (suppression échouée). Il n'est surtout pas recréé.
+  if (existant) return existant.anonymiseLe ? null : versCompte(existant)
 
   const utilisateur = await currentUser()
   if (!utilisateur) return null
@@ -83,6 +85,6 @@ export async function obtenirCompteCourant(): Promise<CompteCourant | null> {
       where: { clerkId: userId },
       include: inclusion,
     })
-    return maintenant ? versCompte(maintenant) : null
+    return maintenant && !maintenant.anonymiseLe ? versCompte(maintenant) : null
   }
 }
