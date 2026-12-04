@@ -192,7 +192,7 @@ Les cours de danse récréatifs et artistiques offerts à des élèves de tous �
 10. **US-11 — Demande de remboursement hors délai (échec règle métier) :**
     **Étant donné** une session débutée depuis plus de 14 jours, **quand** un parent tente de demander un remboursement en ligne, **alors** l'action est bloquée avec le message « Le délai de remboursement de 14 jours après le début de la session est dépassé ».
 11. **US-16 — Anonymisation des données personnelles (Loi 25) :**
-    **Étant donné** un parent connecté n'ayant aucune commande en attente ou en cours de versements, **quand** il confirme la suppression de ses données personnelles, **alors** son nom, prénom, courriel, téléphone et les informations de ses élèves sont remplacés par des valeurs neutres, `anonymiseLe` est enregistré et ses commandes passées restent conservées pour la comptabilité (ENF-05).
+    **Étant donné** un parent connecté n'ayant aucune commande en attente ou en cours de versements, **quand** il confirme la suppression de ses données personnelles, **alors** son nom, prénom, courriel, téléphone, son contact en cas d'urgence et les informations de ses élèves sont remplacés par des valeurs neutres, `anonymiseLe` est enregistré et ses commandes passées restent conservées pour la comptabilité (ENF-05).
 
 ### 4.3 Diagramme de cas d'utilisation
 
@@ -300,6 +300,9 @@ classDiagram
         +String nom
         +String courriel
         +String? telephone
+        +String? contactUrgenceNom
+        +String? contactUrgenceTelephone
+        +String? contactUrgenceLien
         +String? stripeCustomerId
         +DateTime? anonymiseLe
         +DateTime creeLe
@@ -488,7 +491,7 @@ Le schéma complet se trouve dans `web/prisma/schema.prisma` (validé avec `npx 
 | **ENF-02** | Sécurité (Webhooks & Secrets) | Toute requête reçue sur `/api/webhooks/stripe` est vérifiée via `stripe.webhooks.constructEvent` avec `STRIPE_WEBHOOK_SECRET`; 0 secret commité dans Git (`.env` ignoré). |
 | **ENF-03** | Sécurité (Contrôle d'accès) | 100 % des Server Actions et routes API vérifient l'identité Clerk et le rôle (`PARENT`, `PROFESSEUR`, `ADMIN`) côté serveur avant toute lecture ou écriture. |
 | **ENF-04** | Performance | Le catalogue des cours et le calcul du panier s'affichent en **moins de 1,5 seconde** (p95) et le endpoint webhook répond à Stripe en **moins de 3 secondes**. |
-| **ENF-05** | Confidentialité (Loi 25) | **Données collectées :** Uniquement les nom, prénom, courriel, téléphone du parent et nom, prénom, date de naissance des élèves (strictement nécessaires à l'inscription).<br>**Consentement :** Case explicite de consentement lors de la création des profils élèves (mineurs).<br>**Conservation et droit à l'effacement :** Les comptes inactifs peuvent être anonymisés sur demande (`anonymiseLe` rempli, données personnelles remplacées par des valeurs neutres), tout en conservant les commandes comptables anonymisées pendant 7 ans conformément aux lois fiscales.<br>**Responsable :** La directrice générale (Isabelle Charron) agit à titre de responsable de la protection des renseignements personnels.<br>**Hébergement hors Québec (ÉFVP) :** La base de données PostgreSQL est hébergée sur **Neon (région AWS US East — N. Virginia)**. Comme les données transitent et sont stockées hors du Québec, une **Évaluation des facteurs relatifs à la vie privée (ÉFVP)** doit être complétée et documentée par l'école avant toute mise en production réelle avec de vraies familles. |
+| **ENF-05** | Confidentialité (Loi 25) | **Données collectées :** Uniquement les nom, prénom, courriel, téléphone du parent et nom, prénom, date de naissance des élèves (strictement nécessaires à l'inscription), ainsi que, de façon facultative, un contact en cas d'urgence du parent (nom, téléphone, lien) pour joindre quelqu'un en cas d'urgence pendant un cours.<br>**Consentement :** Case explicite de consentement lors de la création des profils élèves (mineurs).<br>**Conservation et droit à l'effacement :** Les comptes inactifs peuvent être anonymisés sur demande (`anonymiseLe` rempli, données personnelles remplacées par des valeurs neutres), tout en conservant les commandes comptables anonymisées pendant 7 ans conformément aux lois fiscales.<br>**Responsable :** La directrice générale (Isabelle Charron) agit à titre de responsable de la protection des renseignements personnels.<br>**Hébergement hors Québec (ÉFVP) :** La base de données PostgreSQL est hébergée sur **Neon (région AWS US East — N. Virginia)**. Comme les données transitent et sont stockées hors du Québec, une **Évaluation des facteurs relatifs à la vie privée (ÉFVP)** doit être complétée et documentée par l'école avant toute mise en production réelle avec de vraies familles. |
 
 ---
 
