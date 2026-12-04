@@ -1,10 +1,17 @@
 import { prisma } from "@/lib/db"
 import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
+import { formaterMontant } from "@/lib/catalogue"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
+import { DELAI_GRACE_JOURS } from "@/lib/retards"
+import { listerCommandesEnRetard, type CommandeEnRetard } from "@/lib/retards.serveur"
+import { exigerAdmin } from "@/lib/acces-admin"
 
 export const dynamic = "force-dynamic"
 
+// Rôle ADMIN vérifié dans la page même : le layout /admin ne suffit pas,
+// il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function TableauDeBord() {
+  await exigerAdmin()
   const cours = await prisma.cours.findMany({
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     select: {
@@ -20,6 +27,10 @@ export default async function TableauDeBord() {
   })
 
   const places = await placesRestantesPourCours(cours.map((c) => c.coursId))
+  // #71, RM-05 : retards de paiement des versements mensuels.
+  const retards = await listerCommandesEnRetard()
+  const horsGrace = retards.filter((r) => r.delaiDeGraceDepasse)
+  const enGrace = retards.filter((r) => !r.delaiDeGraceDepasse)
 
   return (
     <div>
@@ -55,10 +66,60 @@ export default async function TableauDeBord() {
         )}
       </section>
 
+      <section id="retards" className="mt-8">
+        <h2 className="text-lg font-semibold">
+          Commandes en retard depuis plus de {DELAI_GRACE_JOURS} jours
+        </h2>
+        <p className="mt-1">
+          Période de grâce terminée (RM-05) : à suivre avec le parent. Aucune suspension
+          n&apos;est automatique.
+        </p>
+        <TableauRetards retards={horsGrace} vide="Aucune commande en retard depuis plus de 7 jours." />
+      </section>
+
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Commandes en retard</h2>
-        <p className="mt-2">Cette section sera bientôt disponible.</p>
+        <h2 className="text-lg font-semibold">Versements en échec, période de grâce en cours</h2>
+        <TableauRetards retards={enGrace} vide="Aucun versement en échec." />
       </section>
     </div>
+  )
+}
+
+const formatDate = new Intl.DateTimeFormat("fr-CA", {
+  timeZone: "UTC", // dateEcheance est une date sans heure (@db.Date)
+  dateStyle: "long",
+})
+
+function TableauRetards({ retards, vide }: { retards: CommandeEnRetard[]; vide: string }) {
+  if (retards.length === 0) return <p className="mt-2">{vide}</p>
+  return (
+    <table className="mt-3 w-full text-left text-lg">
+      <thead>
+        <tr className="border-b border-accent">
+          <th className="py-2">Commande</th>
+          <th className="py-2">Parent</th>
+          <th className="py-2">Montant dû</th>
+          <th className="py-2">En retard depuis</th>
+        </tr>
+      </thead>
+      <tbody>
+        {retards.map((r) => (
+          <tr key={r.commandeId} className="border-b border-accent/60">
+            <td className="py-2">{r.numero}</td>
+            <td className="py-2">
+              {r.parent.prenom} {r.parent.nom}
+              <br />
+              <a href={`mailto:${r.parent.email}`} className="break-all underline">
+                {r.parent.email}
+              </a>
+            </td>
+            <td className="py-2">{formaterMontant(r.montantDuCents)}</td>
+            <td className="py-2 font-medium">
+              {formatDate.format(r.enRetardDepuis)} ({r.jours} j)
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

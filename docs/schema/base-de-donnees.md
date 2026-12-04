@@ -5,7 +5,7 @@ Le projet utilise PostgreSQL pour la base de données hébergée par Neon et Pri
 
 | Table | Description |
 |---|---|
-| `CompteUtilisateur` | Contient les informations d'un utilisateur, comme son nom, son courriel et son téléphone. L'identifiant Clerk permet de l'associer à son compte de connexion. |
+| `CompteUtilisateur` | Contient les informations d'un utilisateur, comme son nom, son courriel, son téléphone et son contact en cas d'urgence facultatif (nom, téléphone, lien; Loi 25 : joindre quelqu'un en cas d'urgence pendant un cours, effacé à l'anonymisation). L'identifiant Clerk permet de l'associer à son compte de connexion. |
 | `Role` | Contient les rôles possibles : PARENT, ADMIN et PROFESSEUR. |
 | `CompteUtilisateurRole` | Relie les comptes aux rôles. Chaque association compte-rôle est unique. |
 | `Eleve` | Contient le prénom, le nom et la date de naissance d'un élève, ainsi que la date du consentement du parent à la collecte (ENF-05). Chaque élève est associé à un compte utilisateur. |

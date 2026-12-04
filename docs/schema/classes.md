@@ -77,6 +77,9 @@ classDiagram
         +String nom
         +String courriel
         +String? telephone
+        +String? contactUrgenceNom
+        +String? contactUrgenceTelephone
+        +String? contactUrgenceLien
         +String? stripeCustomerId
         +DateTime? anonymiseLe
         +DateTime creeLe

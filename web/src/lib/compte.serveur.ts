@@ -9,6 +9,9 @@ export type CompteCourant = {
   nom: string
   email: string
   telephone: string | null
+  contactUrgenceNom: string | null
+  contactUrgenceTelephone: string | null
+  contactUrgenceLien: string | null
   roles: NomRole[]
 }
 
@@ -21,6 +24,9 @@ function versCompte(c: {
   nom: string
   email: string
   telephone: string | null
+  contactUrgenceNom: string | null
+  contactUrgenceTelephone: string | null
+  contactUrgenceLien: string | null
   roles: { role: { nom: NomRole } }[]
 }): CompteCourant {
   return {
@@ -30,6 +36,9 @@ function versCompte(c: {
     nom: c.nom,
     email: c.email,
     telephone: c.telephone,
+    contactUrgenceNom: c.contactUrgenceNom,
+    contactUrgenceTelephone: c.contactUrgenceTelephone,
+    contactUrgenceLien: c.contactUrgenceLien,
     roles: c.roles.map((r) => r.role.nom),
   }
 }
@@ -44,7 +53,9 @@ export async function obtenirCompteCourant(): Promise<CompteCourant | null> {
     where: { clerkId: userId },
     include: inclusion,
   })
-  if (existant) return versCompte(existant)
+  // US-16 : un compte anonymisé n'est plus utilisable, même si l'utilisateur
+  // Clerk existe encore (suppression échouée). Il n'est surtout pas recréé.
+  if (existant) return existant.anonymiseLe ? null : versCompte(existant)
 
   const utilisateur = await currentUser()
   if (!utilisateur) return null
@@ -74,6 +85,6 @@ export async function obtenirCompteCourant(): Promise<CompteCourant | null> {
       where: { clerkId: userId },
       include: inclusion,
     })
-    return maintenant ? versCompte(maintenant) : null
+    return maintenant && !maintenant.anonymiseLe ? versCompte(maintenant) : null
   }
 }
