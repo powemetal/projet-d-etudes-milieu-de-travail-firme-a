@@ -19,6 +19,9 @@ export async function enregistrerProfil(
     prenom: donnees.get("prenom"),
     nom: donnees.get("nom"),
     telephone: donnees.get("telephone"),
+    contactUrgenceNom: donnees.get("contactUrgenceNom"),
+    contactUrgenceTelephone: donnees.get("contactUrgenceTelephone"),
+    contactUrgenceLien: donnees.get("contactUrgenceLien"),
   })
   if (!resultat.success) {
     return { erreurs: resultat.error.flatten().fieldErrors }

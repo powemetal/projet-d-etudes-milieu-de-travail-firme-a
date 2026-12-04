@@ -74,6 +74,10 @@ model CompteUtilisateur {
   nom              String
   email            String                  @unique
   telephone        String?
+  // Loi 25 : finalité = joindre quelqu'un en cas d'urgence pendant un cours (#108). Mis à null à l'anonymisation.
+  contactUrgenceNom       String?
+  contactUrgenceTelephone String?
+  contactUrgenceLien      String?
   stripeCustomerId String?                 @unique
   anonymiseLe      DateTime?
   creeLe           DateTime                @default(now())

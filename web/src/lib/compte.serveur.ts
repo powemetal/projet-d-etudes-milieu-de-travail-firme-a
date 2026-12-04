@@ -9,6 +9,9 @@ export type CompteCourant = {
   nom: string
   email: string
   telephone: string | null
+  contactUrgenceNom: string | null
+  contactUrgenceTelephone: string | null
+  contactUrgenceLien: string | null
   roles: NomRole[]
 }
 
@@ -21,6 +24,9 @@ function versCompte(c: {
   nom: string
   email: string
   telephone: string | null
+  contactUrgenceNom: string | null
+  contactUrgenceTelephone: string | null
+  contactUrgenceLien: string | null
   roles: { role: { nom: NomRole } }[]
 }): CompteCourant {
   return {
@@ -30,6 +36,9 @@ function versCompte(c: {
     nom: c.nom,
     email: c.email,
     telephone: c.telephone,
+    contactUrgenceNom: c.contactUrgenceNom,
+    contactUrgenceTelephone: c.contactUrgenceTelephone,
+    contactUrgenceLien: c.contactUrgenceLien,
     roles: c.roles.map((r) => r.role.nom),
   }
 }
