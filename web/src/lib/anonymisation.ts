@@ -84,6 +84,10 @@ export function valeursNeutresCompte(compteId: number) {
     nom: "Anonyme",
     email: `anonyme-${compteId}@invalid`,
     telephone: null,
+    // Contact en cas d'urgence (#108) : renseignement personnel d'un tiers, effacé lui aussi.
+    contactUrgenceNom: null,
+    contactUrgenceTelephone: null,
+    contactUrgenceLien: null,
     clerkId: `anonyme-${compteId}`,
   }
 }

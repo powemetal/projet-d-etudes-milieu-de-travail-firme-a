@@ -86,4 +86,11 @@ describe("valeursNeutresCompte", () => {
     expect(v.clerkId).toBe("anonyme-42")
     expect(v.telephone).toBeNull()
   })
+
+  it("efface le contact en cas d'urgence (#108)", () => {
+    const v = valeursNeutresCompte(42)
+    expect(v.contactUrgenceNom).toBeNull()
+    expect(v.contactUrgenceTelephone).toBeNull()
+    expect(v.contactUrgenceLien).toBeNull()
+  })
 })
