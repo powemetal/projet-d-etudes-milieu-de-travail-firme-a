@@ -4,6 +4,7 @@
 |---|---|
 | **Numéro de l'avenant** | F16-11-2026-01-A1, version 1.1 |
 | **Révision** | Version 1.1 du jeudi 3 décembre 2026 : prix ramené de 650 $ à 500 $ avant taxes à la demande du client (réponse d'Isabelle Charron à la version 1.0), critères d'acceptation inchangés |
+| **Statut** | **Non signé, abandonné le vendredi 4 décembre 2026.** Le client n'a pas signé dans le délai prévu. Selon la section 5, US4 n'est pas développée et le contrat initial s'applique tel quel, sans frais (ticket #131). |
 | **Firme** | Phoenix Reboot (Firme A), représentée par Francis Boisvert, chargé de compte |
 | **Client** | Studio Pirouette, représenté par Isabelle Charron, directrice |
 | **Contrat visé** | Contrat de services F16-11-2026-01, version 1.0, du lundi 16 novembre 2026 (clause 8 : les demandes de changement) |
@@ -99,9 +100,11 @@ Comme le contrat (clause 17), l'avenant se signe **par écrit dans Teams**. Le c
 
 | | Firme | Client |
 |---|---|---|
-| **Signé par** | Francis Boisvert | Isabelle Charron |
+| **Signé par** | Non signé (avenant abandonné) | Non signé (avenant abandonné) |
 | **Fonction** | Chargé de compte | Directrice |
 | **Date et heure** | | |
 | **Lien vers le message Teams** | | |
+
+> **Avenant abandonné.** Faute de signature du client dans le délai prévu, cet avenant n'est jamais entré en vigueur. Il est conservé comme trace de la négociation (demande de changement de la démo 1, clause 8).
 
 Après la signature, l'avenant ne se modifie plus. Tout autre changement passe par un nouvel avenant (clause 8).
