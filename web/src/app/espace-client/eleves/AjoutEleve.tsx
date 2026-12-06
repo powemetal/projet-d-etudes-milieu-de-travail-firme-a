@@ -15,7 +15,7 @@ export default function AjoutEleve() {
         onClick={() => setOuvert(true)}
         className="texte-titre-1 w-full rounded-[var(--rayon-carte)] bg-SP3 px-6 py-6 text-SP1 transition-colors hover:text-SP2"
       >
-        Ajouter un enfant
+        Ajouter un élève
       </button>
     )
   }
@@ -23,12 +23,12 @@ export default function AjoutEleve() {
   return (
     <section aria-labelledby="titre-ajout-eleve" className={classeCarte}>
       <h3 id="titre-ajout-eleve" className="texte-titre-1 text-center">
-        Ajouter un enfant
+        Ajouter un élève
       </h3>
       <FormulaireEleve
         action={ajouterEleve}
         avecConsentement
-        libelleSoumettre="Ajouter cet enfant"
+        libelleSoumettre="Ajouter cet élève"
         onSucces={() => setOuvert(false)}
         onAnnuler={() => setOuvert(false)}
       />
