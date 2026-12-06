@@ -272,7 +272,7 @@ flowchart LR
 |---|---|---|
 | **RM-01** | Le nombre d'inscriptions actives (`EN_ATTENTE_PAIEMENT` non expirées + `CONFIRMEE`) d'un cours ne peut jamais dépasser sa `capacite` ni celle de sa `Salle`. | Transaction ACID + contrainte `CHECK` |
 | **RM-02** | Les places d'une commande `EN_ATTENTE_PAIEMENT` sont réservées **30 minutes**; passé ce délai ou sur `checkout.session.expired`, la commande passe à `ANNULEE`. | Expiration session Stripe + webhook |
-| **RM-03** | Un rabais automatique de **10 %** est accordé sur le sous-total de la commande dès qu'elle comprend au moins **2 enfants distincts** inscrits (le titulaire du compte inscrit lui-même ne compte pas, US-17). | Service de tarification serveur |
+| **RM-03** | Un rabais automatique de **10 %** est accordé sur le sous-total de la commande dès qu'elle comprend au moins **2 enfants distincts** inscrits, c'est-à-dire des élèves de **moins de 18 ans** (le titulaire du compte inscrit lui-même, US-17, et les autres élèves adultes, #139, ne comptent pas). | Service de tarification serveur |
 | **RM-04** | L'option **versements mensuels** (3 mensualités) est offerte uniquement lorsque le sous-total après rabais est >= 50 000 cents (500,00 $). | Validation Zod + logique serveur |
 | **RM-05** | En cas d'échec d'un prélèvement mensuel (`EN_RETARD`), l'élève conserve sa place pendant une **période de grâce de 7 jours**. | Webhook `invoice.payment_failed` |
 | **RM-06** | Un parent ne peut pas résilier unilatéralement ses versements mensuels en cours sans passer par une demande de remboursement/annulation validée. | Configuration Portail client Stripe |
