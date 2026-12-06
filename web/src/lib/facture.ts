@@ -11,6 +11,8 @@ export type LigneAFacturer = {
   // US-17 : profil élève du titulaire du compte. Il ne compte pas comme enfant
   // pour le rabais fratrie (RM-03).
   estTitulaire?: boolean
+  // #139 : élève de 18 ans ou plus (ex. conjoint). Il ne compte pas non plus.
+  estAdulte?: boolean
 }
 
 export type LigneFacturee = LigneAFacturer & {
@@ -29,9 +31,10 @@ export type Facture = {
 }
 
 // RM-03 : rabais de 10 % sur le sous-total dès qu'au moins 2 enfants distincts
-// sont inscrits. Le titulaire du compte inscrit lui-même ne compte pas (US-17).
+// (moins de 18 ans) sont inscrits. Le titulaire du compte inscrit lui-même
+// (US-17) et les autres élèves adultes (#139) ne comptent pas.
 export function rabaisFratrieApplicable(lignes: LigneAFacturer[]): boolean {
-  const enfants = lignes.filter((l) => !l.estTitulaire).map((l) => l.eleveId)
+  const enfants = lignes.filter((l) => !l.estTitulaire && !l.estAdulte).map((l) => l.eleveId)
   return new Set(enfants).size >= 2
 }
 

@@ -142,3 +142,27 @@ describe("calculerFacture — titulaire inscrit lui-même (US-17, RM-03)", () =>
     expect(f.rabaisCents).toBe(4400)
   })
 })
+
+describe("calculerFacture — élève adulte (#139, RM-03)", () => {
+  // eleveId 5 : conjoint du titulaire (18 ans ou plus); 3 et 4 : enfants.
+  const adulte = (prixCents: number) => ({ eleveId: 5, prixCents, estAdulte: true })
+
+  it("un enfant + un adulte : aucun rabais", () => {
+    expect(calculerFacture([{ eleveId: 3, prixCents: 22000 }, adulte(22000)]).rabaisCents).toBe(0)
+  })
+
+  it("deux enfants + un adulte : 10 % sur tout le sous-total", () => {
+    const f = calculerFacture([
+      { eleveId: 3, prixCents: 22000 },
+      { eleveId: 4, prixCents: 22000 },
+      adulte(22000),
+    ])
+    expect(f.sousTotalCents).toBe(66000)
+    expect(f.rabaisCents).toBe(6600)
+  })
+
+  it("titulaire + un adulte : aucun rabais", () => {
+    const f = calculerFacture([{ eleveId: 12, prixCents: 22000, estTitulaire: true }, adulte(22000)])
+    expect(f.rabaisCents).toBe(0)
+  })
+})
