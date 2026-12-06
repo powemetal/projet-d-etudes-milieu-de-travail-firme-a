@@ -1,10 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { z } from "zod"
-import { obtenirCompteCourant } from "@/lib/compte.serveur"
 import { prisma } from "@/lib/db"
+import { exigerClient } from "@/lib/roles.serveur"
 import {
   schemaCreationEleve,
   schemaCreationTitulaire,
@@ -25,9 +24,7 @@ const schemaEleveId = z.number().int().positive()
 
 // Le compteId vient toujours du compte connecté, jamais du formulaire.
 async function exigerCompteId(): Promise<number> {
-  const compte = await obtenirCompteCourant()
-  if (!compte) redirect("/connexion")
-  return compte.compteId
+  return (await exigerClient()).compteId
 }
 
 export async function ajouterEleve(
