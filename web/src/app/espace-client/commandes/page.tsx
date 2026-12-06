@@ -113,7 +113,7 @@ function CarteCommande({ commande: c }: { commande: CommandeHistorique }) {
       {/* Montants figés à la caisse (RM-08), jamais recalculés ici. */}
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t-2 border-SP5 pt-4 texte-corps-taille">
         <Ligne libelle="Sous-total" cents={c.sousTotalCents} />
-        {c.rabaisCents > 0 && <Ligne libelle="Rabais fratrie (10 %)" cents={-c.rabaisCents} />}
+        {c.rabaisCents > 0 && <Ligne libelle="Rabais fratrie (10 % sur les cours pour enfants)" cents={-c.rabaisCents} />}
         <Ligne libelle="TPS (5 %)" cents={c.tpsCents} />
         <Ligne libelle="TVQ (9,975 %)" cents={c.tvqCents} />
         <Ligne libelle="Total" cents={c.totalCents} gras />

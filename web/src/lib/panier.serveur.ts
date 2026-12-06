@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db"
 import { Prisma } from "@/generated/prisma/client"
 import type { ModePaiement } from "@/generated/prisma/enums"
+import { estAdulte } from "@/lib/age"
 import { calculerFacture, type Facture } from "@/lib/facture"
 import { placesRestantes, placesRestantesPourCours } from "@/lib/places.serveur"
 import { schemaModePaiementPourCommande } from "@/lib/validation/panier"
@@ -218,7 +219,7 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
           inscriptionId: true,
           eleveId: true,
           coursId: true,
-          eleve: { select: { prenom: true, nom: true, estTitulaire: true } },
+          eleve: { select: { prenom: true, nom: true, estTitulaire: true, dateNaissance: true } },
           cours: {
             select: { nom: true, jourSemaine: true, heureDebut: true, prixSessionCents: true },
           },
@@ -231,7 +232,8 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
   const articles = commande.inscriptions.map((i) => ({
     inscriptionId: i.inscriptionId,
     eleveId: i.eleveId,
-    eleve: i.eleve,
+    // Loi 25 : seuls le prénom et le nom partent vers le navigateur.
+    eleve: { prenom: i.eleve.prenom, nom: i.eleve.nom },
     coursId: i.coursId,
     nomCours: i.cours.nom,
     jourSemaine: i.cours.jourSemaine,
@@ -242,10 +244,11 @@ export async function lirePanier(compteId: number): Promise<Panier | null> {
     commandeId: commande.commandeId,
     articles,
     facture: calculerFacture(
-      articles.map((a) => ({
-        eleveId: a.eleveId,
-        prixCents: a.prixCents,
-        estTitulaire: a.eleve.estTitulaire,
+      commande.inscriptions.map((i) => ({
+        eleveId: i.eleveId,
+        prixCents: i.cours.prixSessionCents,
+        estTitulaire: i.eleve.estTitulaire,
+        estAdulte: estAdulte(i.eleve.dateNaissance),
       })),
     ),
   }
@@ -280,7 +283,7 @@ export async function reserverCommande(
             inscriptionId: true,
             eleveId: true,
             coursId: true,
-            eleve: { select: { estTitulaire: true } },
+            eleve: { select: { estTitulaire: true, dateNaissance: true } },
             cours: { select: { nom: true, prixSessionCents: true } },
           },
         })
@@ -311,6 +314,8 @@ export async function reserverCommande(
         eleveId: i.eleveId,
         prixCents: i.cours.prixSessionCents,
         estTitulaire: i.eleve.estTitulaire,
+        // RM-09 : âge calculé côté serveur, à la date de la réservation.
+        estAdulte: estAdulte(i.eleve.dateNaissance),
       })),
     )
     // RM-04 : versements refusés sous le seuil, même si le navigateur les demande.

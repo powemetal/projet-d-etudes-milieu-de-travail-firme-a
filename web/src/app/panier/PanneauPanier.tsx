@@ -157,7 +157,8 @@ export default function PanneauPanier({
             <div className="flex min-h-36 flex-col justify-between rounded-[var(--rayon-carte)] bg-gradient-to-b from-SP2 to-SP5 px-6 py-4 text-SP3">
               <p className="texte-titre-2">Rabais fratrie (2 enfants ou plus)</p>
               <p className="text-right texte-corps-italique">
-                Rabais de {rabaisPourcentage}%
+                {/* RM-03 (#139) : le rabais ne porte que sur les cours des enfants. */}
+                Rabais de {rabaisPourcentage}% sur les cours pour enfants
                 <br />
                 {formaterMontant(-montants.rabaisCents)}
               </p>

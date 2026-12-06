@@ -12,7 +12,7 @@ import {
 } from "@/components/styles-cartes"
 
 export const TEXTE_CONSENTEMENT =
-  "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de mon enfant afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
+  "Je consens à ce que Studio Pirouette conserve le prénom, le nom et la date de naissance de la personne que j'inscris afin de l'inscrire aux cours. Responsable de la protection des renseignements personnels : la directrice générale."
 
 // US-17 : le titulaire s'inscrit lui-même. Loi 25 : fin de l'utilisation,
 // personnes qui y ont accès, droit de retrait et responsable (art. 8).
