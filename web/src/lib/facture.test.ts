@@ -120,14 +120,15 @@ describe("calculerFacture — titulaire inscrit lui-même (US-17, RM-03)", () =>
     expect(f.totalCents).toBe(44000 + 2200 + 4389)
   })
 
-  it("titulaire + deux enfants : 10 % sur le sous-total de la commande", () => {
+  it("titulaire + deux enfants : 10 % sur les cours des enfants seulement", () => {
     const f = calculerFacture([
       titulaire(22000),
       { eleveId: 3, prixCents: 22000 },
       { eleveId: 4, prixCents: 22000 },
     ])
     expect(f.sousTotalCents).toBe(66000)
-    expect(f.rabaisCents).toBe(6600)
+    expect(f.rabaisCents).toBe(4400)
+    expect(f.lignes.map((l) => l.rabaisCents)).toEqual([0, 2200, 2200])
   })
 
   it("titulaire seul avec deux cours : aucun rabais", () => {
@@ -151,14 +152,31 @@ describe("calculerFacture — élève adulte (#139, RM-03)", () => {
     expect(calculerFacture([{ eleveId: 3, prixCents: 22000 }, adulte(22000)]).rabaisCents).toBe(0)
   })
 
-  it("deux enfants + un adulte : 10 % sur tout le sous-total", () => {
+  it("deux enfants + un adulte : 10 % sur les cours des enfants seulement", () => {
     const f = calculerFacture([
       { eleveId: 3, prixCents: 22000 },
       { eleveId: 4, prixCents: 22000 },
       adulte(22000),
     ])
     expect(f.sousTotalCents).toBe(66000)
-    expect(f.rabaisCents).toBe(6600)
+    expect(f.rabaisCents).toBe(4400)
+    expect(f.lignes.map((l) => l.rabaisCents)).toEqual([2200, 2200, 0])
+    // Taxes sur le montant après rabais : 61 600 cents.
+    expect(f.tpsCents).toBe(3080)
+    expect(f.tvqCents).toBe(6145)
+    expect(f.totalCents).toBe(61600 + 3080 + 6145)
+  })
+
+  it("ajouter le cours d'un adulte ne change pas le rabais (24 $ reste 24 $)", () => {
+    const enfants = [
+      { eleveId: 3, prixCents: 12000 },
+      { eleveId: 4, prixCents: 12000 },
+    ]
+    expect(calculerFacture(enfants).rabaisCents).toBe(2400)
+    expect(calculerFacture([...enfants, adulte(8000)]).rabaisCents).toBe(2400)
+    expect(
+      calculerFacture([...enfants, { eleveId: 12, prixCents: 8000, estTitulaire: true }]).rabaisCents,
+    ).toBe(2400)
   })
 
   it("titulaire + un adulte : aucun rabais", () => {
