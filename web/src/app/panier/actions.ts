@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { z } from "zod"
-import { exigerRole } from "@/lib/roles.serveur"
+import { exigerClient } from "@/lib/roles.serveur"
 import {
   ErreurPanier,
   ajouterInscriptionAuPanier,
@@ -51,7 +51,7 @@ export async function ajouterAuPanier(
   eleveId: number,
   coursId: number,
 ): Promise<ResultatPanier> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   const r = schemaAjoutPanier.safeParse({ eleveId, coursId })
   if (!r.success) return { ok: false, message: MESSAGE_DONNEES_INVALIDES }
 
@@ -65,7 +65,7 @@ export async function ajouterAuPanier(
 }
 
 export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPanier> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   const r = schemaRetraitPanier.safeParse({ inscriptionId })
   if (!r.success) return { ok: false, message: MESSAGE_DONNEES_INVALIDES }
 
@@ -82,7 +82,7 @@ export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPa
 // (#69, RM-04), puis crée la session Stripe Checkout (#66, #70). Si Stripe
 // échoue, la réservation est défaite.
 export async function passerALaCaisse(modePaiement: unknown): Promise<ResultatCaisse> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   const r = schemaCaisse.safeParse({ modePaiement })
   if (!r.success) return { ok: false, message: MESSAGE_DONNEES_INVALIDES }
   const origine = await lireOrigine()
@@ -108,7 +108,7 @@ export async function passerALaCaisse(modePaiement: unknown): Promise<ResultatCa
 
 // Reprend le paiement d'une commande en attente (carte refusée, retour depuis Stripe).
 export async function reprendrePaiement(): Promise<ResultatCaisse> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   try {
     const url = await adresseReprisePaiement(compte.compteId)
     if (url) return { ok: true, url }

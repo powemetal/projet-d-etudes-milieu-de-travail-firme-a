@@ -66,7 +66,7 @@ async function main(){
             email: "carl@mail.com",
             telephone: "555-745-3608",
             roles: {
-                create: [{role: {connect: {nom: "PROFESSEUR"}}}],
+                create: [{role: {connect: {nom: "PARENT"}}}, {role: {connect: {nom: "PROFESSEUR"}}}],
             },
         }
     })
@@ -92,7 +92,7 @@ async function main(){
             email: "patrick@mail.com",
             telephone: "555-745-3383",
             roles: {
-                create: [{role: {connect: {nom: "ADMIN"}}}],
+                create: [{role: {connect: {nom: "PARENT"}}}, {role: {connect: {nom: "ADMIN"}}}],
             },
         }
     })
