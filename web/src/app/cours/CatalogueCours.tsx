@@ -16,7 +16,7 @@ export type CoursCatalogue = {
 
 export type EleveCatalogue = { eleveId: number; nomComplet: string }
 
-// anonyme : non connecté; sansEleve : connecté sans élève (ou sans rôle PARENT).
+// anonyme : non connecté; sansEleve : connecté sans élève.
 export type EtatCompte = "anonyme" | "sansEleve" | "pret"
 
 type Message = { type: "erreur" | "succes"; texte: string } | null
