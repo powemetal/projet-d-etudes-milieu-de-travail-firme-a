@@ -5,7 +5,9 @@ import { stripe } from "@/lib/stripe"
 
 export type ResultatAnonymisation =
   | { ok: true }
-  | { ok: false; raison: string }
+  // accesNonFerme (#134) : données anonymisées, mais l'utilisateur Clerk existe
+  // encore. Le navigateur doit quand même fermer la session.
+  | { ok: false; raison: string; accesNonFerme?: true }
 
 type ResultatBase = { ok: true; stripeCustomerId: string | null } | { ok: false; raison: string }
 
@@ -62,7 +64,8 @@ export async function anonymiserCompte(
     return {
       ok: false,
       raison:
-        "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Contactez le secrétariat.",
+        "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Votre session est fermée sur cet appareil. Contactez le secrétariat pour fermer votre accès.",
+      accesNonFerme: true,
     }
   }
 

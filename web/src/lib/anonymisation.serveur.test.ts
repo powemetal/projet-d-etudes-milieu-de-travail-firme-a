@@ -181,7 +181,9 @@ describe("anonymiserCompte", () => {
   it("garde l'anonymisation et le vrai clerkId si Clerk échoue, et le signale", async () => {
     base.clerkEchoue = true
     const r = await anonymiserCompte(7, "user_abc")
-    expect(r).toEqual({ ok: false, raison: expect.stringContaining("ont été anonymisées") })
+    // #134 : le navigateur est prévenu de fermer quand même la session.
+    expect(r).toEqual({ ok: false, raison: expect.stringContaining("ont été anonymisées"), accesNonFerme: true })
+    expect(r.ok === false && r.raison).toMatch(/Contactez le secrétariat/)
     expect(base.journal).toContain("compte.update anonyme-7@invalid")
     // Le compte reste lié à l'utilisateur Clerk : obtenirCompteCourant() le
     // trouve (anonymisé, donc refusé) et ne le recrée pas.
