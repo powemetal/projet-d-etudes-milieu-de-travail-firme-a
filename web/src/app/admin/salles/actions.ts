@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { prisma } from "@/lib/db"
+import { modifierSalleVerifiee } from "@/lib/salle.serveur"
 import { schemaSalle } from "@/lib/validation/salle"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 
@@ -29,10 +30,10 @@ export async function modifierSalle(
   const r = schemaSalle.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
-  const existe = await prisma.salle.findUnique({ where: { salleId } })
-  if (!existe) return { message: "Cette salle n'existe plus." }
+  // RM-01 (#140) : refusée si un cours de la salle a plus d'inscriptions actives.
+  const refus = await modifierSalleVerifiee(salleId, r.data)
+  if (refus) return refus
 
-  await prisma.salle.update({ where: { salleId }, data: r.data })
   revalidatePath("/admin/salles")
   redirect("/admin/salles")
 }
