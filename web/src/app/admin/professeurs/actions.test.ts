@@ -6,6 +6,8 @@ const base = vi.hoisted(() => ({
   journal: [] as string[],
   // Professeur tel que findUnique le renverrait, ou null s'il n'existe plus.
   prof: null as null | { compteId: number; _count: { cours: number } },
+  // Compte trouvé par courriel pour nommerProfesseur, ou null.
+  compte: null as null | { compteId: number; prenom: string; nom: string; professeur: unknown },
 }))
 
 vi.mock("@/lib/acces-admin", () => ({ exigerAdmin: vi.fn(async () => ({ compteId: 1 })) }))
@@ -26,6 +28,9 @@ vi.mock("@/lib/db", () => {
         return {}
       }),
     },
+    compteUtilisateur: {
+      findFirst: vi.fn(async () => base.compte),
+    },
     compteUtilisateurRole: {
       deleteMany: vi.fn(async () => {
         base.journal.push("role.deleteMany")
@@ -42,11 +47,13 @@ vi.mock("@/lib/db", () => {
   return { prisma: client }
 })
 
-import { retirerProfesseur } from "./actions"
+import { nommerProfesseur, retirerProfesseur } from "./actions"
+import { MESSAGE_COMPTE_INTROUVABLE } from "./messages"
 
 beforeEach(() => {
   base.journal = []
   base.prof = { compteId: 9, _count: { cours: 0 } }
+  base.compte = null
 })
 
 describe("retirerProfesseur (#141)", () => {
@@ -84,5 +91,31 @@ describe("retirerProfesseur (#141)", () => {
     base.prof = null
     expect(await retirerProfesseur(4)).toEqual({ message: "Ce professeur n'existe plus." })
     expect(base.journal).not.toContain("professeur.delete")
+  })
+})
+
+// #145 : le refus rappelle qu'il faut d'abord un compte créé sur le site.
+describe("nommerProfesseur (#145)", () => {
+  const formulaire = (courriel: string) => {
+    const f = new FormData()
+    f.set("courriel", courriel)
+    return f
+  }
+
+  it("courriel sans compte : message avec la consigne, rien n'est créé", async () => {
+    expect(await nommerProfesseur({}, formulaire("inconnu@exemple.com"))).toEqual({
+      message: MESSAGE_COMPTE_INTROUVABLE,
+    })
+    expect(MESSAGE_COMPTE_INTROUVABLE).toMatch(/^Aucun compte ne correspond à ce courriel\./)
+    expect(MESSAGE_COMPTE_INTROUVABLE).toMatch(/d'abord créer son compte .*bouton Connexion/)
+    expect(base.journal).toEqual([])
+  })
+
+  it("compte déjà professeur : refusé", async () => {
+    base.compte = { compteId: 9, prenom: "Carl", nom: "Test", professeur: { professeurId: 4 } }
+    expect(await nommerProfesseur({}, formulaire("carl@exemple.com"))).toEqual({
+      message: "Ce compte est déjà professeur.",
+    })
+    expect(base.journal).toEqual([])
   })
 })
