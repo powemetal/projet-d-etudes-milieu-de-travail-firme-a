@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { calculerFacture } from "./facture"
 import {
+  MESSAGE_DEJA_DEMANDEE,
   MESSAGE_DELAI_DEPASSE,
+  MESSAGE_VERSEMENTS,
   calculerRemboursement,
   ecartJours,
+  evaluerDemande,
+  libelleStatutDemande,
   montantPayeInscription,
+  type InscriptionPourDemande,
 } from "./remboursement"
 
 // Comme en base (@db.Date) : le jour de début est rendu à minuit UTC.
@@ -121,5 +126,75 @@ describe("montantPayeInscription", () => {
       )
       .reduce((a, b) => a + b, 0)
     expect(somme).toBe(facture.totalCents)
+  })
+})
+
+describe("evaluerDemande (#76)", () => {
+  const base: InscriptionPourDemande = {
+    statut: "CONFIRMEE",
+    prixInscriptionCents: 10000,
+    rabaisCents: 0,
+    tpsCents: 500,
+    tvqCents: 998,
+    commande: { statut: "PAYEE", modePaiement: "UNIQUE" },
+    cours: { dateDebutSession: DEBUT_HIVER },
+    demandesActives: 0,
+  }
+
+  it("accepte une inscription payée en une fois, avec le montant payé et RM-07", () => {
+    expect(evaluerDemande(base, midiMontreal("2027-01-01"))).toEqual({
+      possible: true,
+      taux: 100,
+      montantCents: 11498,
+    })
+    expect(evaluerDemande(base, midiMontreal("2027-01-15"))).toEqual({
+      possible: true,
+      taux: 85,
+      montantCents: 9773,
+    })
+  })
+
+  it("refuse une commande en versements avec le message du secrétariat", () => {
+    const r = evaluerDemande(
+      { ...base, commande: { statut: "EN_COURS_VERSEMENTS", modePaiement: "VERSEMENTS_MENSUELS" } },
+      midiMontreal("2027-01-01"),
+    )
+    expect(r).toEqual({ possible: false, raison: "VERSEMENTS", message: MESSAGE_VERSEMENTS })
+  })
+
+  it("refuse une inscription non confirmée ou une commande non payée", () => {
+    const quand = midiMontreal("2027-01-01")
+    expect(evaluerDemande({ ...base, statut: "REMBOURSEE" }, quand)).toMatchObject({
+      raison: "NON_REMBOURSABLE",
+    })
+    expect(
+      evaluerDemande({ ...base, commande: { statut: "REMBOURSEE", modePaiement: "UNIQUE" } }, quand),
+    ).toMatchObject({ raison: "NON_REMBOURSABLE" })
+  })
+
+  it("refuse une deuxième demande active", () => {
+    expect(evaluerDemande({ ...base, demandesActives: 1 }, midiMontreal("2027-01-01"))).toMatchObject({
+      raison: "DEJA_DEMANDEE",
+      message: MESSAGE_DEJA_DEMANDEE,
+    })
+  })
+
+  it("refuse au jour +15 avec le message exact du critère", () => {
+    expect(evaluerDemande(base, midiMontreal("2027-01-30"))).toEqual({
+      possible: false,
+      raison: "DELAI",
+      message: MESSAGE_DELAI_DEPASSE,
+    })
+  })
+})
+
+describe("libelleStatutDemande", () => {
+  it("traduit les quatre statuts", () => {
+    expect(["DEMANDEE", "APPROUVEE", "REFUSEE", "REMBOURSEE"].map(libelleStatutDemande)).toEqual([
+      "Demandée",
+      "Approuvée",
+      "Refusée",
+      "Remboursée",
+    ])
   })
 })

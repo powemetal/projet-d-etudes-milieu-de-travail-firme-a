@@ -69,3 +69,64 @@ export function montantPayeInscription(i: {
 }): number {
   return i.prixInscriptionCents - i.rabaisCents + i.tpsCents + i.tvqCents
 }
+
+// --- US-11 (#76) : une inscription peut-elle faire l'objet d'une demande ? ---
+
+export const MESSAGE_VERSEMENTS =
+  "Pour une commande payée en versements, contactez le secrétariat pour demander un remboursement."
+export const MESSAGE_DEJA_DEMANDEE =
+  "Une demande de remboursement est déjà en cours pour cette inscription."
+export const MESSAGE_NON_REMBOURSABLE =
+  "Cette inscription ne peut pas faire l'objet d'une demande de remboursement en ligne."
+
+export type InscriptionPourDemande = {
+  statut: string
+  prixInscriptionCents: number
+  rabaisCents: number
+  tpsCents: number
+  tvqCents: number
+  commande: { statut: string; modePaiement: string }
+  cours: { dateDebutSession: Date }
+  // Demandes DEMANDEE ou APPROUVEE sur cette inscription.
+  demandesActives: number
+}
+
+export type EtatDemande =
+  | { possible: true; taux: 100 | 85; montantCents: number }
+  | {
+      possible: false
+      raison: "VERSEMENTS" | "NON_REMBOURSABLE" | "DEJA_DEMANDEE" | "DELAI"
+      message: string
+    }
+
+// Décision du 8 déc. : demande en ligne seulement pour une commande payée en
+// une fois (UNIQUE). Même fonction pour l'affichage et pour la server action.
+export function evaluerDemande(i: InscriptionPourDemande, maintenant: Date): EtatDemande {
+  if (i.commande.modePaiement !== "UNIQUE") {
+    return { possible: false, raison: "VERSEMENTS", message: MESSAGE_VERSEMENTS }
+  }
+  if (i.statut !== "CONFIRMEE" || i.commande.statut !== "PAYEE") {
+    return { possible: false, raison: "NON_REMBOURSABLE", message: MESSAGE_NON_REMBOURSABLE }
+  }
+  if (i.demandesActives > 0) {
+    return { possible: false, raison: "DEJA_DEMANDEE", message: MESSAGE_DEJA_DEMANDEE }
+  }
+  const r = calculerRemboursement(montantPayeInscription(i), i.cours.dateDebutSession, maintenant)
+  if (!r.admissible) return { possible: false, raison: "DELAI", message: r.message }
+  return { possible: true, taux: r.taux, montantCents: r.montantCents }
+}
+
+export function libelleStatutDemande(statut: string): string {
+  switch (statut) {
+    case "DEMANDEE":
+      return "Demandée"
+    case "APPROUVEE":
+      return "Approuvée"
+    case "REFUSEE":
+      return "Refusée"
+    case "REMBOURSEE":
+      return "Remboursée"
+    default:
+      return statut
+  }
+}
