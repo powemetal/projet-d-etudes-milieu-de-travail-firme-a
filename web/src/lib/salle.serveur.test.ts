@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 // des inscriptions actives et qu'un refus ne modifie rien.
 const base = vi.hoisted(() => ({
   salleExiste: true,
-  // Inscriptions actives par cours de la salle, comme groupBy les renverrait.
-  parCours: [] as { coursId: number; _count: { _all: number } }[],
+  // Inscriptions actives par cours et statut, comme groupBy les renverrait.
+  parStatut: [] as { coursId: number; statut: string; _count: { _all: number } }[],
+  coursLu: null as unknown,
   journal: [] as string[],
   dernierGroupBy: null as unknown,
 }))
@@ -21,7 +22,17 @@ vi.mock("@/lib/db", () => {
       groupBy: vi.fn(async (args: unknown) => {
         base.dernierGroupBy = args
         base.journal.push("inscription.groupBy")
-        return base.parCours
+        return base.parStatut
+      }),
+    },
+    cours: {
+      findUnique: vi.fn(async (args: { where: { coursId: number } }) => {
+        base.coursLu = args.where.coursId
+        base.journal.push("cours.findUnique")
+        return {
+          2: { nom: "Jazz", jourSemaine: "LUNDI", heureDebut: new Date("1970-01-01T18:00:00Z") },
+          4: { nom: "Ballet", jourSemaine: "MARDI", heureDebut: new Date("1970-01-01T17:30:00Z") },
+        }[args.where.coursId]
       }),
     },
     salle: {
@@ -48,33 +59,46 @@ const modifier = (capacite: number) =>
 
 beforeEach(() => {
   base.salleExiste = true
-  base.parCours = [
-    { coursId: 1, _count: { _all: 4 } },
-    { coursId: 2, _count: { _all: 10 } },
+  // Cours 1 (Hip-hop) : 4 payées. Cours 2 (Jazz) : 3 payées + 2 en attente = 5.
+  base.parStatut = [
+    { coursId: 1, statut: "CONFIRMEE", _count: { _all: 4 } },
+    { coursId: 2, statut: "CONFIRMEE", _count: { _all: 3 } },
+    { coursId: 2, statut: "EN_ATTENTE_PAIEMENT", _count: { _all: 2 } },
   ]
+  base.coursLu = null
   base.journal = []
   base.dernierGroupBy = null
 })
 
 describe("modifierSalleVerifiee (#140, RM-01)", () => {
-  it("accepte la capacité égale au cours le plus rempli (10)", async () => {
-    expect(await modifier(10)).toBeNull()
-    expect(base.journal).toContain("salle.update 10")
+  it("accepte la capacité égale au cours le plus rempli (5)", async () => {
+    expect(await modifier(5)).toBeNull()
+    expect(base.journal).toContain("salle.update 5")
   })
 
-  it("refuse une place de moins (9) et ne modifie rien", async () => {
-    expect(await modifier(9)).toEqual({
+  it("refuse une place de moins (4), nomme le cours le plus rempli et ne modifie rien", async () => {
+    expect(await modifier(4)).toEqual({
       erreurs: {
         capacite: [
-          "La capacité (9) est inférieure aux inscriptions actives d'un cours de cette salle (10).",
+          "La capacité (4) est inférieure aux inscriptions du cours Jazz • Lundi 18h00 (5 : 3 payées, 2 en attente de paiement, réservées 30 minutes).",
         ],
       },
     })
+    expect(base.coursLu).toBe(2)
     expect(base.journal.some((l) => l.startsWith("salle.update"))).toBe(false)
   })
 
+  it("égalité entre deux cours : le plus petit coursId est nommé (message stable)", async () => {
+    base.parStatut = [
+      { coursId: 4, statut: "CONFIRMEE", _count: { _all: 5 } },
+      { coursId: 2, statut: "CONFIRMEE", _count: { _all: 5 } },
+    ]
+    await modifier(4)
+    expect(base.coursLu).toBe(2)
+  })
+
   it("salle sans inscription active : toute capacité valide est acceptée", async () => {
-    base.parCours = []
+    base.parStatut = []
     expect(await modifier(1)).toBeNull()
   })
 
@@ -92,6 +116,7 @@ describe("modifierSalleVerifiee (#140, RM-01)", () => {
       "verrou salle",
       "verrou cours",
       "inscription.groupBy",
+      "cours.findUnique",
       "salle.update 12",
       "transaction.fin",
     ])
@@ -100,7 +125,7 @@ describe("modifierSalleVerifiee (#140, RM-01)", () => {
   it("compte seulement les inscriptions confirmées ou en attente non expirée (pas le panier)", async () => {
     await modifier(12)
     expect(base.dernierGroupBy).toEqual({
-      by: ["coursId"],
+      by: ["coursId", "statut"],
       where: {
         cours: { salleId: 3 },
         OR: [
