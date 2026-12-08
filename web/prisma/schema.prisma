@@ -192,6 +192,7 @@ model InscriptionEleve {
   commande             Commande          @relation(fields: [commandeId], references: [commandeId])
   eleve                Eleve             @relation(fields: [eleveId], references: [eleveId])
   cours                Cours             @relation(fields: [coursId], references: [coursId])
+  demandesRemboursement DemandeRemboursement[]
 
   @@unique([commandeId, eleveId, coursId]) // Évite les doublons d'inscription pour la même personne dans le même cours.
   @@index([commandeId])
@@ -223,14 +224,20 @@ model Salle {
 model DemandeRemboursement {
   demandeId    Int                 @id @default(autoincrement())
   commandeId   Int
+  // US-11 (#76) : une demande porte sur une inscription, pas sur toute la commande.
+  inscriptionId Int
   motif        String
   montantCents Int
   statut       StatutRemboursement @default(DEMANDEE)
   demandeLe    DateTime            @default(now())
   traiteLe     DateTime?
+  // Remboursement Stripe créé à l'approbation (#77); unique pour ne jamais l'associer deux fois.
+  stripeRefundId String?           @unique
   commande     Commande            @relation(fields: [commandeId], references: [commandeId])
+  inscription  InscriptionEleve    @relation(fields: [inscriptionId], references: [inscriptionId])
 
   @@index([commandeId])
+  @@index([inscriptionId])
   @@index([statut])
 }
 
