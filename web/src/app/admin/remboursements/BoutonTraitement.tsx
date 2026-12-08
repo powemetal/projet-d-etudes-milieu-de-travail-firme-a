@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { classeBoutonAnnuler, classeBoutonClair } from "@/components/styles-cartes"
 import type { ResultatTraitement } from "@/lib/remboursement-admin.serveur"
 
 type Props = {
@@ -24,12 +25,15 @@ export default function BoutonTraitement({ action, libelle, confirmation, danger
       <button
         type="submit"
         disabled={enCours}
-        className={`${danger ? "text-red-700" : "text-marque font-bold"} hover:underline disabled:opacity-60`}
+        className={`${danger ? classeBoutonAnnuler : classeBoutonClair} min-w-40 disabled:cursor-wait disabled:opacity-60`}
       >
         {enCours ? "Traitement…" : libelle}
       </button>
       {etat && (
-        <p role={etat.ok ? "status" : "alert"} className={`mt-1 max-w-xs text-lg ${etat.ok ? "" : "text-red-700"}`}>
+        <p
+          role={etat.ok ? "status" : "alert"}
+          className={`mt-2 max-w-xs rounded-[var(--rayon-bouton)] bg-SP3 px-4 py-2 font-bold ${etat.ok ? "text-SP1" : "text-red-800"}`}
+        >
           {etat.message}
         </p>
       )}
