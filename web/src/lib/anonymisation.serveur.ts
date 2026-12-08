@@ -128,6 +128,12 @@ function anonymiserDansLaBase(
       SET "prenom" = 'Anonyme', "nom" = 'Anonyme',
           "dateNaissance" = date_trunc('year', "dateNaissance")::date
       WHERE "compteId" = ${compteId} AND NOT "estTitulaire"`
+    // #135 : le motif d'une demande de remboursement est du texte libre (nom,
+    // santé). Il est neutralisé; montant, statut et dates restent (ENF-05).
+    await tx.demandeRemboursement.updateMany({
+      where: { commande: { compteId } },
+      data: { motif: "Motif anonymisé" },
+    })
     // Un panier n'est pas une commande comptable : il est annulé avec ses
     // inscriptions (comme RM-02 dans panier.serveur.ts), jamais supprimé.
     await tx.inscriptionEleve.updateMany({

@@ -63,6 +63,12 @@ vi.mock("@/lib/db", () => {
         return { count: 0 }
       }),
     },
+    demandeRemboursement: {
+      updateMany: vi.fn(async (args: { where: unknown; data: { motif: string } }) => {
+        base.journal.push(`demande.updateMany ${JSON.stringify(args)}`)
+        return { count: 1 }
+      }),
+    },
     commande: {
       updateMany: vi.fn(async () => {
         base.journal.push("commande.updateMany")
@@ -110,6 +116,18 @@ describe("anonymiserCompte", () => {
     expect(base.journal.some((l) => /date_trunc\('year'/.test(l) && /NOT "estTitulaire"/.test(l))).toBe(true)
     // Le clerkId neutre est posé seulement après la suppression chez Clerk.
     expect(base.journal.slice(-2)).toEqual(["clerk.deleteUser user_abc", "compte.clerkId anonyme-7"])
+  })
+
+  it("neutralise le motif des demandes de remboursement du compte (#135)", async () => {
+    expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
+    const ligne = base.journal.find((l) => l.startsWith("demande.updateMany"))
+    expect(ligne).toBeDefined()
+    expect(JSON.parse(ligne!.replace("demande.updateMany ", ""))).toEqual({
+      where: { commande: { compteId: 7 } },
+      data: { motif: "Motif anonymisé" },
+    })
+    // Dans la transaction, avant Clerk.
+    expect(base.journal.indexOf(ligne!)).toBeLessThan(base.journal.indexOf("clerk.deleteUser user_abc"))
   })
 
   it("supprime le client Stripe dans la transaction, avant Clerk", async () => {
