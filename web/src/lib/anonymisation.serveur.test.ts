@@ -19,12 +19,14 @@ const base = vi.hoisted(() => ({
   clerkEchoue: false,
   // Code d'erreur renvoyé par Stripe à la suppression du client, ou null si elle réussit.
   erreurStripe: null as string | null,
+  appelsStripe: 0,
 }))
 
 vi.mock("@/lib/stripe", () => ({
   stripe: () => ({
     customers: {
       del: vi.fn(async (id: string) => {
+        base.appelsStripe++
         if (base.erreurStripe) throw Object.assign(new Error("Stripe"), { code: base.erreurStripe })
         base.journal.push(`stripe.customers.del ${id}`)
       }),
@@ -75,7 +77,11 @@ vi.mock("@/lib/db", () => {
         return { count: 0 }
       }),
     },
-    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(client)),
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => {
+      const r = await fn(client)
+      base.journal.push("transaction.fin")
+      return r
+    }),
   }
   return { prisma: client }
 })
@@ -102,6 +108,7 @@ beforeEach(() => {
   base.journal = []
   base.clerkEchoue = false
   base.erreurStripe = null
+  base.appelsStripe = 0
   vi.spyOn(console, "error").mockImplementation(() => {})
 })
 
@@ -130,20 +137,27 @@ describe("anonymiserCompte", () => {
     expect(base.journal.indexOf(ligne!)).toBeLessThan(base.journal.indexOf("clerk.deleteUser user_abc"))
   })
 
-  it("supprime le client Stripe dans la transaction, avant Clerk", async () => {
+  it("supprime le client Stripe après la fin de la transaction, avant Clerk (#136)", async () => {
     base.compte = { ...parent(), stripeCustomerId: "cus_123" }
     expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
     const i = base.journal.indexOf("stripe.customers.del cus_123")
-    expect(i).toBeGreaterThan(base.journal.indexOf("compte.update anonyme-7@invalid"))
+    expect(i).toBeGreaterThan(base.journal.indexOf("transaction.fin"))
     expect(i).toBeLessThan(base.journal.indexOf("clerk.deleteUser user_abc"))
   })
 
-  it("si Stripe échoue : rien n'est confirmé et Clerk n'est pas touché", async () => {
+  it("si Stripe échoue : réessaie une fois, journalise, garde l'anonymisation et ferme l'accès (#136)", async () => {
     base.compte = { ...parent(), stripeCustomerId: "cus_123" }
     base.erreurStripe = "api_error"
-    const r = await anonymiserCompte(7, "user_abc")
-    expect(r).toEqual({ ok: false, raison: expect.stringContaining("Rien n'a été modifié") })
-    expect(base.journal.some((l) => l.startsWith("clerk."))).toBe(false)
+    expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
+    expect(base.appelsStripe).toBe(2)
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("cus_123"), expect.any(Error))
+    expect(base.journal).toContain("compte.update anonyme-7@invalid")
+    expect(base.journal).toContain("clerk.deleteUser user_abc")
+  })
+
+  it("ne contacte pas Stripe si le compte n'a pas de client Stripe", async () => {
+    expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
+    expect(base.appelsStripe).toBe(0)
   })
 
   it("un client Stripe déjà supprimé (nouvel essai) n'est pas une erreur", async () => {
@@ -156,7 +170,7 @@ describe("anonymiserCompte", () => {
     base.compte = parent([{ statut: "EN_COURS_VERSEMENTS", expireLe: new Date(), inscriptions: [] }])
     const r = await anonymiserCompte(7, "user_abc")
     expect(r.ok).toBe(false)
-    expect(base.journal.filter((l) => !/FOR UPDATE/.test(l))).toEqual([])
+    expect(base.journal.filter((l) => !/FOR UPDATE|transaction\.fin/.test(l))).toEqual([])
   })
 
   it("refuse un compte déjà anonymisé", async () => {

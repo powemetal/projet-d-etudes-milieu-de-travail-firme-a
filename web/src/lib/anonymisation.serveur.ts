@@ -7,6 +7,8 @@ export type ResultatAnonymisation =
   | { ok: true }
   | { ok: false; raison: string }
 
+type ResultatBase = { ok: true; stripeCustomerId: string | null } | { ok: false; raison: string }
+
 // US-16 (Loi 25) : remplace les renseignements personnels du compte et de ses
 // élèves par des valeurs neutres, supprime le client Stripe, puis supprime
 // l'utilisateur chez Clerk.
@@ -20,11 +22,11 @@ export async function anonymiserCompte(
   // Le clerkId neutre n'est posé qu'après la suppression chez Clerk (voir la fin).
   const { clerkId: clerkIdNeutre, ...neutres } = valeursNeutresCompte(compteId)
 
-  let resultat: ResultatAnonymisation
+  let resultat: ResultatBase
   try {
     resultat = await anonymiserDansLaBase(compteId, maintenant, neutres)
   } catch (e) {
-    // Base ou Stripe en échec : la transaction est annulée, rien n'a changé.
+    // Base en échec : la transaction est annulée, rien n'a changé.
     console.error(`Anonymisation du compte ${compteId} : transaction annulée`, e)
     return {
       ok: false,
@@ -32,6 +34,22 @@ export async function anonymiserCompte(
     }
   }
   if (!resultat.ok) return resultat
+
+  // #136 : le client Stripe (courriel, nom, cartes) est supprimé après la
+  // transaction, pour ne pas garder le verrou du compte ni une connexion à la
+  // base pendant un appel réseau (délai de 5 s d'une transaction Prisma). Nos
+  // données sont déjà anonymisées : un échec est journalisé (avec l'identifiant
+  // du client, à supprimer à la main dans Stripe) sans annuler l'anonymisation.
+  if (resultat.stripeCustomerId) {
+    try {
+      await supprimerClientStripe(resultat.stripeCustomerId)
+    } catch (e) {
+      console.error(
+        `Anonymisation du compte ${compteId} : client Stripe ${resultat.stripeCustomerId} à supprimer à la main`,
+        e,
+      )
+    }
+  }
 
   // Après la transaction : nos données sont anonymisées. Si Clerk échoue, le
   // compte garde son vrai clerkId et anonymiseLe : obtenirCompteCourant() le
@@ -62,12 +80,12 @@ export async function anonymiserCompte(
 }
 
 // Transaction : vérifie l'admissibilité, remplace les données du compte et de
-// ses élèves, annule le panier, puis supprime le client Stripe.
+// ses élèves et annule le panier. Retourne le client Stripe à supprimer ensuite.
 function anonymiserDansLaBase(
   compteId: number,
   maintenant: Date,
   neutres: Omit<ReturnType<typeof valeursNeutresCompte>, "clerkId">,
-): Promise<ResultatAnonymisation> {
+): Promise<ResultatBase> {
   return prisma.$transaction(async (tx) => {
     // Même verrou que le panier et la caisse (panier.serveur.ts) : une commande
     // ne peut pas être créée entre la vérification et l'anonymisation.
@@ -144,21 +162,22 @@ function anonymiserDansLaBase(
       where: { compteId, statut: "PANIER" },
       data: { statut: "ANNULEE" },
     })
-    // Client Stripe (courriel, nom, cartes) : supprimé en dernier, une fois les
-    // écritures en base réussies. S'il échoue, la transaction est annulée et le
-    // parent peut réessayer. Les paiements et reçus restent chez Stripe pour la
-    // comptabilité, comme nos commandes. Pas d'abonnement actif : l'admissibilité
-    // refuse les versements en cours.
-    if (compte.stripeCustomerId) await supprimerClientStripe(compte.stripeCustomerId)
-    return { ok: true as const }
+    // Les paiements et reçus restent chez Stripe pour la comptabilité, comme nos
+    // commandes. Pas d'abonnement actif : l'admissibilité refuse les versements en cours.
+    return { ok: true as const, stripeCustomerId: compte.stripeCustomerId }
   })
 }
 
-// Un client déjà supprimé (nouvel essai après un échec de la base) n'est pas une erreur.
+// Un client déjà supprimé n'est pas une erreur. Une autre erreur (Stripe lent ou
+// indisponible) est réessayée une fois avant d'être signalée.
 async function supprimerClientStripe(customerId: string): Promise<void> {
-  try {
-    await stripe().customers.del(customerId)
-  } catch (e) {
-    if ((e as { code?: string }).code !== "resource_missing") throw e
+  for (let essai = 1; ; essai++) {
+    try {
+      await stripe().customers.del(customerId)
+      return
+    } catch (e) {
+      if ((e as { code?: string }).code === "resource_missing") return
+      if (essai >= 2) throw e
+    }
   }
 }
