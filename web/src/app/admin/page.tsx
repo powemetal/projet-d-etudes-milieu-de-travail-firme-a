@@ -33,17 +33,17 @@ export default async function TableauDeBord() {
   const enGrace = retards.filter((r) => !r.delaiDeGraceDepasse)
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-marque">Tableau de bord</h1>
+    <div className="text-SP1">
+      <h1 className="texte-titre-1 text-SP1">Tableau de bord</h1>
 
       <section className="mt-6">
-        <h2 className="text-lg font-semibold">Places restantes par cours</h2>
+        <h2 className="texte-titre-2 text-SP1">Places restantes par cours</h2>
         {cours.length === 0 ? (
           <p className="mt-2">Aucun cours pour le moment.</p>
         ) : (
-          <table className="mt-3 w-full text-left text-lg">
+          <table className="mt-4 w-full text-left text-lg text-SP1">
             <thead>
-              <tr className="border-b border-accent">
+              <tr className="border-b-2 border-SP2">
                 <th className="py-2">Cours</th>
                 <th className="py-2">Inscrits</th>
                 <th className="py-2">Capacité</th>
@@ -52,7 +52,7 @@ export default async function TableauDeBord() {
             </thead>
             <tbody>
               {cours.map((c) => (
-                <tr key={c.coursId} className="border-b border-accent/60">
+                <tr key={c.coursId} className="border-b border-SP4">
                   <td className="py-2">{c.nom}</td>
                   <td className="py-2">{c._count.inscriptions}</td>
                   <td className="py-2">{c.capacite}</td>
@@ -67,7 +67,7 @@ export default async function TableauDeBord() {
       </section>
 
       <section id="retards" className="mt-8">
-        <h2 className="text-lg font-semibold">
+        <h2 className="texte-titre-2 text-SP1">
           Commandes en retard depuis plus de {DELAI_GRACE_JOURS} jours
         </h2>
         <p className="mt-1">
@@ -78,7 +78,7 @@ export default async function TableauDeBord() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Versements en échec, période de grâce en cours</h2>
+        <h2 className="texte-titre-2 text-SP1">Versements en échec, période de grâce en cours</h2>
         <TableauRetards retards={enGrace} vide="Aucun versement en échec." />
       </section>
     </div>
@@ -93,9 +93,9 @@ const formatDate = new Intl.DateTimeFormat("fr-CA", {
 function TableauRetards({ retards, vide }: { retards: CommandeEnRetard[]; vide: string }) {
   if (retards.length === 0) return <p className="mt-2">{vide}</p>
   return (
-    <table className="mt-3 w-full text-left text-lg">
+    <table className="mt-4 w-full text-left text-lg text-SP1">
       <thead>
-        <tr className="border-b border-accent">
+        <tr className="border-b-2 border-SP2">
           <th className="py-2">Commande</th>
           <th className="py-2">Parent</th>
           <th className="py-2">Montant dû</th>
@@ -104,7 +104,7 @@ function TableauRetards({ retards, vide }: { retards: CommandeEnRetard[]; vide: 
       </thead>
       <tbody>
         {retards.map((r) => (
-          <tr key={r.commandeId} className="border-b border-accent/60">
+          <tr key={r.commandeId} className="border-b border-SP4">
             <td className="py-2">{r.numero}</td>
             <td className="py-2">
               {r.parent.prenom} {r.parent.nom}

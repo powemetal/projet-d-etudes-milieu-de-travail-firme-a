@@ -17,22 +17,22 @@ export default async function Page() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-marque">Salles</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="texte-titre-1 text-SP1">Salles</h1>
         <Link
           href="/admin/salles/nouvelle"
-          className="rounded bg-marque px-4 py-2 text-lg font-medium text-white hover:bg-marque-fonce"
+          className="rounded-[var(--rayon-bouton)] bg-SP3 px-5 py-3 texte-corps-taille font-extrabold italic text-SP1 transition-colors hover:text-SP2"
         >
           Nouvelle salle
         </Link>
       </div>
 
       {salles.length === 0 ? (
-        <p className="mt-4">Aucune salle pour le moment.</p>
+        <p className="mt-6 texte-corps-italique text-SP1">Aucune salle pour le moment.</p>
       ) : (
-        <table className="mt-4 w-full text-left text-lg">
+        <table className="mt-6 w-full text-left text-lg text-SP1">
           <thead>
-            <tr className="border-b border-accent">
+            <tr className="border-b-2 border-SP2">
               <th className="py-2">Nom</th>
               <th className="py-2">Capacité</th>
               <th className="py-2">Cours</th>
@@ -41,14 +41,14 @@ export default async function Page() {
           </thead>
           <tbody>
             {salles.map((s) => (
-              <tr key={s.salleId} className="border-b border-accent/60 align-top">
+              <tr key={s.salleId} className="border-b border-SP4 align-top">
                 <td className="py-2">{s.nom}</td>
                 <td className="py-2">{s.capacite}</td>
                 <td className="py-2">{s._count.cours}</td>
                 <td className="flex gap-4 py-2">
                   <Link
                     href={`/admin/salles/${s.salleId}`}
-                    className="text-marque hover:underline"
+                    className="font-bold text-SP2 hover:underline"
                   >
                     Modifier
                   </Link>

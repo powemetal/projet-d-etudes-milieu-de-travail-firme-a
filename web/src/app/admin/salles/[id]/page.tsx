@@ -17,13 +17,11 @@ export default async function Page({ params }: PageProps<"/admin/salles/[id]">) 
   if (!salle) notFound()
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-marque">Modifier la salle</h1>
-      <FormulaireSalle
-        action={modifierSalle.bind(null, salleId)}
-        valeurs={{ nom: salle.nom, capacite: salle.capacite }}
-        libelleBouton="Enregistrer"
-      />
-    </div>
+    <FormulaireSalle
+      action={modifierSalle.bind(null, salleId)}
+      valeurs={{ nom: salle.nom, capacite: salle.capacite }}
+      titre="Modifier la salle"
+      libelleBouton="Enregistrer"
+    />
   )
 }
