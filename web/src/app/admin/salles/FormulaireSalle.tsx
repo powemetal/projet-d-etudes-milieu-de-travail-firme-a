@@ -1,38 +1,74 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useId } from "react"
+import {
+  classeBoutonAnnuler,
+  classeBoutonClair,
+  classeCarte,
+  classeChamp,
+  classeErreurChamp,
+  classeLibelleChamp,
+  classeMessageErreur,
+} from "@/components/styles-cartes"
 import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
 
 type Props = {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>
   valeurs?: { nom: string; capacite: number }
+  titre: string
   libelleBouton: string
   // Explication affichée sous le champ Capacité (modification d'une salle, #140).
   aideCapacite?: string
 }
 
-export default function FormulaireSalle({ action, valeurs, libelleBouton, aideCapacite }: Props) {
+// Formulaire de création et de modification d'une salle, sur le modèle de
+// FormulaireCours (carte mauve, champs et boutons du thème, #144).
+export default function FormulaireSalle({ action, valeurs, titre, libelleBouton, aideCapacite }: Props) {
+  const id = useId()
   const [etat, formAction, enCours] = useActionState(action, {})
 
+  const erreur = (nom: "nom" | "capacite") => etat.erreurs?.[nom]?.[0]
+  // L'aide de la capacité (#140) et le message d'erreur sont tous deux lus par
+  // les lecteurs d'écran.
+  const attributsErreur = (nom: "nom" | "capacite") => {
+    const decrits = [
+      nom === "capacite" && aideCapacite ? `${id}-capacite-aide` : null,
+      erreur(nom) ? `${id}-${nom}-erreur` : null,
+    ].filter(Boolean)
+    return {
+      "aria-invalid": erreur(nom) ? true : undefined,
+      "aria-describedby": decrits.length > 0 ? decrits.join(" ") : undefined,
+    }
+  }
+  const messageChamp = (nom: "nom" | "capacite") =>
+    erreur(nom) && (
+      <span id={`${id}-${nom}-erreur`} className={classeErreurChamp}>
+        {erreur(nom)}
+      </span>
+    )
+
   return (
-    <form action={formAction} className="mt-4 grid max-w-md gap-4">
-      {etat.message && (
-        <p role="alert" className="text-[length:calc(var(--text-sm)*1.5)] text-red-700">
-          {etat.message}
-        </p>
-      )}
-      <label className="grid gap-1 text-lg font-medium">
+    <form
+      action={formAction}
+      aria-labelledby={`${id}-titre`}
+      className={`${classeCarte} mx-auto flex w-full max-w-2xl flex-col gap-5 sm:px-8 sm:py-8`}
+    >
+      <h1 id={`${id}-titre`} className="texte-titre-1 text-center text-SP3">
+        {titre}
+      </h1>
+      <label className={classeLibelleChamp}>
         Nom
         <input
           name="nom"
           defaultValue={valeurs?.nom}
           required
-          className="rounded border border-marque/40 px-3 py-2 font-normal"
+          className={classeChamp}
+          {...attributsErreur("nom")}
         />
-        <span className="text-[1.5em] text-red-700">{etat.erreurs?.nom?.[0]}</span>
+        {messageChamp("nom")}
       </label>
-      <label className="grid gap-1 text-lg font-medium">
+      <label className={classeLibelleChamp}>
         Capacité
         <input
           name="capacite"
@@ -41,27 +77,28 @@ export default function FormulaireSalle({ action, valeurs, libelleBouton, aideCa
           step={1}
           defaultValue={valeurs?.capacite}
           required
-          aria-describedby={aideCapacite ? "aide-capacite" : undefined}
-          className="rounded border border-marque/40 px-3 py-2 font-normal"
+          className={classeChamp}
+          {...attributsErreur("capacite")}
         />
         {aideCapacite && (
-          <span id="aide-capacite" className="text-base font-normal">
+          <span id={`${id}-capacite-aide`} className="font-normal not-italic">
             {aideCapacite}
           </span>
         )}
-        <span className="text-[1.5em] text-red-700">{etat.erreurs?.capacite?.[0]}</span>
+        {messageChamp("capacite")}
       </label>
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={enCours}
-          className="rounded bg-marque px-4 py-2 text-lg font-medium text-white hover:bg-marque-fonce disabled:opacity-60"
-        >
-          {libelleBouton}
-        </button>
-        <Link href="/admin/salles" className="px-4 py-2 text-lg text-marque-fonce">
+      {etat.message && (
+        <p role="alert" className={classeMessageErreur}>
+          {etat.message}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-4 pt-2 sm:gap-8">
+        <Link href="/admin/salles" className={`${classeBoutonAnnuler} min-w-40 text-center`}>
           Annuler
         </Link>
+        <button type="submit" disabled={enCours} className={`${classeBoutonClair} min-w-40`}>
+          {libelleBouton}
+        </button>
       </div>
     </form>
   )
