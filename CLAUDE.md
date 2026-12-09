@@ -19,7 +19,7 @@ Le dépôt est divisé en deux répertoires principaux :
 - `npx prisma migrate dev --name <nom>` : Créer et appliquer une migration sur PostgreSQL (Neon).
 - `npx prisma generate` : Régénérer le client Prisma après modification du schéma.
 - `npx vitest run` : Exécuter la suite de tests unitaires (taxes, rabais, règles métier).
-- `stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid,invoice.payment_failed --forward-to localhost:3000/api/webhooks/stripe` : Relayer les webhooks Stripe en local (`--events` obligatoire depuis la CLI 1.55; procédure de test dans le `README.md`).
+- `stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid,invoice.payment_failed,charge.refunded --forward-to localhost:3000/api/webhooks/stripe` : Relayer les webhooks Stripe en local (`--events` obligatoire depuis la CLI 1.55; procédure de test dans le `README.md`).
 
 ## 3. Stack technique et conventions de code
 
@@ -59,3 +59,11 @@ Toute modification du code métier ou transactionnel doit respecter strictement 
 - **Secrets :** Ne jamais lire, afficher ou commiter `.env` ou `.env.*` (bloqué dans `.claude/settings.json`). Utiliser uniquement `web/.env.exemple` comme référence des variables requises.
 - **Intégrité des données :** Ne jamais supprimer physiquement (`DELETE`) une `Commande`, un `Paiement` ou un `Cours` ayant des inscriptions; utiliser les statuts d'état ou l'anonymisation Loi 25 (`anonymiseLe`).
 - **Conventions Git :** Commits atomiques au format `type(portee): description` (ex. `feat(paiement): US-08 calcul versements mensuels RM-04`).
+
+## 6. Processus d'équipe
+
+Les agents IA suivent **`CONTRIBUTING.md`** comme les membres de l'équipe, en particulier :
+
+- Avant d'écrire du code, vérifier que le ticket est assigné à la personne pour qui l'agent travaille. S'il est assigné à quelqu'un d'autre, s'arrêter et le signaler.
+- Ne modifier que les fichiers du ticket. Pour tout autre fichier, s'arrêter et demander, pour que la personne l'annonce à l'équipe.
+- Une branche par ticket, poussée tôt, et une PR en brouillon. Jamais de push direct sur `main` ni de merge sans revue d'un coéquipier.
