@@ -7,7 +7,7 @@
 |---|---|
 | **Durée de la démo** | 15 minutes, puis 10 minutes d'échanges |
 | **URL de l'application déployée** | https://studio-pirouette.vercel.app/ |
-| **Plan B** (vidéo ou captures d'écran) | <span style="color: red">Lien : --A FAIRE </span> | 
+| **Plan B** (vidéo ou captures d'écran) | Fait | 
 
 ## 1. Les rôles
 

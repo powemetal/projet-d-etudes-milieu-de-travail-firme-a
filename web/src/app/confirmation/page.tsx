@@ -128,7 +128,7 @@ function Recapitulatif({ commande }: { commande: CommandePayeeDetail }) {
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t-2 border-SP5 pt-4 texte-corps-taille">
         <Ligne libelle="Sous-total" cents={commande.sousTotalCents} />
         {commande.rabaisCents > 0 && (
-          <Ligne libelle="Rabais fratrie (10 %)" cents={-commande.rabaisCents} />
+          <Ligne libelle="Rabais fratrie (10 % sur les cours pour enfants)" cents={-commande.rabaisCents} />
         )}
         <Ligne libelle="TPS (5 %)" cents={commande.tpsCents} />
         <Ligne libelle="TVQ (9,975 %)" cents={commande.tvqCents} />

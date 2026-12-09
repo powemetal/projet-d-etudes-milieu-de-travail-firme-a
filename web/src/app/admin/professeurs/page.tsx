@@ -17,15 +17,15 @@ export default async function Page() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-marque">Professeurs</h1>
+      <h1 className="texte-titre-1 text-SP1">Professeurs</h1>
       <FormulaireNommer />
 
       {professeurs.length === 0 ? (
-        <p className="mt-6">Aucun professeur pour le moment.</p>
+        <p className="mt-8 texte-corps-italique text-SP1">Aucun professeur pour le moment.</p>
       ) : (
-        <table className="mt-6 w-full text-left text-lg">
+        <table className="mt-8 w-full text-left text-lg text-SP1">
           <thead>
-            <tr className="border-b border-accent">
+            <tr className="border-b-2 border-SP2">
               <th className="py-2">Nom</th>
               <th className="py-2">Courriel</th>
               <th className="py-2">Cours</th>
@@ -34,7 +34,7 @@ export default async function Page() {
           </thead>
           <tbody>
             {professeurs.map((p) => (
-              <tr key={p.professeurId} className="border-b border-accent/60 align-top">
+              <tr key={p.professeurId} className="border-b border-SP4 align-top">
                 <td className="py-2">
                   {p.compte.prenom} {p.compte.nom}
                 </td>

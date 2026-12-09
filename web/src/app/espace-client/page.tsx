@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
 import { formaterHeureCourte, formaterJour } from "@/lib/catalogue";
+import { estAdulte } from "@/lib/age";
 import { listerElevesDuCompte } from "@/lib/eleves.serveur";
 import CarteTitulaire, { type ContactUrgence } from "./CarteTitulaire";
 import AjoutEleve from "./eleves/AjoutEleve";
@@ -24,7 +25,7 @@ export default async function Page() {
     lien: compte.contactUrgenceLien,
   };
 
-  // Le compteId vient du compte connecté : un parent ne voit que ses enfants
+  // Le compteId vient du compte connecté : un parent ne voit que ses élèves
   // et son propre profil d'élève (titulaire, US-17).
   const profils = await listerElevesDuCompte(compte.compteId);
   const versCarte = (e: (typeof profils)[number]): DonneesCarteEleve => ({
@@ -33,6 +34,7 @@ export default async function Page() {
     nom: e.nom,
     // Absente pour le titulaire (US-17, Loi 25).
     dateNaissanceIso: e.dateNaissance?.toISOString().slice(0, 10) ?? "",
+    categorie: estAdulte(e.dateNaissance) ? "Adulte" : "Enfant",
     cours: e.inscriptions.map((i) => ({
       cle: i.inscriptionId,
       titre: [
@@ -83,12 +85,12 @@ export default async function Page() {
           <AjoutTitulaire />
         )}
 
-        <section aria-labelledby="titre-enfants" className="flex flex-col gap-10">
-          <h2 id="titre-enfants" className="sr-only">
-            Mes enfants
+        <section aria-labelledby="titre-eleves" className="flex flex-col gap-10">
+          <h2 id="titre-eleves" className="sr-only">
+            Mes élèves
           </h2>
           {eleves.length === 0 && (
-            <p className="text-center texte-corps-italique text-SP1">Aucun enfant enregistré.</p>
+            <p className="text-center texte-corps-italique text-SP1">Aucun élève enregistré.</p>
           )}
           {eleves.map((e) => (
             <CarteEleve key={e.eleveId} eleve={e} />

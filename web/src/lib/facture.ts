@@ -11,6 +11,8 @@ export type LigneAFacturer = {
   // US-17 : profil élève du titulaire du compte. Il ne compte pas comme enfant
   // pour le rabais fratrie (RM-03).
   estTitulaire?: boolean
+  // #139 : élève de 18 ans ou plus (ex. conjoint). Il ne compte pas non plus.
+  estAdulte?: boolean
 }
 
 export type LigneFacturee = LigneAFacturer & {
@@ -28,10 +30,15 @@ export type Facture = {
   lignes: LigneFacturee[]
 }
 
-// RM-03 : rabais de 10 % sur le sous-total dès qu'au moins 2 enfants distincts
-// sont inscrits. Le titulaire du compte inscrit lui-même ne compte pas (US-17).
+// RM-03 : ligne d'un enfant (moins de 18 ans). Le titulaire du compte inscrit
+// lui-même (US-17) et les autres élèves adultes (#139) ne sont pas des enfants.
+function estLigneEnfant(l: LigneAFacturer): boolean {
+  return !l.estTitulaire && !l.estAdulte
+}
+
+// RM-03 : le rabais s'applique dès qu'au moins 2 enfants distincts sont inscrits.
 export function rabaisFratrieApplicable(lignes: LigneAFacturer[]): boolean {
-  const enfants = lignes.filter((l) => !l.estTitulaire).map((l) => l.eleveId)
+  const enfants = lignes.filter(estLigneEnfant).map((l) => l.eleveId)
   return new Set(enfants).size >= 2
 }
 
@@ -64,15 +71,19 @@ export function calculerFacture(lignes: LigneAFacturer[]): Facture {
   }
 
   const sousTotalCents = lignes.reduce((a, l) => a + l.prixCents, 0)
+  // RM-03 : 10 % sur les seules lignes des enfants; les cours du titulaire et
+  // des autres adultes restent à plein prix (#139).
+  const prixEnfants = lignes.map((l) => (estLigneEnfant(l) ? l.prixCents : 0))
+  const sousTotalEnfantsCents = prixEnfants.reduce((a, p) => a + p, 0)
   const rabaisCents = rabaisFratrieApplicable(lignes)
-    ? Math.round(sousTotalCents * TAUX_RABAIS_FRATRIE)
+    ? Math.round(sousTotalEnfantsCents * TAUX_RABAIS_FRATRIE)
     : 0
   const montantApresRabaisCents = sousTotalCents - rabaisCents
   const tpsCents = Math.round(montantApresRabaisCents * TAUX_TPS)
   const tvqCents = Math.round(montantApresRabaisCents * TAUX_TVQ)
 
   const prix = lignes.map((l) => l.prixCents)
-  const rabaisLignes = repartir(rabaisCents, prix)
+  const rabaisLignes = repartir(rabaisCents, prixEnfants)
   const apresRabaisLignes = prix.map((p, i) => p - rabaisLignes[i])
   const tpsLignes = repartir(tpsCents, apresRabaisLignes)
   const tvqLignes = repartir(tvqCents, apresRabaisLignes)

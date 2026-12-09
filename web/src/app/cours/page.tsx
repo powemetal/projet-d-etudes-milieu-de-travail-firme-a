@@ -4,7 +4,7 @@ import { formaterHeureCourte, formaterJour, formaterPrixCourt, imageCours } from
 import { obtenirCompteCourant } from "@/lib/compte.serveur"
 import { listerElevesDuCompte } from "@/lib/eleves.serveur"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
-import { aUnDesRoles } from "@/lib/roles"
+import { aUnDesRoles, ROLES_CLIENT } from "@/lib/roles"
 import CatalogueCours, {
   type CoursCatalogue,
   type EleveCatalogue,
@@ -39,7 +39,7 @@ async function chargerCours() {
 async function chargerEleves(): Promise<{ etat: EtatCompte; eleves: EleveCatalogue[] }> {
   const compte = await obtenirCompteCourant()
   if (!compte) return { etat: "anonyme", eleves: [] }
-  if (!aUnDesRoles(compte.roles, ["PARENT"])) return { etat: "sansEleve", eleves: [] }
+  if (!aUnDesRoles(compte.roles, ROLES_CLIENT)) return { etat: "sansEleve", eleves: [] }
   const eleves = (await listerElevesDuCompte(compte.compteId)).map((e) => ({
     eleveId: e.eleveId,
     // US-17 : le titulaire (en premier dans la liste) s'inscrit lui-même.

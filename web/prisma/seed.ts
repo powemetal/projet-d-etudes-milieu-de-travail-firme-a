@@ -66,7 +66,7 @@ async function main(){
             email: "carl@mail.com",
             telephone: "555-745-3608",
             roles: {
-                create: [{role: {connect: {nom: "PROFESSEUR"}}}],
+                create: [{role: {connect: {nom: "PARENT"}}}, {role: {connect: {nom: "PROFESSEUR"}}}],
             },
         }
     })
@@ -92,7 +92,7 @@ async function main(){
             email: "patrick@mail.com",
             telephone: "555-745-3383",
             roles: {
-                create: [{role: {connect: {nom: "ADMIN"}}}],
+                create: [{role: {connect: {nom: "PARENT"}}}, {role: {connect: {nom: "ADMIN"}}}],
             },
         }
     })
@@ -308,7 +308,7 @@ async function main(){
             commandeId: commandeBoris.commandeId,
             eleveId: billy.eleveId,
             coursId: coursHipHop.coursId,
-            prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            prixInscriptionCents: coursHipHop.prixSessionCents,
             nomCoursSnapshot: coursHipHop.nom,
             rabaisCents: 850,
             tpsCents: 383,
@@ -317,12 +317,12 @@ async function main(){
         }
     })
 
-    await prisma.inscriptionEleve.create({
+    const inscriptionBobby = await prisma.inscriptionEleve.create({
         data: {
             commandeId: commandeBoris.commandeId,
             eleveId: bobby.eleveId,
             coursId: coursHipHop.coursId,
-            prixInscriptionCents: coursHipHop.prixSessionCents * 90 / 100,
+            prixInscriptionCents: coursHipHop.prixSessionCents,
             nomCoursSnapshot: coursHipHop.nom,
             rabaisCents: 850,
             tpsCents: 382,
@@ -453,6 +453,7 @@ async function main(){
     await prisma.demandeRemboursement.create({
         data: {
             commandeId: commandeBoris.commandeId,
+            inscriptionId: inscriptionBobby.inscriptionId,
             motif: "Bobby est malade pour toute la session.",
             montantCents: 8795,
             statut: "DEMANDEE",

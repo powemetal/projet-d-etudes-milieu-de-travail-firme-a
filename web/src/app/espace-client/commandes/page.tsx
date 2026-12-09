@@ -4,8 +4,14 @@ import { redirect } from "next/navigation";
 import { formaterMontant } from "@/lib/catalogue";
 import { listerCommandesDuCompte, type CommandeHistorique } from "@/lib/commande.serveur";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import {
+  lireRemboursementsDuCompte,
+  type RemboursementInscription,
+} from "@/lib/demande-remboursement.serveur";
+import { MESSAGE_VERSEMENTS, libelleStatutDemande } from "@/lib/remboursement";
 import { libelleStatutCommande, libelleStatutPaiement } from "@/lib/statut-commande";
 import { gererCarte, ouvrirRecu } from "./actions";
+import FormulaireRemboursement from "./FormulaireRemboursement";
 
 export const metadata: Metadata = { title: "Mes commandes" };
 export const dynamic = "force-dynamic";
@@ -29,6 +35,8 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
 
   // Filtrées par compteId : un parent ne voit que ses commandes.
   const commandes = await listerCommandesDuCompte(compte.compteId);
+  // US-11 (#76) : état des demandes de remboursement, filtré par le même compte.
+  const remboursements = await lireRemboursementsDuCompte(compte.compteId);
   const parametres = await searchParams;
   const recuIndisponible = parametres.recu === "indisponible";
   const portailIndisponible = parametres.portail === "indisponible";
@@ -62,7 +70,7 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
         <ul className="mt-8 flex flex-col gap-8">
           {commandes.map((c) => (
             <li key={c.commandeId}>
-              <CarteCommande commande={c} />
+              <CarteCommande commande={c} remboursements={remboursements} />
             </li>
           ))}
         </ul>
@@ -71,7 +79,13 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
   );
 }
 
-function CarteCommande({ commande: c }: { commande: CommandeHistorique }) {
+function CarteCommande({
+  commande: c,
+  remboursements,
+}: {
+  commande: CommandeHistorique;
+  remboursements: Record<number, RemboursementInscription>;
+}) {
   const versements = c.modePaiement === "VERSEMENTS_MENSUELS";
   return (
     <article aria-labelledby={`commande-${c.commandeId}`} className={classeCarte}>
@@ -101,19 +115,27 @@ function CarteCommande({ commande: c }: { commande: CommandeHistorique }) {
 
       <ul className="mt-4 flex flex-col gap-1 texte-corps-taille">
         {c.inscriptions.map((i) => (
-          <li key={i.inscriptionId} className="flex justify-between gap-4">
-            <span>
-              {i.eleve.prenom} {i.eleve.nom} — {i.nomCoursSnapshot}
-            </span>
-            <span>{formaterMontant(i.prixInscriptionCents)}</span>
+          <li key={i.inscriptionId}>
+            <div className="flex justify-between gap-4">
+              <span>
+                {i.eleve.prenom} {i.eleve.nom} — {i.nomCoursSnapshot}
+              </span>
+              <span>{formaterMontant(i.prixInscriptionCents)}</span>
+            </div>
+            {remboursements[i.inscriptionId] && (
+              <BlocRemboursement inscriptionId={i.inscriptionId} info={remboursements[i.inscriptionId]} />
+            )}
           </li>
         ))}
       </ul>
 
+      {/* Décision du 8 déc. : pas de demande en ligne pour une commande en versements. */}
+      {versements && <p className="mt-4 texte-corps-taille">{MESSAGE_VERSEMENTS}</p>}
+
       {/* Montants figés à la caisse (RM-08), jamais recalculés ici. */}
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t-2 border-SP5 pt-4 texte-corps-taille">
         <Ligne libelle="Sous-total" cents={c.sousTotalCents} />
-        {c.rabaisCents > 0 && <Ligne libelle="Rabais fratrie (10 %)" cents={-c.rabaisCents} />}
+        {c.rabaisCents > 0 && <Ligne libelle="Rabais fratrie (10 % sur les cours pour enfants)" cents={-c.rabaisCents} />}
         <Ligne libelle="TPS (5 %)" cents={c.tpsCents} />
         <Ligne libelle="TVQ (9,975 %)" cents={c.tvqCents} />
         <Ligne libelle="Total" cents={c.totalCents} gras />
@@ -151,5 +173,37 @@ function Ligne({ libelle, cents, gras = false }: { libelle: string; cents: numbe
       <dt className={classe}>{libelle}</dt>
       <dd className={`text-right ${classe}`}>{formaterMontant(cents)}</dd>
     </>
+  );
+}
+
+// US-11 (#76) : demandes passées et bouton de demande d'une inscription.
+function BlocRemboursement({ inscriptionId, info }: { inscriptionId: number; info: RemboursementInscription }) {
+  const { etat, demandes } = info;
+  return (
+    <div className="mb-2">
+      {demandes.map((d) => (
+        <p key={d.demandeId}>
+          Demande de remboursement du {formatDate.format(d.demandeLe)} : {formaterMontant(d.montantCents)} (
+          {libelleStatutDemande(d.statut)})
+        </p>
+      ))}
+      {etat.possible ? (
+        <FormulaireRemboursement
+          inscriptionId={inscriptionId}
+          taux={etat.taux}
+          montantCents={etat.montantCents}
+          classeBouton={classeBouton}
+        />
+      ) : (
+        etat.raison === "DELAI" && (
+          <div className="mt-2 flex flex-col items-start gap-2">
+            <button type="button" disabled aria-describedby={`delai-${inscriptionId}`} className="cursor-not-allowed underline opacity-60">
+              Demander un remboursement
+            </button>
+            <p id={`delai-${inscriptionId}`}>{etat.message}</p>
+          </div>
+        )
+      )}
+    </div>
   );
 }

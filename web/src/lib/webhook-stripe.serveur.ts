@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db"
 import { Prisma } from "@/generated/prisma/client"
 import { convertirEnEcheancier } from "@/lib/echeancier.serveur"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
+import { demandeIdDeMetadonnees, marquerDemandeRemboursee } from "@/lib/remboursement-admin.serveur"
 import { stripe } from "@/lib/stripe"
 import { calculerEcheances, repartirVersements } from "@/lib/versements"
 
@@ -35,6 +36,8 @@ export async function traiterEvenementStripe(event: Stripe.Event): Promise<Resul
           return enregistrerVersement(tx, event.data.object)
         case "invoice.payment_failed":
           return enregistrerEchecVersement(tx, event.data.object)
+        case "charge.refunded":
+          return enregistrerRemboursement(tx, event.data.object)
         default:
           return "ignore"
       }
@@ -371,4 +374,20 @@ async function annulerSessionExpiree(
     data: { statut: "ANNULEE" },
   })
   return "traite"
+}
+
+// #78 : charge.refunded. L'objet Charge ne contient plus ses remboursements
+// (API Stripe récente) : on les lit, puis on traite ceux qui portent une
+// demande (metadata.demandeId, ajoutée à l'approbation #77). Les autres (paiement
+// tardif remboursé d'office) sont ignorés : leur commande est déjà REMBOURSEE.
+async function enregistrerRemboursement(tx: Tx, charge: Stripe.Charge): Promise<ResultatWebhook> {
+  const remboursements = await stripe().refunds.list({ charge: charge.id, limit: 100 })
+  let traite = false
+  for (const remboursement of remboursements.data) {
+    if (remboursement.status === "failed" || remboursement.status === "canceled") continue
+    const demandeId = demandeIdDeMetadonnees(remboursement.metadata)
+    if (demandeId === null) continue
+    if (await marquerDemandeRemboursee(tx, demandeId, remboursement.id)) traite = true
+  }
+  return traite ? "traite" : "ignore"
 }

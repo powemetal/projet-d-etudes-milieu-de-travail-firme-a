@@ -16,6 +16,8 @@ export type DonneesCarteEleve = {
   prenom: string
   nom: string
   dateNaissanceIso: string // AAAA-MM-JJ, pour le formulaire
+  // #139 : étiquette au-dessus du nom, calculée côté serveur (18 ans ou plus = Adulte).
+  categorie: "Enfant" | "Adulte"
   // Ligne 1 : « Hip Hop • Jeudi 18h30 • Grande salle • 55 mins »; ligne 2 : professeur et statut.
   cours: { cle: number; titre: string; professeur: string; statut: string }[]
 }
@@ -39,7 +41,7 @@ export default function CarteEleve({
 
   return (
     <article aria-labelledby={titreId} className={classeCarte}>
-      <p className="texte-corps-italique">{titulaire ? "Moi" : "Enfant"}</p>
+      <p className="texte-corps-italique">{titulaire ? "Moi" : eleve.categorie}</p>
       <h3 id={titreId} className="texte-titre-2 pr-14">
         {nomComplet}
       </h3>

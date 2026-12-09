@@ -1,18 +1,21 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
+import { formaterMontant } from "@/lib/catalogue"
 import { adresseRecu } from "@/lib/commande.serveur"
+import { demanderRemboursement } from "@/lib/demande-remboursement.serveur"
 import { creerSessionPortail } from "@/lib/portail.serveur"
-import { exigerRole } from "@/lib/roles.serveur"
+import { exigerClient } from "@/lib/roles.serveur"
 
 const schemaPaiement = z.coerce.number().int().positive()
 
 // #74 : ouvre le reçu Stripe d'un paiement du compte connecté. L'adresse est
 // demandée à Stripe au moment du clic (rien n'est conservé chez nous).
 export async function ouvrirRecu(paiementId: number): Promise<void> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   const id = schemaPaiement.safeParse(paiementId)
   if (!id.success) redirect("/espace-client/commandes?recu=indisponible")
 
@@ -28,7 +31,7 @@ export async function ouvrirRecu(paiementId: number): Promise<void> {
 // #72 : ouvre le portail client Stripe « Gérer ma carte » (changer de carte,
 // sans pouvoir annuler les versements, RM-06), puis revient sur cette page.
 export async function gererCarte(): Promise<void> {
-  const compte = await exigerRole("PARENT")
+  const compte = await exigerClient()
   const origine = z.url().safeParse((await headers()).get("origin"))
 
   let adresse: string | null = null
@@ -40,4 +43,27 @@ export async function gererCarte(): Promise<void> {
     }
   }
   redirect(adresse ?? "/espace-client/commandes?portail=indisponible")
+}
+
+export type EtatDemandeRemboursement = { erreur?: string; succes?: string }
+
+// US-11 (#76) : demande de remboursement d'une inscription du compte connecté.
+// Le montant est recalculé côté serveur (RM-07, RM-09).
+export async function soumettreDemandeRemboursement(
+  _etat: EtatDemandeRemboursement,
+  formulaire: FormData,
+): Promise<EtatDemandeRemboursement> {
+  const compte = await exigerClient()
+  try {
+    const r = await demanderRemboursement(compte.compteId, {
+      inscriptionId: formulaire.get("inscriptionId"),
+      motif: formulaire.get("motif"),
+    })
+    if (!r.ok) return { erreur: r.message }
+    revalidatePath("/espace-client/commandes")
+    return { succes: `Demande envoyée. Montant estimé : ${formaterMontant(r.montantCents)}.` }
+  } catch (erreur) {
+    console.error("Enregistrement de la demande de remboursement impossible", erreur)
+    return { erreur: "La demande n'a pas pu être enregistrée. Réessayez dans un instant." }
+  }
 }
