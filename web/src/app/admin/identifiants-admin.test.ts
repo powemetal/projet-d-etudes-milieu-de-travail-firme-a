@@ -9,9 +9,10 @@ vi.mock("@/lib/acces-admin", () => ({ exigerAdmin: vi.fn(async () => ({ compteId
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/salle.serveur", () => ({
+  // Même forme que le vrai résultat depuis la PR #48 : modification acceptée.
   modifierSalleVerifiee: vi.fn(async () => {
     appelsBase.n++
-    return null
+    return { ok: true, coursAjustes: 0 }
   }),
 }))
 // Toute méthode Prisma appelée est comptée.
