@@ -59,3 +59,11 @@ Toute modification du code métier ou transactionnel doit respecter strictement 
 - **Secrets :** Ne jamais lire, afficher ou commiter `.env` ou `.env.*` (bloqué dans `.claude/settings.json`). Utiliser uniquement `web/.env.exemple` comme référence des variables requises.
 - **Intégrité des données :** Ne jamais supprimer physiquement (`DELETE`) une `Commande`, un `Paiement` ou un `Cours` ayant des inscriptions; utiliser les statuts d'état ou l'anonymisation Loi 25 (`anonymiseLe`).
 - **Conventions Git :** Commits atomiques au format `type(portee): description` (ex. `feat(paiement): US-08 calcul versements mensuels RM-04`).
+
+## 6. Processus d'équipe
+
+Les agents IA suivent **`CONTRIBUTING.md`** comme les membres de l'équipe, en particulier :
+
+- Avant d'écrire du code, vérifier que le ticket est assigné à la personne pour qui l'agent travaille. S'il est assigné à quelqu'un d'autre, s'arrêter et le signaler.
+- Ne modifier que les fichiers du ticket. Pour tout autre fichier, s'arrêter et demander, pour que la personne l'annonce à l'équipe.
+- Une branche par ticket, poussée tôt, et une PR en brouillon. Jamais de push direct sur `main` ni de merge sans revue d'un coéquipier.
