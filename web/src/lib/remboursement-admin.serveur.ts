@@ -46,7 +46,7 @@ export async function listerDemandesRemboursement() {
 async function verrouillerInscriptionDeDemande(tx: Tx, demandeId: number) {
   const demande = await tx.demandeRemboursement.findUnique({
     where: { demandeId },
-    select: { inscriptionId: true },
+    select: { inscriptionId: true, commandeId: true },
   })
   if (!demande) return null
   await tx.$queryRaw`SELECT 1 FROM "InscriptionEleve" WHERE "inscriptionId" = ${demande.inscriptionId} FOR UPDATE`
@@ -69,35 +69,24 @@ export async function refuserDemande(demandeId: number): Promise<ResultatTraitem
 // réseau, cf. #136), remboursement Stripe du montant calculé à la demande
 // (RM-07). La clé d'idempotence empêche un double remboursement si l'action
 // est relancée. La place est libérée seulement par le webhook charge.refunded (#78).
+// Les erreurs (base, Stripe) sont transformées en message pour BoutonTraitement :
+// l'admin ne doit jamais tomber sur la page d'erreur de Next (revue de la PR #45).
 export async function approuverDemande(demandeId: number): Promise<ResultatTraitement> {
-  const approbation = await prisma.$transaction(async (tx) => {
-    const verrou = await verrouillerInscriptionDeDemande(tx, demandeId)
-    if (!verrou) return null
-
-    const { count } = await tx.demandeRemboursement.updateMany({
-      where: {
-        demandeId,
-        statut: "DEMANDEE",
-        inscription: { statut: "CONFIRMEE" },
-        commande: { statut: "PAYEE", modePaiement: "UNIQUE" },
-      },
-      data: { statut: "APPROUVEE", traiteLe: new Date() },
-    })
-    if (count === 0) return null
-
-    const demande = await tx.demandeRemboursement.findUniqueOrThrow({
-      where: { demandeId },
-      select: { montantCents: true, commandeId: true },
-    })
-    const paiement = await tx.paiement.findFirst({
-      where: { commandeId: demande.commandeId, statut: "PAYE", stripePaymentIntentId: { not: null } },
-      select: { stripePaymentIntentId: true },
-    })
-    if (!paiement?.stripePaymentIntentId) {
-      throw new Error(`Commande ${demande.commandeId} payée sans PaymentIntent.`)
+  let approbation: Awaited<ReturnType<typeof approuverDansLaBase>>
+  try {
+    approbation = await approuverDansLaBase(demandeId)
+  } catch (erreur) {
+    // Transaction annulée : la demande reste DEMANDEE.
+    console.error(`Approbation de la demande ${demandeId} : transaction annulée`, erreur)
+    return { ok: false, message: "L'approbation n'a pas pu être enregistrée. Rien n'a été modifié : réessayez." }
+  }
+  if (approbation === "sans-paiement") {
+    return {
+      ok: false,
+      message:
+        "Aucun paiement Stripe n'est associé à cette commande : le remboursement ne peut pas être fait ici. La demande reste à traiter.",
     }
-    return { montantCents: demande.montantCents, paymentIntentId: paiement.stripePaymentIntentId }
-  })
+  }
   if (!approbation) {
     return { ok: false, message: "Cette demande a déjà été traitée ou l'inscription n'est plus remboursable." }
   }
@@ -123,12 +112,64 @@ export async function approuverDemande(demandeId: number): Promise<ResultatTrait
       where: { demandeId, statut: "APPROUVEE", stripeRefundId: null },
       data: { statut: "DEMANDEE", traiteLe: null },
     })
-    return { ok: false, message: "Le remboursement Stripe a échoué. La demande reste à traiter : réessayez plus tard." }
+    return { ok: false, message: messageEchecStripe(erreur) }
   }
   return {
     ok: true,
     message: "Remboursement envoyé à Stripe. La place sera libérée dès la confirmation de Stripe.",
   }
+}
+
+// Stripe garde la réponse d'une clé d'idempotence pendant 24 h : un refus (4xx,
+// sauf 429 « trop de requêtes ») sera renvoyé tel quel à chaque nouvel essai.
+// Une panne (5xx, réseau, 429) peut réussir au prochain essai.
+export function messageEchecStripe(erreur: unknown): string {
+  const code = (erreur as { statusCode?: number } | null)?.statusCode
+  if (code !== undefined && code >= 400 && code < 500 && code !== 429) {
+    return "Stripe a refusé ce remboursement. Réessayer ne changera rien avant 24 h : vérifiez le paiement dans le tableau de bord Stripe. La demande reste à traiter."
+  }
+  return "Le remboursement Stripe a échoué. La demande reste à traiter : réessayez plus tard."
+}
+
+// Transaction : paiement vérifié d'abord (sans paiement, rien ne change), puis
+// DEMANDEE → APPROUVEE (atomique). Retourne de quoi rembourser, null si la
+// demande n'est plus approuvable, ou "sans-paiement".
+function approuverDansLaBase(demandeId: number) {
+  return prisma.$transaction(async (tx) => {
+    const verrou = await verrouillerInscriptionDeDemande(tx, demandeId)
+    if (!verrou) return null
+
+    const paiement = await tx.paiement.findFirst({
+      where: { commandeId: verrou.commandeId, statut: "PAYE", stripePaymentIntentId: { not: null } },
+      select: { stripePaymentIntentId: true },
+    })
+
+    const { count } = await tx.demandeRemboursement.updateMany({
+      where: {
+        demandeId,
+        statut: "DEMANDEE",
+        inscription: { statut: "CONFIRMEE" },
+        commande: { statut: "PAYEE", modePaiement: "UNIQUE" },
+      },
+      data: { statut: "APPROUVEE", traiteLe: new Date() },
+    })
+    if (count === 0) return null
+    // Demande approuvable mais commande sans PaymentIntent : l'approbation est
+    // annulée (la demande reste DEMANDEE).
+    if (!paiement?.stripePaymentIntentId) {
+      await tx.demandeRemboursement.update({
+        where: { demandeId },
+        data: { statut: "DEMANDEE", traiteLe: null },
+      })
+      return "sans-paiement" as const
+    }
+
+    const demande = await tx.demandeRemboursement.findUniqueOrThrow({
+      where: { demandeId },
+      select: { montantCents: true },
+    })
+    return { montantCents: demande.montantCents, paymentIntentId: paiement.stripePaymentIntentId }
+  })
 }
 
 // #78 : un remboursement Stripe lié à une demande (metadata.demandeId) est

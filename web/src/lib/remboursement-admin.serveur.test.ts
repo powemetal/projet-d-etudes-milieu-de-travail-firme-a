@@ -158,6 +158,41 @@ describe("approuverDemande (#77)", () => {
     expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null, stripeRefundId: null })
   })
 
+  it("refus de Stripe (4xx) : prévient que réessayer ne changera rien avant 24 h (clé d'idempotence)", async () => {
+    refunds.create.mockRejectedValueOnce(Object.assign(new Error("Charge déjà remboursée"), { statusCode: 400 }))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const r = await approuverDemande(7)
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("Réessayer ne changera rien avant 24 h") })
+    expect(etat.demande!.statut).toBe("DEMANDEE")
+  })
+
+  it("panne de Stripe (5xx ou 429) : invite à réessayer plus tard", async () => {
+    for (const statusCode of [500, 429]) {
+      etat.demande!.statut = "DEMANDEE"
+      refunds.create.mockRejectedValueOnce(Object.assign(new Error("Stripe"), { statusCode }))
+      vi.spyOn(console, "error").mockImplementation(() => {})
+      const r = await approuverDemande(7)
+      expect(r.message).toMatch(/réessayez plus tard/)
+    }
+  })
+
+  it("commande sans PaymentIntent : message à l'admin (pas d'exception), demande gardée DEMANDEE", async () => {
+    etat.paymentIntentId = null
+    const r = await approuverDemande(7)
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("Aucun paiement Stripe") })
+    expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null })
+    expect(refunds.create).not.toHaveBeenCalled()
+  })
+
+  it("erreur de la base pendant la transaction : message à l'admin, pas d'exception", async () => {
+    const { prisma } = (await import("@/lib/db")) as unknown as { prisma: { $transaction: ReturnType<typeof vi.fn> } }
+    prisma.$transaction.mockRejectedValueOnce(new Error("Délai de transaction dépassé"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const r = await approuverDemande(7)
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("Rien n'a été modifié") })
+    expect(refunds.create).not.toHaveBeenCalled()
+  })
+
   it("demande inconnue : rien n'est remboursé", async () => {
     etat.demande = null
     const r = await approuverDemande(99)
