@@ -9,6 +9,8 @@ const base = vi.hoisted(() => ({
   coursLu: null as unknown,
   journal: [] as string[],
   dernierGroupBy: null as unknown,
+  dernierUpdateManyCours: null as unknown,
+  coursAjustes: 0,
 }))
 
 vi.mock("@/lib/db", () => {
@@ -34,6 +36,11 @@ vi.mock("@/lib/db", () => {
           4: { nom: "Ballet", jourSemaine: "MARDI", heureDebut: new Date("1970-01-01T17:30:00Z") },
         }[args.where.coursId]
       }),
+      updateMany: vi.fn(async (args: { data: { capacite: number } }) => {
+        base.dernierUpdateManyCours = args
+        base.journal.push(`cours.updateMany ${args.data.capacite}`)
+        return { count: base.coursAjustes }
+      }),
     },
     salle: {
       update: vi.fn(async ({ data }: { data: { capacite: number } }) => {
@@ -51,9 +58,13 @@ vi.mock("@/lib/db", () => {
   return { prisma: client }
 })
 
-import { MESSAGE_SALLE_INTROUVABLE, modifierSalleVerifiee } from "./salle.serveur"
+import { MESSAGE_SALLE_INTROUVABLE, filtreCoursNonTermine, modifierSalleVerifiee } from "./salle.serveur"
 
 const MAINTENANT = new Date("2026-12-08T15:00:00Z")
+// DUREE_SESSION_JOURS (120) avant MAINTENANT : une session commencée à cette
+// date ou avant est terminée.
+const DEBUT_LIMITE = new Date("2026-08-10T15:00:00Z")
+const COURS_NON_TERMINES = { salleId: 3, dateDebutSession: { gt: DEBUT_LIMITE } }
 const modifier = (capacite: number) =>
   modifierSalleVerifiee(3, { nom: "Studio A", capacite }, MAINTENANT)
 
@@ -68,24 +79,30 @@ beforeEach(() => {
   base.coursLu = null
   base.journal = []
   base.dernierGroupBy = null
+  base.dernierUpdateManyCours = null
+  base.coursAjustes = 0
 })
 
 describe("modifierSalleVerifiee (#140, RM-01)", () => {
   it("accepte la capacité égale au cours le plus rempli (5)", async () => {
-    expect(await modifier(5)).toBeNull()
+    expect(await modifier(5)).toEqual({ ok: true, coursAjustes: 0 })
     expect(base.journal).toContain("salle.update 5")
   })
 
   it("refuse une place de moins (4), nomme le cours le plus rempli et ne modifie rien", async () => {
     expect(await modifier(4)).toEqual({
-      erreurs: {
-        capacite: [
-          "La capacité (4) est inférieure aux inscriptions du cours Jazz • Lundi 18h00 (5 : 3 payées, 2 en attente de paiement, réservées 30 minutes).",
-        ],
+      ok: false,
+      etat: {
+        erreurs: {
+          capacite: [
+            "La capacité (4) est inférieure aux inscriptions du cours Jazz • Lundi 18h00 (5 : 3 payées, 2 en attente de paiement, réservées 30 minutes).",
+          ],
+        },
       },
     })
     expect(base.coursLu).toBe(2)
     expect(base.journal.some((l) => l.startsWith("salle.update"))).toBe(false)
+    expect(base.journal.some((l) => l.startsWith("cours.updateMany"))).toBe(false)
   })
 
   it("égalité entre deux cours : le plus petit coursId est nommé (message stable)", async () => {
@@ -99,7 +116,7 @@ describe("modifierSalleVerifiee (#140, RM-01)", () => {
 
   it("salle sans inscription active : toute capacité valide est acceptée", async () => {
     base.parStatut = []
-    expect(await modifier(1)).toBeNull()
+    expect(await modifier(1)).toEqual({ ok: true, coursAjustes: 0 })
   })
 
   it("verrouille la salle puis ses cours (ordre croissant) avant de compter, dans la transaction", async () => {
@@ -118,16 +135,17 @@ describe("modifierSalleVerifiee (#140, RM-01)", () => {
       "inscription.groupBy",
       "cours.findUnique",
       "salle.update 12",
+      "cours.updateMany 12",
       "transaction.fin",
     ])
   })
 
-  it("compte seulement les inscriptions confirmées ou en attente non expirée (pas le panier)", async () => {
+  it("compte seulement les inscriptions confirmées ou en attente non expirée (pas le panier) des cours non terminés", async () => {
     await modifier(12)
     expect(base.dernierGroupBy).toEqual({
       by: ["coursId", "statut"],
       where: {
-        cours: { salleId: 3 },
+        cours: COURS_NON_TERMINES,
         OR: [
           { statut: "CONFIRMEE" },
           {
@@ -142,7 +160,24 @@ describe("modifierSalleVerifiee (#140, RM-01)", () => {
 
   it("salle supprimée entre-temps : message, aucune modification", async () => {
     base.salleExiste = false
-    expect(await modifier(12)).toEqual({ message: MESSAGE_SALLE_INTROUVABLE })
+    expect(await modifier(12)).toEqual({ ok: false, etat: { message: MESSAGE_SALLE_INTROUVABLE } })
     expect(base.journal.some((l) => l.startsWith("salle.update"))).toBe(false)
+  })
+
+  it("un cours d'une session terminée ne bloque pas : la limite est le début de session 120 jours avant", () => {
+    expect(filtreCoursNonTermine(MAINTENANT)).toEqual({ dateDebutSession: { gt: DEBUT_LIMITE } })
+  })
+
+  it("abaisse à la capacité de la salle les cours non terminés qui la dépassent, dans la transaction", async () => {
+    base.coursAjustes = 2
+    expect(await modifier(12)).toEqual({ ok: true, coursAjustes: 2 })
+    expect(base.dernierUpdateManyCours).toEqual({
+      where: { ...COURS_NON_TERMINES, capacite: { gt: 12 } },
+      data: { capacite: 12 },
+    })
+    // Après la mise à jour de la salle, avant la fin de la transaction.
+    const i = base.journal.indexOf("cours.updateMany 12")
+    expect(base.journal[i - 1]).toBe("salle.update 12")
+    expect(base.journal[i + 1]).toBe("transaction.fin")
   })
 })

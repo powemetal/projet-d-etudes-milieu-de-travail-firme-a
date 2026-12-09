@@ -18,19 +18,29 @@ type Props = {
   valeurs?: { nom: string; capacite: number }
   titre: string
   libelleBouton: string
+  // Explication affichée sous le champ Capacité (modification d'une salle, #140).
+  aideCapacite?: string
 }
 
 // Formulaire de création et de modification d'une salle, sur le modèle de
 // FormulaireCours (carte mauve, champs et boutons du thème, #144).
-export default function FormulaireSalle({ action, valeurs, titre, libelleBouton }: Props) {
+export default function FormulaireSalle({ action, valeurs, titre, libelleBouton, aideCapacite }: Props) {
   const id = useId()
   const [etat, formAction, enCours] = useActionState(action, {})
 
   const erreur = (nom: "nom" | "capacite") => etat.erreurs?.[nom]?.[0]
-  const attributsErreur = (nom: "nom" | "capacite") => ({
-    "aria-invalid": erreur(nom) ? true : undefined,
-    "aria-describedby": erreur(nom) ? `${id}-${nom}-erreur` : undefined,
-  })
+  // L'aide de la capacité (#140) et le message d'erreur sont tous deux lus par
+  // les lecteurs d'écran.
+  const attributsErreur = (nom: "nom" | "capacite") => {
+    const decrits = [
+      nom === "capacite" && aideCapacite ? `${id}-capacite-aide` : null,
+      erreur(nom) ? `${id}-${nom}-erreur` : null,
+    ].filter(Boolean)
+    return {
+      "aria-invalid": erreur(nom) ? true : undefined,
+      "aria-describedby": decrits.length > 0 ? decrits.join(" ") : undefined,
+    }
+  }
   const messageChamp = (nom: "nom" | "capacite") =>
     erreur(nom) && (
       <span id={`${id}-${nom}-erreur`} className={classeErreurChamp}>
@@ -70,6 +80,11 @@ export default function FormulaireSalle({ action, valeurs, titre, libelleBouton 
           className={classeChamp}
           {...attributsErreur("capacite")}
         />
+        {aideCapacite && (
+          <span id={`${id}-capacite-aide`} className="font-normal not-italic">
+            {aideCapacite}
+          </span>
+        )}
         {messageChamp("capacite")}
       </label>
       {etat.message && (

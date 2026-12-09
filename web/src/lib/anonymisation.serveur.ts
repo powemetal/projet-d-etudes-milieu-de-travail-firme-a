@@ -5,7 +5,11 @@ import { stripe } from "@/lib/stripe"
 
 export type ResultatAnonymisation =
   | { ok: true }
-  | { ok: false; raison: string }
+  // accesNonFerme (#134) : données anonymisées, mais l'utilisateur Clerk existe
+  // encore. Le navigateur doit quand même fermer la session.
+  | { ok: false; raison: string; accesNonFerme?: true }
+
+type ResultatBase = { ok: true; stripeCustomerId: string | null } | { ok: false; raison: string }
 
 // US-16 (Loi 25) : remplace les renseignements personnels du compte et de ses
 // élèves par des valeurs neutres, supprime le client Stripe, puis supprime
@@ -20,11 +24,11 @@ export async function anonymiserCompte(
   // Le clerkId neutre n'est posé qu'après la suppression chez Clerk (voir la fin).
   const { clerkId: clerkIdNeutre, ...neutres } = valeursNeutresCompte(compteId)
 
-  let resultat: ResultatAnonymisation
+  let resultat: ResultatBase
   try {
     resultat = await anonymiserDansLaBase(compteId, maintenant, neutres)
   } catch (e) {
-    // Base ou Stripe en échec : la transaction est annulée, rien n'a changé.
+    // Base en échec : la transaction est annulée, rien n'a changé.
     console.error(`Anonymisation du compte ${compteId} : transaction annulée`, e)
     return {
       ok: false,
@@ -32,6 +36,27 @@ export async function anonymiserCompte(
     }
   }
   if (!resultat.ok) return resultat
+
+  // #136 : le client Stripe (courriel, nom, cartes) est supprimé après la
+  // transaction, pour ne pas garder le verrou du compte ni une connexion à la
+  // base pendant un appel réseau (délai de 5 s d'une transaction Prisma).
+  // stripeCustomerId n'est vidé qu'après une suppression réussie. En cas
+  // d'échec, il reste en base, ce qui laisse une trace durable : la requête
+  // anonymiseLe IS NOT NULL AND stripeCustomerId IS NOT NULL donne les clients
+  // Stripe à purger. Nos données sont déjà anonymisées : l'échec n'annule rien.
+  // Sans effet de bord : obtenirCompteCourant() refuse un compte anonymisé, donc
+  // ni le paiement ni le portail ne relisent cet identifiant.
+  if (resultat.stripeCustomerId) {
+    try {
+      await supprimerClientStripe(resultat.stripeCustomerId)
+      await prisma.compteUtilisateur.update({ where: { compteId }, data: { stripeCustomerId: null } })
+    } catch (e) {
+      console.error(
+        `Anonymisation du compte ${compteId} : client Stripe ${resultat.stripeCustomerId} non supprimé, gardé dans stripeCustomerId pour la purge`,
+        e,
+      )
+    }
+  }
 
   // Après la transaction : nos données sont anonymisées. Si Clerk échoue, le
   // compte garde son vrai clerkId et anonymiseLe : obtenirCompteCourant() le
@@ -44,7 +69,8 @@ export async function anonymiserCompte(
     return {
       ok: false,
       raison:
-        "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Contactez le secrétariat.",
+        "Vos données ont été anonymisées, mais la fermeture de votre accès a échoué. Votre session est fermée sur cet appareil. Contactez le secrétariat pour fermer votre accès.",
+      accesNonFerme: true,
     }
   }
 
@@ -62,12 +88,12 @@ export async function anonymiserCompte(
 }
 
 // Transaction : vérifie l'admissibilité, remplace les données du compte et de
-// ses élèves, annule le panier, puis supprime le client Stripe.
+// ses élèves et annule le panier. Retourne le client Stripe à supprimer ensuite.
 function anonymiserDansLaBase(
   compteId: number,
   maintenant: Date,
   neutres: Omit<ReturnType<typeof valeursNeutresCompte>, "clerkId">,
-): Promise<ResultatAnonymisation> {
+): Promise<ResultatBase> {
   return prisma.$transaction(async (tx) => {
     // Même verrou que le panier et la caisse (panier.serveur.ts) : une commande
     // ne peut pas être créée entre la vérification et l'anonymisation.
@@ -113,7 +139,8 @@ function anonymiserDansLaBase(
       where: { compteId },
       // Le vrai clerkId est gardé : si la suppression Clerk échoue, le compte reste
       // trouvé (et refusé, anonymiseLe) au lieu d'être recréé avec les vraies données.
-      data: { ...neutres, stripeCustomerId: null, anonymiseLe: maintenant },
+      // stripeCustomerId est gardé jusqu'à la suppression chez Stripe (#136, après la transaction).
+      data: { ...neutres, anonymiseLe: maintenant },
     })
     // Profil du titulaire (US-17) : sa date de naissance est facultative.
     await tx.eleve.updateMany({
@@ -128,6 +155,12 @@ function anonymiserDansLaBase(
       SET "prenom" = 'Anonyme', "nom" = 'Anonyme',
           "dateNaissance" = date_trunc('year', "dateNaissance")::date
       WHERE "compteId" = ${compteId} AND NOT "estTitulaire"`
+    // #135 : le motif d'une demande de remboursement est du texte libre (nom,
+    // santé). Il est neutralisé; montant, statut et dates restent (ENF-05).
+    await tx.demandeRemboursement.updateMany({
+      where: { commande: { compteId } },
+      data: { motif: "Motif anonymisé" },
+    })
     // Un panier n'est pas une commande comptable : il est annulé avec ses
     // inscriptions (comme RM-02 dans panier.serveur.ts), jamais supprimé.
     await tx.inscriptionEleve.updateMany({
@@ -138,21 +171,22 @@ function anonymiserDansLaBase(
       where: { compteId, statut: "PANIER" },
       data: { statut: "ANNULEE" },
     })
-    // Client Stripe (courriel, nom, cartes) : supprimé en dernier, une fois les
-    // écritures en base réussies. S'il échoue, la transaction est annulée et le
-    // parent peut réessayer. Les paiements et reçus restent chez Stripe pour la
-    // comptabilité, comme nos commandes. Pas d'abonnement actif : l'admissibilité
-    // refuse les versements en cours.
-    if (compte.stripeCustomerId) await supprimerClientStripe(compte.stripeCustomerId)
-    return { ok: true as const }
+    // Les paiements et reçus restent chez Stripe pour la comptabilité, comme nos
+    // commandes. Pas d'abonnement actif : l'admissibilité refuse les versements en cours.
+    return { ok: true as const, stripeCustomerId: compte.stripeCustomerId }
   })
 }
 
-// Un client déjà supprimé (nouvel essai après un échec de la base) n'est pas une erreur.
+// Un client déjà supprimé n'est pas une erreur. Une autre erreur (Stripe lent ou
+// indisponible) est réessayée une fois avant d'être signalée.
 async function supprimerClientStripe(customerId: string): Promise<void> {
-  try {
-    await stripe().customers.del(customerId)
-  } catch (e) {
-    if ((e as { code?: string }).code !== "resource_missing") throw e
+  for (let essai = 1; ; essai++) {
+    try {
+      await stripe().customers.del(customerId)
+      return
+    } catch (e) {
+      if ((e as { code?: string }).code === "resource_missing") return
+      if (essai >= 2) throw e
+    }
   }
 }
