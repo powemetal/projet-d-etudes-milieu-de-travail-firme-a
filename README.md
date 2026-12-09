@@ -96,9 +96,9 @@ Les valeurs réelles vont dans `web/.env`, qui n'est **jamais versionné**. Le f
 |---|---|---|---|
 | `DATABASE_URL` | Neon | Tableau de bord Neon → *Connect* → connexion **avec pooling** | Non |
 | `DATABASE_URL_UNPOOLED` | Neon | Même endroit, connexion **sans pooling** (pour les migrations) | Non |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk | Dashboard Clerk → *API Keys* (`pk_test_…`) | Oui |
-| `CLERK_SECRET_KEY` | Clerk | Dashboard Clerk → *API Keys* (`sk_test_…`) | Non |
-| `STRIPE_SECRET_KEY` | Stripe | Dashboard Stripe (**mode test**) → *Developers → API keys* (`sk_test_…`, une clé `sk_live_` est refusée) | Non |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk | Dashboard Clerk → *API Keys* (`pk_test_…` en dev, `pk_live_…` en production) | Oui |
+| `CLERK_SECRET_KEY` | Clerk | Dashboard Clerk → *API Keys* (`sk_test_…` ou `sk_live_…`, **même mode** que la clé publique, sinon l'application refuse de démarrer) | Non |
+| `STRIPE_SECRET_KEY` | Stripe | Dashboard Stripe → *Developers → API keys* : `sk_test_…` en mode test, `sk_live_…` pour de vrais paiements (seulement après l'accord du client, voir les règles d'or) | Non |
 | `STRIPE_WEBHOOK_SECRET` | Stripe | En local : affiché par `stripe listen`; sur Vercel : Dashboard Stripe → *Developers → Webhooks* (`whsec_…`) | Non |
 
 ```env
@@ -110,7 +110,7 @@ DATABASE_URL_UNPOOLED=
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
 
-# Paiements (Stripe, mode test seulement)
+# Paiements (Stripe : sk_test_ en test, sk_live_ en production)
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 ```

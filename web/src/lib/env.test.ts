@@ -39,11 +39,43 @@ describe("env", () => {
     expect(() => lireEnv(sansStripe)).toThrow(/STRIPE_SECRET_KEY[\s\S]*STRIPE_WEBHOOK_SECRET/)
   })
 
-  it("refuse une clé Stripe de production (mode test seulement)", async () => {
+  // #143 : mise en production avec Stripe réel.
+  it.each(["sk_test_y", "sk_live_y"])("accepte la clé secrète Stripe %s", async (cle) => {
     const { lireEnv } = await importerEnv(valide)
-    expect(() => lireEnv({ ...valide, STRIPE_SECRET_KEY: "sk_live_x" })).toThrow(
-      /STRIPE_SECRET_KEY/,
-    )
+    expect(lireEnv({ ...valide, STRIPE_SECRET_KEY: cle }).STRIPE_SECRET_KEY).toBe(cle)
+  })
+
+  it.each(["pk_live_y", "rk_live_y", "sk_y", "whsec_y"])(
+    "refuse %s comme clé secrète Stripe",
+    async (cle) => {
+      const { lireEnv } = await importerEnv(valide)
+      expect(() => lireEnv({ ...valide, STRIPE_SECRET_KEY: cle })).toThrow(/STRIPE_SECRET_KEY/)
+    },
+  )
+
+  // #143 : les 4 combinaisons de la paire de clés Clerk (publique, secrète).
+  it.each([
+    ["pk_test_x", "sk_test_x"],
+    ["pk_live_x", "sk_live_x"],
+  ])("accepte la paire Clerk du même mode %s + %s", async (publique, secrete) => {
+    const { lireEnv } = await importerEnv(valide)
+    const r = lireEnv({
+      ...valide,
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publique,
+      CLERK_SECRET_KEY: secrete,
+    })
+    expect(r.CLERK_SECRET_KEY).toBe(secrete)
+  })
+
+  it.each([
+    ["pk_test_x", "sk_live_x", /mode live alors que .* mode test/],
+    ["pk_live_x", "sk_test_x", /mode test alors que .* mode live/],
+  ])("refuse la paire Clerk mélangée %s + %s", async (publique, secrete, message) => {
+    const { lireEnv } = await importerEnv(valide)
+    const lire = () =>
+      lireEnv({ ...valide, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publique, CLERK_SECRET_KEY: secrete })
+    expect(lire).toThrow(/CLERK_SECRET_KEY/)
+    expect(lire).toThrow(message)
   })
 
   it("refuse une valeur vide", async () => {
