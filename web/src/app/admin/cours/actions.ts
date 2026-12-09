@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db"
 import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
 import { schemaCours, verifierCapacite } from "@/lib/validation/cours"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
+import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
 
 function rafraichir() {
   revalidatePath("/admin")
@@ -61,11 +62,13 @@ export async function creerCours(
 }
 
 export async function modifierCours(
-  coursId: number,
+  idRecu: number,
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
+  const coursId = lireIdentifiant(idRecu)
+  if (coursId === null) return { message: MESSAGE_IDENTIFIANT_INVALIDE }
   if (!(await prisma.cours.findUnique({ where: { coursId } }))) {
     return { message: "Ce cours n'existe plus." }
   }
@@ -77,8 +80,10 @@ export async function modifierCours(
   redirect("/admin/cours")
 }
 
-export async function supprimerCours(coursId: number): Promise<EtatFormulaire> {
+export async function supprimerCours(idRecu: number): Promise<EtatFormulaire> {
   await exigerAdmin()
+  const coursId = lireIdentifiant(idRecu)
+  if (coursId === null) return { message: MESSAGE_IDENTIFIANT_INVALIDE }
   const nb = await prisma.inscriptionEleve.count({ where: { coursId } })
   if (nb > 0) {
     return { message: `Suppression refusée : ${nb} inscription(s) liée(s) à ce cours.` }
