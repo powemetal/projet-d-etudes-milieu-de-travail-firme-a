@@ -77,7 +77,9 @@ const PARENT_A = 10
 const PARENT_B = 20
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  // resetAllMocks vide aussi les mockResolvedValueOnce non consommés (un test en
+  // échec ne contamine pas le suivant) et remet les implémentations de vi.fn(impl).
+  vi.resetAllMocks()
   base.journal = []
   base.eleves = [
     { eleveId: 1, compteId: PARENT_A, estTitulaire: true },
@@ -149,6 +151,16 @@ describe("reserverCommande : dernière place prise entre-temps (critère 2)", ()
     placesDuCours5(1)
     const r = await reserverCommande(PARENT_A)
     expect(r.commandeId).toBe(1)
+    // C'est la mise à jour de l'inscription qui réserve la place (RM-01, snapshot RM-08).
+    expect(tx.inscriptionEleve.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { inscriptionId: 100 },
+        data: expect.objectContaining({
+          statut: "EN_ATTENTE_PAIEMENT",
+          nomCoursSnapshot: "Hip-Hop débutant",
+        }),
+      }),
+    )
     expect(tx.commande.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ statut: "EN_ATTENTE_PAIEMENT" }) }),
     )
