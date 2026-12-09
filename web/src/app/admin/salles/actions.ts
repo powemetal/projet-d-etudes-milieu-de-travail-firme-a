@@ -30,12 +30,23 @@ export async function modifierSalle(
   const r = schemaSalle.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
-  // RM-01 (#140) : refusée si un cours de la salle a plus d'inscriptions actives.
-  const refus = await modifierSalleVerifiee(salleId, r.data)
-  if (refus) return refus
+  // RM-01 (#140) : refusée si un cours non terminé de la salle a plus
+  // d'inscriptions actives. Sinon, les cours non terminés qui dépassent la
+  // nouvelle capacité sont abaissés à celle-ci, dans la même transaction.
+  const resultat = await modifierSalleVerifiee(salleId, r.data)
+  if (!resultat.ok) return resultat.etat
 
   revalidatePath("/admin/salles")
-  redirect("/admin/salles")
+  // Les places libres (catalogue, cours, tableau de bord) dépendent de
+  // min(Cours.capacite, Salle.capacite) : les deux viennent de changer.
+  revalidatePath("/cours")
+  revalidatePath("/admin/cours")
+  revalidatePath("/admin")
+  redirect(
+    resultat.coursAjustes > 0
+      ? `/admin/salles?coursAjustes=${resultat.coursAjustes}`
+      : "/admin/salles",
+  )
 }
 
 export async function supprimerSalle(

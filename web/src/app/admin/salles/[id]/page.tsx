@@ -23,6 +23,7 @@ export default async function Page({ params }: PageProps<"/admin/salles/[id]">) 
         action={modifierSalle.bind(null, salleId)}
         valeurs={{ nom: salle.nom, capacite: salle.capacite }}
         libelleBouton="Enregistrer"
+        aideCapacite="Elle ne peut pas descendre sous les inscriptions actives d'un cours en cours ou à venir. Les cours en cours ou à venir dont la capacité dépasse la nouvelle valeur sont abaissés à celle-ci; les cours des sessions terminées ne sont pas modifiés."
       />
     </div>
   )
