@@ -16,25 +16,33 @@ export default function FormulaireNommer() {
   const id = useId()
   const [etat, formAction, enCours] = useActionState(nommerProfesseur, {})
   const erreur = etat.erreurs?.courriel?.[0]
+  // #145 : l'aide est toujours lue avec le champ; l'erreur s'y ajoute au besoin.
+  const decritPar = [`${id}-aide`, erreur ? `${id}-erreur` : null].filter(Boolean).join(" ")
 
   return (
     <form action={formAction} className={`${classeCarte} mt-6 flex max-w-3xl flex-col gap-4`}>
       <div className="flex flex-wrap items-end gap-4">
         <label className={`${classeLibelleChamp} min-w-64 flex-1`}>
-          Courriel du compte
+          Courriel d&apos;un compte existant
           <input
             name="courriel"
             type="email"
             required
             className={classeChamp}
             aria-invalid={erreur ? true : undefined}
-            aria-describedby={erreur ? `${id}-erreur` : undefined}
+            aria-describedby={decritPar}
           />
         </label>
         <button type="submit" disabled={enCours} className={classeBoutonClair}>
           Nommer professeur
         </button>
       </div>
+      <p id={`${id}-aide`} className="texte-corps-taille italic">
+        Le professeur crée d&apos;abord son compte sur le site (bouton Connexion, comme un
+        parent). Entrez ensuite le courriel de ce compte pour lui donner le rôle de professeur.
+        S&apos;il se connecte avec Google ou un autre service, utilisez l&apos;adresse de ce
+        service, même si elle diffère de celle qu&apos;il vous a donnée.
+      </p>
       {erreur && (
         <span id={`${id}-erreur`} className={classeErreurChamp}>
           {erreur}

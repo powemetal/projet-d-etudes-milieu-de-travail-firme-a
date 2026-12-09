@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { prisma } from "@/lib/db"
 import { schemaCourrielProfesseur } from "@/lib/validation/professeur"
+import { MESSAGE_COMPTE_INTROUVABLE } from "./messages"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
 
@@ -23,7 +24,7 @@ export async function nommerProfesseur(
     where: { email: { equals: r.data.courriel, mode: "insensitive" } },
     include: { professeur: true },
   })
-  if (!compte) return { message: "Aucun compte ne correspond à ce courriel." }
+  if (!compte) return { message: MESSAGE_COMPTE_INTROUVABLE }
   if (compte.professeur) return { message: "Ce compte est déjà professeur." }
 
   await prisma.$transaction(async (tx) => {
