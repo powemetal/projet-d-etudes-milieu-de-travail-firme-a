@@ -40,6 +40,8 @@ export default function FormulaireNommer() {
       <p id={`${id}-aide`} className="texte-corps-taille italic">
         Le professeur crée d&apos;abord son compte sur le site (bouton Connexion, comme un
         parent). Entrez ensuite le courriel de ce compte pour lui donner le rôle de professeur.
+        S&apos;il se connecte avec Google ou un autre service, utilisez l&apos;adresse de ce
+        service, même si elle diffère de celle qu&apos;il vous a donnée.
       </p>
       {erreur && (
         <span id={`${id}-erreur`} className={classeErreurChamp}>

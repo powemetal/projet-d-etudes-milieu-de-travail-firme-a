@@ -108,6 +108,8 @@ describe("nommerProfesseur (#145)", () => {
     })
     expect(MESSAGE_COMPTE_INTROUVABLE).toMatch(/^Aucun compte ne correspond à ce courriel\./)
     expect(MESSAGE_COMPTE_INTROUVABLE).toMatch(/d'abord créer son compte .*bouton Connexion/)
+    // Revue de la PR #51 : connexion par Google, l'adresse peut différer.
+    expect(MESSAGE_COMPTE_INTROUVABLE).toMatch(/Google ou un autre service, utilisez l'adresse de ce service/)
     expect(base.journal).toEqual([])
   })
 
