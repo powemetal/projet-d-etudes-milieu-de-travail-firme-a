@@ -35,6 +35,9 @@ Utilisez toujours un gabarit :
 - `main` : toujours fonctionnelle et déployable. **Personne ne pousse directement dessus.**
 - Une branche par ticket, nommée `<numéro>-<description-courte>`.
   Exemples : `12-prise-de-rendez-vous`, `27-correction-courriel-confirmation`
+- **Assignez-vous le ticket avant d'écrire la première ligne de code**, et passez-le « En cours ». Un ticket sans responsable est libre ; un ticket assigné ne l'est pas.
+- Poussez la branche **dès le premier commit**, puis poussez souvent : le travail en cours doit être visible de toute l'équipe.
+- Vous devez modifier un fichier qui ne fait pas partie de votre ticket ? **Annoncez-le dans le canal d'équipe** avant de le faire.
 
 ## 4. Les commits
 
@@ -44,7 +47,7 @@ Utilisez toujours un gabarit :
 
 ## 5. Les pull requests
 
-1. Ouvrez la PR dès que le travail est prêt à être révisé, en suivant le gabarit.
+1. Ouvrez la PR **en brouillon (draft)** dès le premier commit poussé, en suivant le gabarit. Passez-la « prête pour la revue » seulement quand la définition de terminé du ticket est remplie.
 2. Liez le ticket avec `Closes #12` pour qu'il se ferme automatiquement.
 3. **Au moins un coéquipier** révise la PR avant la fusion.
 4. Celui qui révise vérifie les critères d'acceptation, teste localement et commente avec respect et précision.
