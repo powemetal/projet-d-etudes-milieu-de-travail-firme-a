@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { prisma } from "@/lib/db"
+import { modifierSalleVerifiee } from "@/lib/salle.serveur"
 import { schemaSalle } from "@/lib/validation/salle"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
+import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
 
 export async function creerSalle(
   _etat: EtatFormulaire,
@@ -21,26 +23,41 @@ export async function creerSalle(
 }
 
 export async function modifierSalle(
-  salleId: number,
+  idRecu: number,
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
+  const salleId = lireIdentifiant(idRecu)
+  if (salleId === null) return { message: MESSAGE_IDENTIFIANT_INVALIDE }
   const r = schemaSalle.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
 
-  const existe = await prisma.salle.findUnique({ where: { salleId } })
-  if (!existe) return { message: "Cette salle n'existe plus." }
+  // RM-01 (#140) : refusée si un cours non terminé de la salle a plus
+  // d'inscriptions actives. Sinon, les cours non terminés qui dépassent la
+  // nouvelle capacité sont abaissés à celle-ci, dans la même transaction.
+  const resultat = await modifierSalleVerifiee(salleId, r.data)
+  if (!resultat.ok) return resultat.etat
 
-  await prisma.salle.update({ where: { salleId }, data: r.data })
   revalidatePath("/admin/salles")
-  redirect("/admin/salles")
+  // Les places libres (catalogue, cours, tableau de bord) dépendent de
+  // min(Cours.capacite, Salle.capacite) : les deux viennent de changer.
+  revalidatePath("/cours")
+  revalidatePath("/admin/cours")
+  revalidatePath("/admin")
+  redirect(
+    resultat.coursAjustes > 0
+      ? `/admin/salles?coursAjustes=${resultat.coursAjustes}`
+      : "/admin/salles",
+  )
 }
 
 export async function supprimerSalle(
-  salleId: number,
+  idRecu: number,
 ): Promise<EtatFormulaire> {
   await exigerAdmin()
+  const salleId = lireIdentifiant(idRecu)
+  if (salleId === null) return { message: MESSAGE_IDENTIFIANT_INVALIDE }
   const nbCours = await prisma.cours.count({ where: { salleId } })
   if (nbCours > 0) {
     return {
