@@ -8,10 +8,14 @@ import { MESSAGE_COMPTE_INTROUVABLE } from "./messages"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
 
+// #144 (revue de la PR #50) : succes distingue la confirmation d'un refus, pour
+// que le formulaire n'affiche pas un refus avec le style d'une réussite.
+export type EtatNommer = EtatFormulaire & { succes?: true }
+
 export async function nommerProfesseur(
-  _etat: EtatFormulaire,
+  _etat: EtatNommer,
   formData: FormData,
-): Promise<EtatFormulaire> {
+): Promise<EtatNommer> {
   await exigerAdmin()
   const r = schemaCourrielProfesseur.safeParse(Object.fromEntries(formData))
   if (!r.success) return erreursDe(r.error)
@@ -38,7 +42,7 @@ export async function nommerProfesseur(
   })
 
   revalidatePath("/admin/professeurs")
-  return { message: `${compte.prenom} ${compte.nom} est maintenant professeur.` }
+  return { succes: true, message: `${compte.prenom} ${compte.nom} est maintenant professeur.` }
 }
 
 export async function retirerProfesseur(

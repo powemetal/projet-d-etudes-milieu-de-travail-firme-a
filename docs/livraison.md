@@ -75,4 +75,15 @@ La base de données (Neon) est hébergée aux États-Unis (AWS US East), et le s
 
 - **Ce que le produit ne fait pas** (hors portée du contrat) :
 - **Bugs connus non corrigés :**
+  - Déplacer un cours vers une autre salle (Administration → Cours → modifier) n'est pas verrouillé contre une modification simultanée de cette salle (#140). Il faudrait que deux administrateurs agissent à la même seconde.
 - **Nos recommandations pour une phase 2 :**
+
+### 6.1 Règles de gestion à connaître (administration)
+
+**Modifier la capacité d'une salle** (Administration → Salles → Modifier, #140, RM-01) :
+
+- La nouvelle capacité ne peut pas être inférieure aux inscriptions actives d'un cours **en cours ou à venir** de la salle. Les inscriptions actives sont les inscriptions payées et les réservations en attente de paiement (30 minutes, RM-02). Le message de refus nomme le cours le plus rempli.
+- Les cours des **sessions terminées** ne comptent pas et ne sont pas modifiés : leurs inscriptions restent dans l'historique. Le schéma n'a pas de date de fin de session : une session est considérée comme terminée 120 jours après sa date de début (`DUREE_SESSION_JOURS`, la même règle que pour l'anonymisation).
+- Si la capacité acceptée est inférieure à celle de cours en cours ou à venir de la salle, la **capacité de ces cours est abaissée automatiquement** à celle de la salle, dans la même opération. La liste des salles l'indique (« La capacité de N cours… a été abaissée »). Cette baisse ne passe jamais sous les inscriptions actives d'un cours, grâce à la règle du premier point.
+- La baisse ne se défait pas toute seule : si la salle est agrandie plus tard, il faut remonter la capacité des cours un par un (Administration → Cours).
+- Les places libres du catalogue et de l'administration sont mises à jour dès l'enregistrement.

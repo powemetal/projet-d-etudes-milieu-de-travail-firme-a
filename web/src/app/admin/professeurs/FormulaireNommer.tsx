@@ -46,8 +46,15 @@ export default function FormulaireNommer() {
           {erreur}
         </span>
       )}
+      {/* Refus (compte introuvable, déjà professeur) en style d'erreur; la
+          confirmation reste dans la zone role="status", toujours présente. */}
+      {etat.message && !etat.succes && (
+        <p role="alert" className={classeErreurChamp}>
+          {etat.message}
+        </p>
+      )}
       <p role="status" className="texte-corps-taille font-bold empty:hidden">
-        {etat.message}
+        {etat.succes ? etat.message : null}
       </p>
     </form>
   )

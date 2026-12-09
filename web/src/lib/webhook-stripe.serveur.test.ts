@@ -32,7 +32,10 @@ vi.mock("@/lib/echeancier.serveur", () => ({
   convertirEnEcheancier: vi.fn(async () => "sub_sched_1"),
 }))
 vi.mock("@/lib/stripe", () => {
-  const refunds = { create: vi.fn(async () => ({ id: "re_1" })) }
+  const refunds = {
+    create: vi.fn(async () => ({ id: "re_1" })),
+    list: vi.fn(async () => ({ data: [] as unknown[] })),
+  }
   const subscriptions = { cancel: vi.fn(async () => ({})) }
   const invoicePayments = {
     list: vi.fn(async () => ({ data: [{ payment: { payment_intent: "pi_facture_1" } }] })),
@@ -43,6 +46,11 @@ vi.mock("@/lib/stripe", () => {
     __subscriptions: subscriptions,
   }
 })
+// #78 : la logique de base du remboursement est testée dans remboursement-admin.serveur.test.ts.
+vi.mock("@/lib/remboursement-admin.serveur", async (original) => ({
+  ...(await original<typeof import("@/lib/remboursement-admin.serveur")>()),
+  marquerDemandeRemboursee: vi.fn(async () => true),
+}))
 vi.mock("@/lib/db", () => {
   const tx = {
     $queryRaw: vi.fn(async () => []),
@@ -119,7 +127,7 @@ const tx = (db as unknown as {
   }
 }).__tx
 const { __refunds: refunds, __subscriptions: subscriptions } = stripeModule as unknown as {
-  __refunds: { create: Simule }
+  __refunds: { create: Simule; list: Simule }
   __subscriptions: { cancel: Simule }
 }
 
@@ -396,5 +404,34 @@ describe("échec d'un versement", () => {
 
   it("ignore un abonnement inconnu", async () => {
     expect(await traiterEvenementStripe(echec("in_9"))).toBe("ignore")
+  })
+})
+
+describe("charge.refunded (#78)", () => {
+  function remboursementCharge(id: string): Stripe.Event {
+    return { id, type: "charge.refunded", data: { object: { id: "ch_1" } } } as unknown as Stripe.Event
+  }
+
+  it("marque REMBOURSEE la demande liée au remboursement", async () => {
+    const { marquerDemandeRemboursee } = await import("@/lib/remboursement-admin.serveur")
+    refunds.list.mockResolvedValueOnce({
+      data: [{ id: "re_9", status: "succeeded", metadata: { demandeId: "7" } }],
+    })
+    expect(await traiterEvenementStripe(remboursementCharge("evt_r1"))).toBe("traite")
+    expect(refunds.list).toHaveBeenCalledWith({ charge: "ch_1", limit: 100 })
+    expect(marquerDemandeRemboursee).toHaveBeenCalledWith(expect.anything(), 7, "re_9")
+  })
+
+  it("ignore un remboursement sans demande (paiement tardif) ou en échec", async () => {
+    const { marquerDemandeRemboursee } = await import("@/lib/remboursement-admin.serveur")
+    vi.mocked(marquerDemandeRemboursee).mockClear()
+    refunds.list.mockResolvedValueOnce({
+      data: [
+        { id: "re_a", status: "succeeded", metadata: { commandeId: "3" } },
+        { id: "re_b", status: "failed", metadata: { demandeId: "8" } },
+      ],
+    })
+    expect(await traiterEvenementStripe(remboursementCharge("evt_r2"))).toBe("ignore")
+    expect(marquerDemandeRemboursee).not.toHaveBeenCalled()
   })
 })

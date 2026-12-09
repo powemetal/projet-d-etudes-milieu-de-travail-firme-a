@@ -21,9 +21,13 @@ export default function FormulaireAnonymisation() {
   const [etat, action, enCours] = useActionState<EtatAnonymisation, FormData>(demanderAnonymisation, {})
 
   // Le compte Clerk est supprimé : on ferme la session dans le navigateur.
+  // #134 : si sa suppression a échoué, la session est fermée aussi, mais le
+  // parent reste sur la page pour lire le message (le rappel remplace la
+  // redirection de Clerk).
   useEffect(() => {
     if (etat.termine) void signOut({ redirectUrl: "/" })
-  }, [etat.termine, signOut])
+    else if (etat.accesNonFerme) void signOut(() => {})
+  }, [etat.termine, etat.accesNonFerme, signOut])
 
   return (
     <form
@@ -77,7 +81,7 @@ export default function FormulaireAnonymisation() {
           <Link href="/espace-client" className={`${classeBoutonAnnuler} min-w-40 text-center`}>
             Annuler
           </Link>
-          <button type="submit" disabled={enCours || etat.termine} className={`${classeBoutonClair} min-w-40`}>
+          <button type="submit" disabled={enCours || etat.termine || etat.accesNonFerme} className={`${classeBoutonClair} min-w-40`}>
             {enCours ? "Un instant…" : "Supprimer mes données"}
           </button>
         </div>
