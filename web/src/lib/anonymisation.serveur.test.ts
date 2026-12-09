@@ -49,7 +49,15 @@ vi.mock("@/lib/db", () => {
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         // Le clerkId ne doit jamais changer avec le reste des données (revue de #32).
         if (data.email && "clerkId" in data) throw new Error("clerkId modifié dans la transaction")
-        base.journal.push(data.email ? `compte.update ${data.email}` : `compte.clerkId ${data.clerkId}`)
+        // #136 : stripeCustomerId n'est jamais vidé dans la transaction.
+        if (data.email && "stripeCustomerId" in data) throw new Error("stripeCustomerId modifié dans la transaction")
+        base.journal.push(
+          data.email
+            ? `compte.update ${data.email}`
+            : "stripeCustomerId" in data
+              ? `compte.stripeCustomerId ${data.stripeCustomerId}`
+              : `compte.clerkId ${data.clerkId}`,
+        )
         return {}
       }),
     },
@@ -142,6 +150,8 @@ describe("anonymiserCompte", () => {
     expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
     const i = base.journal.indexOf("stripe.customers.del cus_123")
     expect(i).toBeGreaterThan(base.journal.indexOf("transaction.fin"))
+    // L'identifiant est vidé seulement après la suppression réussie, avant Clerk.
+    expect(base.journal.indexOf("compte.stripeCustomerId null")).toBe(i + 1)
     expect(i).toBeLessThan(base.journal.indexOf("clerk.deleteUser user_abc"))
   })
 
@@ -153,17 +163,22 @@ describe("anonymiserCompte", () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("cus_123"), expect.any(Error))
     expect(base.journal).toContain("compte.update anonyme-7@invalid")
     expect(base.journal).toContain("clerk.deleteUser user_abc")
+    // L'identifiant reste en base : trace durable du client Stripe à purger.
+    expect(base.journal.some((l) => l.startsWith("compte.stripeCustomerId"))).toBe(false)
   })
 
   it("ne contacte pas Stripe si le compte n'a pas de client Stripe", async () => {
     expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
     expect(base.appelsStripe).toBe(0)
+    expect(base.journal.some((l) => l.startsWith("compte.stripeCustomerId"))).toBe(false)
   })
 
   it("un client Stripe déjà supprimé (nouvel essai) n'est pas une erreur", async () => {
     base.compte = { ...parent(), stripeCustomerId: "cus_123" }
     base.erreurStripe = "resource_missing"
     expect(await anonymiserCompte(7, "user_abc")).toEqual({ ok: true })
+    // Traité comme un succès : l'identifiant est vidé.
+    expect(base.journal).toContain("compte.stripeCustomerId null")
   })
 
   it("ne modifie rien et ne touche pas à Clerk si une commande est en versements", async () => {

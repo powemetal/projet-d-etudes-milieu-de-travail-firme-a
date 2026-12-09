@@ -39,15 +39,20 @@ export async function anonymiserCompte(
 
   // #136 : le client Stripe (courriel, nom, cartes) est supprimé après la
   // transaction, pour ne pas garder le verrou du compte ni une connexion à la
-  // base pendant un appel réseau (délai de 5 s d'une transaction Prisma). Nos
-  // données sont déjà anonymisées : un échec est journalisé (avec l'identifiant
-  // du client, à supprimer à la main dans Stripe) sans annuler l'anonymisation.
+  // base pendant un appel réseau (délai de 5 s d'une transaction Prisma).
+  // stripeCustomerId n'est vidé qu'après une suppression réussie. En cas
+  // d'échec, il reste en base, ce qui laisse une trace durable : la requête
+  // anonymiseLe IS NOT NULL AND stripeCustomerId IS NOT NULL donne les clients
+  // Stripe à purger. Nos données sont déjà anonymisées : l'échec n'annule rien.
+  // Sans effet de bord : obtenirCompteCourant() refuse un compte anonymisé, donc
+  // ni le paiement ni le portail ne relisent cet identifiant.
   if (resultat.stripeCustomerId) {
     try {
       await supprimerClientStripe(resultat.stripeCustomerId)
+      await prisma.compteUtilisateur.update({ where: { compteId }, data: { stripeCustomerId: null } })
     } catch (e) {
       console.error(
-        `Anonymisation du compte ${compteId} : client Stripe ${resultat.stripeCustomerId} à supprimer à la main`,
+        `Anonymisation du compte ${compteId} : client Stripe ${resultat.stripeCustomerId} non supprimé, gardé dans stripeCustomerId pour la purge`,
         e,
       )
     }
@@ -134,7 +139,8 @@ function anonymiserDansLaBase(
       where: { compteId },
       // Le vrai clerkId est gardé : si la suppression Clerk échoue, le compte reste
       // trouvé (et refusé, anonymiseLe) au lieu d'être recréé avec les vraies données.
-      data: { ...neutres, stripeCustomerId: null, anonymiseLe: maintenant },
+      // stripeCustomerId est gardé jusqu'à la suppression chez Stripe (#136, après la transaction).
+      data: { ...neutres, anonymiseLe: maintenant },
     })
     // Profil du titulaire (US-17) : sa date de naissance est facultative.
     await tx.eleve.updateMany({
