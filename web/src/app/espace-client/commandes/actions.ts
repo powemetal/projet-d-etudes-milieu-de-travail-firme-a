@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { formaterMontant } from "@/lib/catalogue"
 import { adresseRecu } from "@/lib/commande.serveur"
-import { demanderRemboursement } from "@/lib/demande-remboursement.serveur"
+import { demanderAnnulationVersements, demanderRemboursement } from "@/lib/demande-remboursement.serveur"
 import { creerSessionPortail } from "@/lib/portail.serveur"
 import { exigerClient } from "@/lib/roles.serveur"
 
@@ -46,6 +46,29 @@ export async function gererCarte(): Promise<void> {
 }
 
 export type EtatDemandeRemboursement = { erreur?: string; succes?: string }
+
+// #146 (RM-06) : demande d'annulation des versements restants d'une commande
+// du compte connecté. Rien n'est annulé avant l'approbation d'un ADMIN.
+export async function soumettreDemandeAnnulation(
+  _etat: EtatDemandeRemboursement,
+  formulaire: FormData,
+): Promise<EtatDemandeRemboursement> {
+  const compte = await exigerClient()
+  try {
+    const r = await demanderAnnulationVersements(compte.compteId, {
+      commandeId: formulaire.get("commandeId"),
+      motif: formulaire.get("motif"),
+    })
+    if (!r.ok) return { erreur: r.message }
+    revalidatePath("/espace-client/commandes")
+    return {
+      succes: `Demande envoyée. Remboursement estimé : ${formaterMontant(r.montantCents)}. Vos versements continuent jusqu'au traitement de la demande.`,
+    }
+  } catch (erreur) {
+    console.error("Enregistrement de la demande d'annulation impossible", erreur)
+    return { erreur: "La demande n'a pas pu être enregistrée. Réessayez dans un instant." }
+  }
+}
 
 // US-11 (#76) : demande de remboursement d'une inscription du compte connecté.
 // Le montant est recalculé côté serveur (RM-07, RM-09).

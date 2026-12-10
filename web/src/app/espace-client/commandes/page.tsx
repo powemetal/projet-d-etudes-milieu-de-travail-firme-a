@@ -5,12 +5,15 @@ import { formaterMontant } from "@/lib/catalogue";
 import { listerCommandesDuCompte, type CommandeHistorique } from "@/lib/commande.serveur";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
 import {
+  lireAnnulationsVersementsDuCompte,
   lireRemboursementsDuCompte,
+  type AnnulationVersements,
   type RemboursementInscription,
 } from "@/lib/demande-remboursement.serveur";
 import { MESSAGE_VERSEMENTS, libelleStatutDemande } from "@/lib/remboursement";
 import { libelleStatutCommande, libelleStatutPaiement } from "@/lib/statut-commande";
 import { gererCarte, ouvrirRecu } from "./actions";
+import FormulaireAnnulationVersements from "./FormulaireAnnulationVersements";
 import FormulaireRemboursement from "./FormulaireRemboursement";
 
 export const metadata: Metadata = { title: "Mes commandes" };
@@ -37,6 +40,7 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
   const commandes = await listerCommandesDuCompte(compte.compteId);
   // US-11 (#76) : état des demandes de remboursement, filtré par le même compte.
   const remboursements = await lireRemboursementsDuCompte(compte.compteId);
+  const annulations = await lireAnnulationsVersementsDuCompte(compte.compteId);
   const parametres = await searchParams;
   const recuIndisponible = parametres.recu === "indisponible";
   const portailIndisponible = parametres.portail === "indisponible";
@@ -70,7 +74,7 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
         <ul className="mt-8 flex flex-col gap-8">
           {commandes.map((c) => (
             <li key={c.commandeId}>
-              <CarteCommande commande={c} remboursements={remboursements} />
+              <CarteCommande commande={c} remboursements={remboursements} annulations={annulations} />
             </li>
           ))}
         </ul>
@@ -82,9 +86,11 @@ export default async function Page({ searchParams }: PageProps<"/espace-client/c
 function CarteCommande({
   commande: c,
   remboursements,
+  annulations,
 }: {
   commande: CommandeHistorique;
   remboursements: Record<number, RemboursementInscription>;
+  annulations: Record<number, AnnulationVersements>;
 }) {
   const versements = c.modePaiement === "VERSEMENTS_MENSUELS";
   return (
@@ -122,15 +128,15 @@ function CarteCommande({
               </span>
               <span>{formaterMontant(i.prixInscriptionCents)}</span>
             </div>
-            {remboursements[i.inscriptionId] && (
+            {!versements && remboursements[i.inscriptionId] && (
               <BlocRemboursement inscriptionId={i.inscriptionId} info={remboursements[i.inscriptionId]} />
             )}
           </li>
         ))}
       </ul>
 
-      {/* Décision du 8 déc. : pas de demande en ligne pour une commande en versements. */}
-      {versements && <p className="mt-4 texte-corps-taille">{MESSAGE_VERSEMENTS}</p>}
+      {/* #146 (RM-06) : demande d'annulation des versements, validée par un ADMIN. */}
+      {versements && <BlocAnnulationVersements commande={c} info={annulations[c.commandeId]} />}
 
       {/* Montants figés à la caisse (RM-08), jamais recalculés ici. */}
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t-2 border-SP5 pt-4 texte-corps-taille">
@@ -173,6 +179,40 @@ function Ligne({ libelle, cents, gras = false }: { libelle: string; cents: numbe
       <dt className={classe}>{libelle}</dt>
       <dd className={`text-right ${classe}`}>{formaterMontant(cents)}</dd>
     </>
+  );
+}
+
+function BlocAnnulationVersements({
+  commande,
+  info,
+}: {
+  commande: CommandeHistorique;
+  info: AnnulationVersements | undefined;
+}) {
+  // Commande payée en entier, remboursée, etc. : seul le secrétariat peut intervenir.
+  if (!info) return <p className="mt-4 texte-corps-taille">{MESSAGE_VERSEMENTS}</p>;
+  const { etat, demandes } = info;
+  return (
+    <div className="mt-4 texte-corps-taille">
+      {demandes.map((d) => (
+        <p key={d.demandeId}>
+          Demande d&apos;annulation du {formatDate.format(d.demandeLe)} : {formaterMontant(d.montantCents)} (
+          {libelleStatutDemande(d.statut)})
+        </p>
+      ))}
+      {etat.possible ? (
+        <FormulaireAnnulationVersements
+          commandeId={commande.commandeId}
+          montantCents={etat.montantCents}
+          classeBouton={classeBouton}
+        />
+      ) : (
+        etat.raison === "DELAI" && <p>{etat.message}</p>
+      )}
+      {!etat.possible && etat.raison === "NON_REMBOURSABLE" && demandes.length === 0 && (
+        <p>{MESSAGE_VERSEMENTS}</p>
+      )}
+    </div>
   );
 }
 

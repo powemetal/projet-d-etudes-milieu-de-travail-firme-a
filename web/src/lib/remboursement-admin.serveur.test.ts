@@ -17,6 +17,15 @@ const etat = vi.hoisted(() => ({
   remboursable: true,
   paymentIntentId: "pi_1" as string | null,
   inscriptionsActivesRestantes: 0,
+  modePaiement: "UNIQUE" as string,
+  versements: [] as {
+    paiementId: number
+    montantCents: number
+    dateEcheance: Date
+    stripePaymentIntentId: string | null
+    stripeInvoiceId: string | null
+  }[],
+  autresInscriptions: [] as { inscriptionId: number }[],
   journal: [] as string[],
 }))
 
@@ -27,7 +36,14 @@ vi.mock("@/lib/stripe", () => {
       return { id: "re_1" }
     }),
   }
-  return { stripe: () => ({ refunds }), __refunds: refunds }
+  const subscriptions = {
+    cancel: vi.fn(async () => {
+      etat.journal.push("stripe.subscriptions.cancel")
+      return {}
+    }),
+  }
+  const invoicePayments = { list: vi.fn(async () => ({ data: [{ payment: { payment_intent: "pi_facture" } }] })) }
+  return { stripe: () => ({ refunds, subscriptions, invoicePayments }), __refunds: refunds, __subscriptions: subscriptions }
 })
 
 // updateMany conditionnel simulé : applique `data` seulement si `where` correspond.
@@ -42,8 +58,11 @@ function correspond(where: Record<string, unknown>): boolean {
 
 vi.mock("@/lib/db", () => {
   const demandeRemboursement = {
-    findUnique: vi.fn(async () => etat.demande && { ...etat.demande }),
-    findUniqueOrThrow: vi.fn(async () => ({ ...etat.demande! })),
+    findUnique: vi.fn(async () => etat.demande && { ...etat.demande, commande: { modePaiement: etat.modePaiement } }),
+    findUniqueOrThrow: vi.fn(async () => ({
+      ...etat.demande!,
+      commande: { stripeSubscriptionId: "sub_1", paiements: etat.versements },
+    })),
     updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Partial<Demande> }) => {
       if (!correspond(where)) return { count: 0 }
       Object.assign(etat.demande!, data)
@@ -65,6 +84,7 @@ vi.mock("@/lib/db", () => {
     inscriptionEleve: {
       update: vi.fn(async () => ({})),
       count: vi.fn(async () => etat.inscriptionsActivesRestantes),
+      findMany: vi.fn(async () => etat.autresInscriptions),
     },
     commande: { update: vi.fn(async () => ({})) },
   }
@@ -88,9 +108,11 @@ const {
   marquerDemandeRemboursee,
   demandeIdDeMetadonnees,
 } = await import("./remboursement-admin.serveur")
-const { __refunds: refunds } = (await import("@/lib/stripe")) as unknown as {
+const { __refunds: refunds, __subscriptions: subscriptions } = (await import("@/lib/stripe")) as unknown as {
   __refunds: { create: ReturnType<typeof vi.fn> }
+  __subscriptions: { cancel: ReturnType<typeof vi.fn> }
 }
+const { prisma } = await import("@/lib/db")
 const { __tx: tx } = (await import("@/lib/db")) as unknown as {
   __tx: {
     inscriptionEleve: { update: ReturnType<typeof vi.fn> }
@@ -112,7 +134,63 @@ beforeEach(() => {
   etat.remboursable = true
   etat.paymentIntentId = "pi_1"
   etat.inscriptionsActivesRestantes = 0
+  etat.modePaiement = "UNIQUE"
+  etat.versements = []
+  etat.autresInscriptions = []
   etat.journal = []
+})
+
+describe("approuverDemande : annulation de versements (#146, RM-06)", () => {
+  beforeEach(() => {
+    etat.modePaiement = "VERSEMENTS_MENSUELS"
+    etat.demande!.montantCents = 5000
+    etat.versements = [
+      { paiementId: 1, montantCents: 3833, dateEcheance: new Date("2027-01-01"), stripePaymentIntentId: "pi_1", stripeInvoiceId: null },
+      { paiementId: 2, montantCents: 3833, dateEcheance: new Date("2027-02-01"), stripePaymentIntentId: null, stripeInvoiceId: "in_2" },
+    ]
+  })
+
+  it("annule l'abonnement puis rembourse le montant réparti sur les versements payés", async () => {
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(true)
+    expect(subscriptions.cancel).toHaveBeenCalledWith("sub_1", {}, { idempotencyKey: "annulation-demande-7" })
+    expect(refunds.create).toHaveBeenNthCalledWith(
+      1,
+      { payment_intent: "pi_facture", amount: 3833, metadata: { demandeId: "7" } },
+      { idempotencyKey: "remboursement-demande-7-2" },
+    )
+    expect(refunds.create).toHaveBeenNthCalledWith(
+      2,
+      { payment_intent: "pi_1", amount: 1167, metadata: { demandeId: "7" } },
+      { idempotencyKey: "remboursement-demande-7-1" },
+    )
+    expect(etat.journal.indexOf("stripe.subscriptions.cancel")).toBeLessThan(
+      etat.journal.indexOf("stripe.refunds.create"),
+    )
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", stripeRefundId: "re_1" })
+  })
+
+  it("si Stripe échoue, la demande revient à DEMANDEE pour réessayer", async () => {
+    refunds.create.mockRejectedValueOnce(Object.assign(new Error("panne"), { statusCode: 500 }))
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null })
+  })
+
+  it("n'annule rien si la demande n'est plus approuvable", async () => {
+    etat.remboursable = false
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(subscriptions.cancel).not.toHaveBeenCalled()
+    expect(refunds.create).not.toHaveBeenCalled()
+  })
+
+  it("le webhook libère toutes les inscriptions de la commande", async () => {
+    etat.demande!.statut = "APPROUVEE"
+    etat.autresInscriptions = [{ inscriptionId: 12 }, { inscriptionId: 13 }]
+    await prisma.$transaction((t) => marquerDemandeRemboursee(t as never, 7, "re_1"))
+    expect(tx.inscriptionEleve.update).toHaveBeenCalledTimes(3)
+  })
 })
 
 describe("approuverDemande (#77)", () => {
