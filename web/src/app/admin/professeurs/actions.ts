@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { prisma } from "@/lib/db"
+import { filtreCoursNonTermine } from "@/lib/salle.serveur"
 import { schemaCourrielProfesseur } from "@/lib/validation/professeur"
 import { MESSAGE_COMPTE_INTROUVABLE } from "./messages"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
@@ -22,10 +23,17 @@ export async function nommerProfesseur(
 
   const compte = await prisma.compteUtilisateur.findFirst({
     where: { email: { equals: r.data.courriel, mode: "insensitive" } },
-    include: { professeur: true },
+    include: {
+      professeur: true,
+      roles: { where: { role: { nom: "PROFESSEUR" } }, select: { roleId: true } },
+    },
   })
   if (!compte) return { message: MESSAGE_COMPTE_INTROUVABLE }
-  if (compte.professeur) return { message: "Ce compte est déjà professeur." }
+  // Un professeur déjà retiré garde sa ligne Professeur (#149) : il peut être
+  // nommé de nouveau, sans doublon, en lui rendant le rôle.
+  if (compte.professeur && compte.roles.length > 0) {
+    return { message: "Ce compte est déjà professeur." }
+  }
 
   await prisma.$transaction(async (tx) => {
     const role = await tx.role.upsert({
@@ -38,7 +46,11 @@ export async function nommerProfesseur(
       update: {},
       create: { compteId: compte.compteId, roleId: role.roleId },
     })
-    await tx.professeur.create({ data: { compteId: compte.compteId } })
+    await tx.professeur.upsert({
+      where: { compteId: compte.compteId },
+      update: {},
+      create: { compteId: compte.compteId },
+    })
   })
 
   revalidatePath("/admin/professeurs")
@@ -52,25 +64,26 @@ export async function retirerProfesseur(
   const professeurId = lireIdentifiant(idRecu)
   if (professeurId === null) return { message: MESSAGE_IDENTIFIANT_INVALIDE }
 
-  // #141 : vérification et suppression dans la même transaction. Le verrou
+  // #141 : vérification et retrait dans la même transaction. Le verrou
   // FOR UPDATE sur le professeur bloque l'assignation d'un cours pendant ce
   // temps (la clé étrangère de Cours doit lire cette ligne) : un cours assigné
-  // juste avant est compté, et aucun ne peut l'être entre le comptage et la
-  // suppression (avant : erreur de clé étrangère, page 500).
+  // juste avant est compté, et aucun ne peut l'être entre le comptage et le
+  // retrait.
+  // #149 : seuls les cours non terminés bloquent le retrait. La ligne Professeur
+  // est conservée (cours passés et historique intacts) : seul le rôle est retiré.
   const refus = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Professeur" WHERE "professeurId" = ${professeurId} FOR UPDATE`
-    const prof = await tx.professeur.findUnique({
-      where: { professeurId },
-      include: { _count: { select: { cours: true } } },
-    })
+    const prof = await tx.professeur.findUnique({ where: { professeurId } })
     if (!prof) return { message: "Ce professeur n'existe plus." }
-    if (prof._count.cours > 0) {
+    const nbCours = await tx.cours.count({
+      where: { professeurId, ...filtreCoursNonTermine(new Date()) },
+    })
+    if (nbCours > 0) {
       return {
-        message: `Retrait refusé : ${prof._count.cours} cours sont assignés à ce professeur.`,
+        message: `Retrait refusé : ${nbCours} cours en cours ou à venir sont assignés à ce professeur.`,
       }
     }
 
-    await tx.professeur.delete({ where: { professeurId } })
     await tx.compteUtilisateurRole.deleteMany({
       where: { compteId: prof.compteId, role: { nom: "PROFESSEUR" } },
     })

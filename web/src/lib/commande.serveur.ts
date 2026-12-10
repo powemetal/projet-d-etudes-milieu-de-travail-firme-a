@@ -22,7 +22,13 @@ export type CommandePayeeDetail = {
     eleve: { prenom: string; nom: string }
   }[]
   // Échéancier des versements mensuels (#70); un seul paiement sinon.
-  paiements: { paiementId: number; montantCents: number; dateEcheance: Date; statut: StatutPaiement }[]
+  paiements: {
+    paiementId: number
+    montantCents: number
+    dateEcheance: Date
+    statut: StatutPaiement
+    recuDisponible: boolean
+  }[]
 }
 
 // Commande liée à une session Stripe Checkout (page /confirmation, #68).
@@ -31,7 +37,7 @@ export async function lireCommandeDeSession(
   compteId: number,
   sessionId: string,
 ): Promise<CommandePayeeDetail | null> {
-  return prisma.commande.findFirst({
+  const commande = await prisma.commande.findFirst({
     where: { compteId, stripeCheckoutSessionId: sessionId },
     select: {
       numero: true,
@@ -53,10 +59,27 @@ export async function lireCommandeDeSession(
       },
       paiements: {
         orderBy: { dateEcheance: "asc" },
-        select: { paiementId: true, montantCents: true, dateEcheance: true, statut: true },
+        select: {
+          paiementId: true,
+          montantCents: true,
+          dateEcheance: true,
+          statut: true,
+          stripePaymentIntentId: true,
+          stripeInvoiceId: true,
+        },
       },
     },
   })
+  if (!commande) return null
+  return { ...commande, paiements: commande.paiements.map(avecRecuDisponible) }
+}
+
+// Un reçu n'existe que pour un paiement encaissé qui a une trace chez Stripe.
+// Les identifiants Stripe ne sortent pas de ce module.
+function avecRecuDisponible<
+  P extends { statut: StatutPaiement; stripePaymentIntentId: string | null; stripeInvoiceId: string | null },
+>({ stripePaymentIntentId, stripeInvoiceId, ...p }: P) {
+  return { ...p, recuDisponible: p.statut === "PAYE" && Boolean(stripePaymentIntentId || stripeInvoiceId) }
 }
 
 export type CommandeEnAttente = { numero: string; expireLe: Date; totalCents: number }
@@ -76,10 +99,9 @@ export async function lireCommandeEnAttente(compteId: number): Promise<CommandeE
   })
 }
 
-export type CommandeHistorique = Omit<CommandePayeeDetail, "paiements"> & {
+export type CommandeHistorique = CommandePayeeDetail & {
   commandeId: number
   creeLe: Date
-  paiements: (CommandePayeeDetail["paiements"][number] & { recuDisponible: boolean })[]
 }
 
 // #74 « Mes commandes » : commandes payées ou en paiement du compte, de la plus
@@ -123,10 +145,7 @@ export async function listerCommandesDuCompte(compteId: number): Promise<Command
   })
   return commandes.map((c) => ({
     ...c,
-    paiements: c.paiements.map(({ stripePaymentIntentId, stripeInvoiceId, ...p }) => ({
-      ...p,
-      recuDisponible: p.statut === "PAYE" && Boolean(stripePaymentIntentId || stripeInvoiceId),
-    })),
+    paiements: c.paiements.map(avecRecuDisponible),
   }))
 }
 

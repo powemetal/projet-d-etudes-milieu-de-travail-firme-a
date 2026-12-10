@@ -5,9 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const base = vi.hoisted(() => ({
   journal: [] as string[],
   // Professeur tel que findUnique le renverrait, ou null s'il n'existe plus.
-  prof: null as null | { compteId: number; _count: { cours: number } },
+  prof: null as null | { compteId: number },
+  // Cours non terminés assignés, tels que cours.count les renverrait.
+  nbCoursNonTermines: 0,
+  dernierCount: null as null | { where: Record<string, unknown> },
   // Compte trouvé par courriel pour nommerProfesseur, ou null.
-  compte: null as null | { compteId: number; prenom: string; nom: string; professeur: unknown },
+  compte: null as null | {
+    compteId: number
+    prenom: string
+    nom: string
+    professeur: unknown
+    roles: unknown[]
+  },
 }))
 
 vi.mock("@/lib/acces-admin", () => ({ exigerAdmin: vi.fn(async () => ({ compteId: 1 })) }))
@@ -26,6 +35,13 @@ vi.mock("@/lib/db", () => {
       delete: vi.fn(async () => {
         base.journal.push("professeur.delete")
         return {}
+      }),
+    },
+    cours: {
+      count: vi.fn(async (args: { where: Record<string, unknown> }) => {
+        base.journal.push("cours.count")
+        base.dernierCount = args
+        return base.nbCoursNonTermines
       }),
     },
     compteUtilisateur: {
@@ -52,7 +68,9 @@ import { MESSAGE_COMPTE_INTROUVABLE } from "./messages"
 
 beforeEach(() => {
   base.journal = []
-  base.prof = { compteId: 9, _count: { cours: 0 } }
+  base.prof = { compteId: 9 }
+  base.nbCoursNonTermines = 0
+  base.dernierCount = null
   base.compte = null
 })
 
@@ -65,23 +83,39 @@ describe("retirerProfesseur (#141)", () => {
     },
   )
 
-  it("verrouille, compte et supprime dans la même transaction", async () => {
+  it("verrouille, compte les cours non terminés et retire le rôle dans la même transaction", async () => {
     expect(await retirerProfesseur(4)).toEqual({})
     expect(base.journal.map((l) => (l.includes("FOR UPDATE") ? "verrou professeur" : l))).toEqual([
       "transaction.debut",
       "verrou professeur",
       "professeur.findUnique",
-      "professeur.delete",
+      "cours.count",
       "role.deleteMany",
       "transaction.fin",
     ])
     expect(base.journal[1]).toMatch(/FROM "Professeur" WHERE "professeurId" = \? FOR UPDATE/)
   })
 
-  it("refuse si un cours est assigné (compté après le verrou) et ne supprime rien", async () => {
-    base.prof = { compteId: 9, _count: { cours: 1 } }
+  // #149 : la ligne Professeur est conservée; seuls les cours non terminés comptent.
+  it("compte seulement les cours non terminés et ne supprime jamais la ligne Professeur", async () => {
+    await retirerProfesseur(4)
+    expect(base.dernierCount?.where).toEqual({
+      professeurId: 4,
+      dateDebutSession: { gt: expect.any(Date) },
+    })
+    expect(base.journal).not.toContain("professeur.delete")
+  })
+
+  it("professeur n'ayant que des cours terminés : retrait accepté", async () => {
+    base.nbCoursNonTermines = 0
+    expect(await retirerProfesseur(4)).toEqual({})
+    expect(base.journal).toContain("role.deleteMany")
+  })
+
+  it("refuse si un cours en cours ou à venir est assigné et ne retire rien", async () => {
+    base.nbCoursNonTermines = 1
     expect(await retirerProfesseur(4)).toEqual({
-      message: "Retrait refusé : 1 cours sont assignés à ce professeur.",
+      message: "Retrait refusé : 1 cours en cours ou à venir sont assignés à ce professeur.",
     })
     expect(base.journal).not.toContain("professeur.delete")
     expect(base.journal).not.toContain("role.deleteMany")
@@ -114,7 +148,13 @@ describe("nommerProfesseur (#145)", () => {
   })
 
   it("compte déjà professeur : refusé", async () => {
-    base.compte = { compteId: 9, prenom: "Carl", nom: "Test", professeur: { professeurId: 4 } }
+    base.compte = {
+      compteId: 9,
+      prenom: "Carl",
+      nom: "Test",
+      professeur: { professeurId: 4 },
+      roles: [{ roleId: 2 }],
+    }
     expect(await nommerProfesseur({}, formulaire("carl@exemple.com"))).toEqual({
       message: "Ce compte est déjà professeur.",
     })

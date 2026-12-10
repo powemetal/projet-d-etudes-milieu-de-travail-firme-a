@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db"
-import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
+import { filtreOccupeUnePlace } from "@/lib/inscriptions"
 import { formaterMontant } from "@/lib/catalogue"
 import { placesRestantesPourCours } from "@/lib/places.serveur"
 import { DELAI_GRACE_JOURS } from "@/lib/retards"
@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic"
 // il n'est pas réexécuté à chaque navigation (#133, Loi 25).
 export default async function TableauDeBord() {
   await exigerAdmin()
+  // #147 : « Inscrits » compte comme « Places restantes » (RM-01) : les paniers
+  // et les réservations expirées ne comptent pas.
   const cours = await prisma.cours.findMany({
     orderBy: [{ annee: "desc" }, { nom: "asc" }],
     select: {
@@ -20,7 +22,7 @@ export default async function TableauDeBord() {
       capacite: true,
       _count: {
         select: {
-          inscriptions: { where: { statut: { in: STATUTS_INSCRIPTION_ACTIVE } } },
+          inscriptions: { where: filtreOccupeUnePlace(new Date()) },
         },
       },
     },
