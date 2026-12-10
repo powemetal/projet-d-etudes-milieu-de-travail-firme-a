@@ -42,7 +42,10 @@ Le site compte trois types d'utilisateurs. Une même personne peut en avoir plus
 - **Mes élèves** : ajouter chaque enfant une seule fois (prénom, nom, date de naissance). La case de consentement est obligatoire. Les enfants enregistrés sont ensuite proposés automatiquement à chaque inscription. Un parent qui suit lui-même des cours clique sur **Créer mon profil d'élève**.
 - Chaque élève peut être modifié ou supprimé depuis sa carte.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/parent-01-espace-client.png` : « Mon espace client » avec deux enfants fictifs.
+<p align="center">
+  <img src="images/livraison/parent-01-espace-client.png" alt="« Mon espace client » avec deux enfants fictifs" width="560"><br>
+  <sub><i>Figure 1 — « Mon espace client » avec deux enfants fictifs</i></sub>
+</p>
 
 **Inscrire un enfant (US1)**
 
@@ -51,7 +54,10 @@ Le site compte trois types d'utilisateurs. Une même personne peut en avoir plus
 3. Un cours sans place libre affiche **Complet** et ne peut pas être ajouté.
 4. Recommencer pour chaque enfant et chaque cours.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/parent-02-cours.png` : « Nos cours » avec le choix de l'élève et un cours complet.
+<p align="center">
+  <img src="images/livraison/parent-02-cours.png" alt="« Nos cours » : choix de l'élève et cours complet" width="600"><br>
+  <sub><i>Figure 2 — « Nos cours » : choix de l'élève et cours complet</i></sub>
+</p>
 
 **Payer (US2)**
 
@@ -61,9 +67,18 @@ Le site compte trois types d'utilisateurs. Une même personne peut en avoir plus
 4. Si la carte est refusée, revenir au site : le panier est toujours là, et le bouton **Reprendre le paiement** permet de réessayer.
 5. Une fois le paiement accepté, la page de confirmation affiche le récapitulatif, l'échéancier des versements s'il y a lieu et un lien **Voir le reçu**. Stripe envoie aussi le reçu par courriel.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/parent-03-panier.png` : panier avec deux enfants, rabais fratrie et choix des versements.
->
-> 📷 **Capture à ajouter** : `docs/images/livraison/parent-04-confirmation.png` : page de confirmation avec l'échéancier et « Voir le reçu ».
+<table align="center">
+  <tr>
+    <td align="center" valign="top">
+      <img src="images/livraison/parent-03-panier.png" alt="Panier avec deux enfants, rabais fratrie et choix des versements" width="230"><br>
+      <sub><i>Figure 3 — Panier : rabais fratrie et choix des versements</i></sub>
+    </td>
+    <td align="center" valign="top">
+      <img src="images/livraison/parent-04-confirmation.png" alt="Page de confirmation avec l'échéancier et le lien Voir le reçu" width="420"><br>
+      <sub><i>Figure 4 — Confirmation : échéancier et « Voir le reçu »</i></sub>
+    </td>
+  </tr>
+</table>
 
 **Mes commandes**
 
@@ -77,7 +92,10 @@ Le site compte trois types d'utilisateurs. Une même personne peut en avoir plus
 
   La demande est traitée par l'administration (section 2.3). Pour une commande en versements, le parent s'adresse au secrétariat.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/parent-05-commandes.png` : « Mes commandes » avec un échéancier et les liens vers les reçus.
+<p align="center">
+  <img src="images/livraison/parent-05-commandes.png" alt="« Mes commandes » : échéancier des versements et lien vers le reçu" width="600"><br>
+  <sub><i>Figure 5 — « Mes commandes » : échéancier des versements et lien vers le reçu</i></sub>
+</p>
 
 **Supprimer mes données (Loi 25)**
 
@@ -89,7 +107,10 @@ Depuis **Mon espace client**, **Supprimer mes données** anonymise le compte. Il
 2. L'administration le nomme professeur avec son courriel (section 2.3).
 3. Le menu affiche alors **Mes cours** : la liste de ses cours, avec le prénom et le nom des élèves inscrits **et payés**. Il ne voit ni les coordonnées des parents, ni les dates de naissance.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/prof-01-mes-cours.png` : « Mes cours » d'un professeur fictif.
+<p align="center">
+  <img src="images/livraison/prof-01-mes-cours.png" alt="« Mes cours » d'un professeur, avec ses élèves inscrits et payés" width="640"><br>
+  <sub><i>Figure 6 — « Mes cours » d'un professeur, avec ses élèves inscrits et payés</i></sub>
+</p>
 
 ### 2.3 Administrateur
 
@@ -106,7 +127,10 @@ Le menu **Administration** donne accès à ces pages :
 - **Modifier le cours** : les changements sont visibles tout de suite dans le catalogue. La capacité ne peut pas dépasser celle de la salle, ni descendre sous le nombre d'inscriptions actives (payées ou en cours de paiement).
 - Un cours qui a des inscriptions ne peut pas être supprimé.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/admin-01-creer-cours.png` : formulaire de création d'un cours.
+<p align="center">
+  <img src="images/livraison/admin-01-creer-cours.png" alt="Création d'un cours par l'administration" width="560"><br>
+  <sub><i>Figure 7 — Création d'un cours par l'administration</i></sub>
+</p>
 
 **Salles**
 
@@ -124,7 +148,10 @@ Le menu **Administration** donne accès à ces pages :
 - **Approuver** rembourse le montant par Stripe. La place est libérée dès que Stripe confirme le remboursement. **Refuser** ne change rien à l'inscription.
 - **Déjà remboursée dans le tableau de bord Stripe ?** Pour un remboursement fait directement dans Stripe (par exemple pour une commande en versements), retrouver la commande par son numéro et cliquer sur **Enregistrer un remboursement pour cette inscription**. L'inscription est alors marquée remboursée et la place est libérée.
 
-> 📷 **Capture à ajouter** : `docs/images/livraison/admin-02-remboursements.png` : une demande de remboursement à traiter.
+<p align="center">
+  <img src="images/livraison/admin-02-remboursements.png" alt="Une demande de remboursement à traiter" width="560"><br>
+  <sub><i>Figure 8 — Une demande de remboursement à traiter</i></sub>
+</p>
 
 ## 3. Installation et déploiement
 
