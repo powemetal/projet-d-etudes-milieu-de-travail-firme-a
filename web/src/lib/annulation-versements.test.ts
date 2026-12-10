@@ -87,6 +87,16 @@ describe("evaluerAnnulationVersements", () => {
     )
     expect(r).toMatchObject({ possible: true, montantCents: 2 * 5749, nbInscriptions: 2 })
   })
+
+  it("plafonne au montant versé quand les arrondis par inscription le dépassent d'un cent", () => {
+    const base = { ...commande().inscriptions[0], prixInscriptionCents: 3, tpsCents: 0, tvqCents: 0 }
+    // Chaque part vaut 0,5 ¢ arrondi à 1 ¢ : 2 ¢ au total pour 1 ¢ versé.
+    const r = evaluerAnnulationVersements(
+      commande({ totalCents: 6, verseCents: 1, inscriptions: [base, { ...base }] }),
+      AVANT,
+    )
+    expect(r).toMatchObject({ possible: true, montantCents: 1 })
+  })
 })
 
 describe("repartirSurVersements", () => {

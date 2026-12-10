@@ -165,6 +165,8 @@ export function evaluerAnnulationVersements(c: CommandePourAnnulation, maintenan
     const r = calculerRemboursement(partVerseeCents, i.cours.dateDebutSession, maintenant)
     if (r.admissible) montantCents += r.montantCents
   }
+  // Les arrondis par inscription peuvent dépasser d'un cent ce qui a été versé.
+  montantCents = Math.min(montantCents, c.verseCents)
   if (montantCents <= 0) {
     return { possible: false, raison: "DELAI", message: MESSAGE_DELAI_DEPASSE }
   }

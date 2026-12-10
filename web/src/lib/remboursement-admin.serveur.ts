@@ -26,6 +26,7 @@ export async function listerDemandesRemboursement() {
       statut: true,
       demandeLe: true,
       traiteLe: true,
+      stripeRefundId: true,
       commande: {
         select: {
           numero: true,
@@ -190,8 +191,12 @@ function approuverDansLaBase(demandeId: number) {
 // 1) transaction : DEMANDEE → APPROUVEE (atomique) et lecture des versements
 // payés; 2) hors transaction : abonnement Stripe annulé (plus de versements
 // futurs), puis remboursement du montant RM-07 calculé à la demande, réparti
-// sur les versements payés. Les clés d'idempotence rendent la relance sûre.
-// Les places sont libérées par le webhook charge.refunded.
+// sur les versements payés. Les places sont libérées par le webhook
+// charge.refunded.
+// Reprise : une fois l'abonnement annulé, un échec laisse la demande APPROUVEE
+// sans remboursement enregistré (« remboursement à reprendre ») : « Refuser »
+// est bloqué, et approuver à nouveau termine seulement les remboursements
+// manquants. Retour à DEMANDEE seulement si rien n'a encore été fait chez Stripe.
 async function approuverAnnulationVersements(demandeId: number): Promise<ResultatTraitement> {
   let approbation: Awaited<ReturnType<typeof approuverVersementsDansLaBase>>
   try {
@@ -204,8 +209,9 @@ async function approuverAnnulationVersements(demandeId: number): Promise<Resulta
     return { ok: false, message: "Cette demande a déjà été traitée ou la commande n'est plus annulable." }
   }
 
+  let abonnementAnnule = approbation.reprise
   try {
-    if (approbation.subscriptionId) {
+    if (approbation.subscriptionId && !abonnementAnnule) {
       try {
         await stripe().subscriptions.cancel(approbation.subscriptionId, {}, {
           idempotencyKey: `annulation-demande-${demandeId}`,
@@ -215,26 +221,38 @@ async function approuverAnnulationVersements(demandeId: number): Promise<Resulta
         if ((erreur as { statusCode?: number } | null)?.statusCode !== 404) throw erreur
       }
     }
+    abonnementAnnule = true
     // Le webhook charge.refunded ne réagit qu'à metadata.demandeId : seul le
     // DERNIER remboursement la porte. Les places ne sont donc libérées qu'une
-    // fois tous les remboursements créés; si l'un échoue, la demande revient à
-    // DEMANDEE et la relance (mêmes clés d'idempotence) reprend sans doublon.
+    // fois tous les remboursements créés.
+    // Les clés d'idempotence de Stripe ne tiennent qu'environ 24 h : avant
+    // chaque création, on lit ce qui est déjà remboursé pour cette demande sur
+    // le PaymentIntent et on ne crée que le manquant (aucun doublon à la reprise).
     const parts = repartirSurVersements(approbation.montantCents, approbation.versements)
     let dernierRemboursementId: string | null = null
     for (const [i, part] of parts.entries()) {
       const versement = approbation.versements.find((v) => v.paiementId === part.paiementId)
       const paymentIntentId = versement ? await paymentIntentDuVersement(versement) : null
       if (!paymentIntentId) throw new Error(`Versement ${part.paiementId} sans PaymentIntent.`)
+
+      const existants = await remboursementsDeLaDemande(paymentIntentId, demandeId)
+      const dejaCents = existants.reduce((somme, r) => somme + r.amount, 0)
+      const resteCents = part.montantCents - dejaCents
+      if (resteCents <= 0) {
+        dernierRemboursementId = existants[0]?.id ?? dernierRemboursementId
+        continue
+      }
+      const cle = `remboursement-demande-${demandeId}-${part.paiementId}`
       const derniere = i === parts.length - 1
       const remboursement = await stripe().refunds.create(
         {
           payment_intent: paymentIntentId,
-          amount: part.montantCents,
+          amount: resteCents,
           metadata: derniere
             ? { demandeId: String(demandeId) }
             : { annulationVersementsDemandeId: String(demandeId) },
         },
-        { idempotencyKey: `remboursement-demande-${demandeId}-${part.paiementId}` },
+        { idempotencyKey: dejaCents > 0 ? `${cle}-reste-${resteCents}` : cle },
       )
       dernierRemboursementId = remboursement.id
     }
@@ -246,17 +264,36 @@ async function approuverAnnulationVersements(demandeId: number): Promise<Resulta
     }
   } catch (erreur) {
     console.error(`Annulation des versements de la demande ${demandeId} en échec`, erreur)
-    await prisma.demandeRemboursement.updateMany({
-      where: { demandeId, statut: "APPROUVEE", stripeRefundId: null },
-      data: { statut: "DEMANDEE", traiteLe: null },
-    })
-    return { ok: false, message: messageEchecStripe(erreur) }
+    if (!abonnementAnnule) {
+      await prisma.demandeRemboursement.updateMany({
+        where: { demandeId, statut: "APPROUVEE", stripeRefundId: null },
+        data: { statut: "DEMANDEE", traiteLe: null },
+      })
+      return { ok: false, message: messageEchecStripe(erreur) }
+    }
+    return {
+      ok: false,
+      message: `L'abonnement est annulé, mais les remboursements ne sont pas terminés : la demande reste approuvée. Cliquez à nouveau sur « Reprendre le remboursement » (seul le montant manquant sera remboursé). ${messageEchecStripe(erreur)}`,
+    }
   }
   return {
     ok: true,
     message:
       "Abonnement annulé et remboursement envoyé à Stripe. Les places seront libérées dès la confirmation de Stripe.",
   }
+}
+
+// Remboursements déjà créés chez Stripe pour cette demande sur ce PaymentIntent
+// (les échoués ou annulés ne comptent pas), les plus récents d'abord.
+async function remboursementsDeLaDemande(paymentIntentId: string, demandeId: number) {
+  const liste = await stripe().refunds.list({ payment_intent: paymentIntentId, limit: 100 })
+  const id = String(demandeId)
+  return liste.data.filter(
+    (r) =>
+      r.status !== "failed" &&
+      r.status !== "canceled" &&
+      (r.metadata?.demandeId === id || r.metadata?.annulationVersementsDemandeId === id),
+  )
 }
 
 // PaymentIntent d'un versement : enregistré pour le premier (Checkout), lu
@@ -276,7 +313,7 @@ function approuverVersementsDansLaBase(demandeId: number) {
   return prisma.$transaction(async (tx) => {
     const lue = await tx.demandeRemboursement.findUnique({
       where: { demandeId },
-      select: { commandeId: true, inscriptionId: true },
+      select: { commandeId: true, inscriptionId: true, statut: true, stripeRefundId: true },
     })
     if (!lue) return null
     await verrouillerCommandeEtInscription(tx, lue.commandeId, lue.inscriptionId)
@@ -290,7 +327,9 @@ function approuverVersementsDansLaBase(demandeId: number) {
       },
       data: { statut: "APPROUVEE", traiteLe: new Date() },
     })
-    if (count === 0) return null
+    // Reprise : déjà APPROUVEE (abonnement annulé) sans remboursement enregistré.
+    const reprise = count === 0 && lue.statut === "APPROUVEE" && lue.stripeRefundId === null
+    if (count === 0 && !reprise) return null
 
     const demande = await tx.demandeRemboursement.findUniqueOrThrow({
       where: { demandeId },
@@ -314,6 +353,7 @@ function approuverVersementsDansLaBase(demandeId: number) {
       },
     })
     return {
+      reprise,
       montantCents: demande.montantCents,
       subscriptionId: demande.commande.stripeSubscriptionId,
       versements: demande.commande.paiements,

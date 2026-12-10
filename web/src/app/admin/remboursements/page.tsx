@@ -99,6 +99,18 @@ export default async function Page({ searchParams }: PageProps<"/admin/rembourse
                     />
                   </div>
                 )}
+                {d.statut === "APPROUVEE" && d.commande.modePaiement === "VERSEMENTS_MENSUELS" && d.stripeRefundId === null && (
+                  <div className="mt-6 flex flex-wrap justify-end gap-4 sm:gap-8">
+                    <p className="grow texte-corps-taille">
+                      Abonnement annulé, remboursement à reprendre : seul le montant manquant sera remboursé.
+                    </p>
+                    <BoutonTraitement
+                      libelle="Reprendre le remboursement"
+                      action={approuver.bind(null, d.demandeId)}
+                      confirmation={`Reprendre le remboursement de ${formaterMontant(d.montantCents)} à ${d.commande.compte.prenom} ${d.commande.compte.nom} ? Seul le montant manquant sera remboursé.`}
+                    />
+                  </div>
+                )}
                 {d.statut === "DEMANDEE" && (
                   <FormulaireRemboursementManuel
                     libelle="Déjà remboursée dans le tableau de bord Stripe ?"
