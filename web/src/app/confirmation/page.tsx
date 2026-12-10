@@ -41,7 +41,8 @@ export default async function Page({ searchParams }: PageProps<"/confirmation">)
           <Echeancier paiements={commande.paiements} />
         )}
         <p className="mt-4 texte-corps-taille">
-          Vos inscriptions sont confirmées. Un reçu détaillé est envoyé par courriel à{" "}
+          Vos inscriptions sont confirmées. Votre reçu peut être consulté ci-dessous; un courriel de reçu peut aussi
+          être envoyé à{" "}
           <span className="font-bold break-all">{compte.email}</span>.
         </p>
         <LiensRecus paiements={commande.paiements} />
