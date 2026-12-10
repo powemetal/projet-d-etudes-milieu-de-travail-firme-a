@@ -5,6 +5,7 @@ import { z } from "zod";
 import { formaterMontant } from "@/lib/catalogue";
 import { lireCommandeDeSession, type CommandePayeeDetail } from "@/lib/commande.serveur";
 import { obtenirCompteCourant } from "@/lib/compte.serveur";
+import { ouvrirRecu } from "@/app/espace-client/commandes/actions";
 import Rafraichissement from "./Rafraichissement";
 
 export const metadata: Metadata = { title: "Confirmation de paiement" };
@@ -43,6 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/confirmation">)
           Vos inscriptions sont confirmées. Un reçu détaillé est envoyé par courriel à{" "}
           <span className="font-bold break-all">{compte.email}</span>.
         </p>
+        <LiensRecus paiements={commande.paiements} />
       </Gabarit>
     );
   }
@@ -173,6 +175,24 @@ function Echeancier({ paiements }: { paiements: CommandePayeeDetail["paiements"]
         les prélèvements s&apos;arrêtent.
       </p>
     </section>
+  );
+}
+
+// US-10 : lien vers le reçu Stripe des versements déjà payés (plan B si le
+// courriel n'arrive pas, notamment en mode test).
+function LiensRecus({ paiements }: { paiements: CommandePayeeDetail["paiements"] }) {
+  const payes = paiements.filter((p) => p.recuDisponible);
+  if (payes.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-4 texte-corps-taille">
+      {payes.map((p) => (
+        <form key={p.paiementId} action={ouvrirRecu.bind(null, p.paiementId)}>
+          <button type="submit" className="font-bold underline">
+            Voir le reçu ({formaterMontant(p.montantCents)})
+          </button>
+        </form>
+      ))}
+    </div>
   );
 }
 
