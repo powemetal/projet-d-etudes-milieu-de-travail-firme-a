@@ -1,6 +1,10 @@
+import { z } from "zod"
 import { prisma } from "@/lib/db"
 import { Prisma } from "@/generated/prisma/client"
+import { schemaMotif } from "@/lib/demande-remboursement.serveur"
+import { montantPayeInscription } from "@/lib/remboursement"
 import { stripe } from "@/lib/stripe"
+import { dollarsEnCents } from "@/lib/validation/cours"
 
 type Tx = Prisma.TransactionClient
 
@@ -172,15 +176,40 @@ function approuverDansLaBase(demandeId: number) {
   })
 }
 
+// Même ordre de verrous que les webhooks : la commande, puis l'inscription.
+async function verrouillerCommandeEtInscription(tx: Tx, commandeId: number, inscriptionId: number) {
+  await tx.$queryRaw`SELECT 1 FROM "Commande" WHERE "commandeId" = ${commandeId} FOR UPDATE`
+  await tx.$queryRaw`SELECT 1 FROM "InscriptionEleve" WHERE "inscriptionId" = ${inscriptionId} FOR UPDATE`
+}
+
+// Inscription REMBOURSEE (la place se libère : seules CONFIRMEE et
+// EN_ATTENTE_PAIEMENT occupent une place), commande REMBOURSEE si toutes ses
+// inscriptions sont REMBOURSEE ou ANNULEE. Verrous déjà pris par l'appelant.
+async function libererInscriptionRemboursee(tx: Tx, commandeId: number, inscriptionId: number) {
+  await tx.inscriptionEleve.update({
+    where: { inscriptionId },
+    data: { statut: "REMBOURSEE" },
+  })
+  const encoreActives = await tx.inscriptionEleve.count({
+    where: { commandeId, statut: { notIn: ["REMBOURSEE", "ANNULEE"] } },
+  })
+  if (encoreActives === 0) {
+    await tx.commande.update({
+      where: { commandeId },
+      data: { statut: "REMBOURSEE" },
+    })
+  }
+}
+
 // #78 : un remboursement Stripe lié à une demande (metadata.demandeId) est
-// confirmé. Demande et inscription REMBOURSEE (la place se libère : seules
-// CONFIRMEE et EN_ATTENTE_PAIEMENT occupent une place), commande REMBOURSEE si
-// toutes ses inscriptions sont REMBOURSEE ou ANNULEE. Retourne false si rien
-// n'a changé (demande inconnue ou déjà remboursée).
+// confirmé : demande REMBOURSEE, puis libererInscriptionRemboursee. Aussi
+// appelé pour une demande remboursée à la main dans Stripe (#148) :
+// stripeRefundId null garde la référence déjà enregistrée. Retourne false si
+// rien n'a changé (demande inconnue ou déjà remboursée).
 export async function marquerDemandeRemboursee(
   tx: Tx,
   demandeId: number,
-  stripeRefundId: string,
+  stripeRefundId: string | null,
 ): Promise<boolean> {
   const demande = await tx.demandeRemboursement.findUnique({
     where: { demandeId },
@@ -188,29 +217,218 @@ export async function marquerDemandeRemboursee(
   })
   if (!demande || demande.statut === "REMBOURSEE") return false
 
-  // Même ordre de verrous que les autres webhooks : la commande, puis l'inscription.
-  await tx.$queryRaw`SELECT 1 FROM "Commande" WHERE "commandeId" = ${demande.commandeId} FOR UPDATE`
-  await tx.$queryRaw`SELECT 1 FROM "InscriptionEleve" WHERE "inscriptionId" = ${demande.inscriptionId} FOR UPDATE`
+  await verrouillerCommandeEtInscription(tx, demande.commandeId, demande.inscriptionId)
 
   const maintenant = new Date()
   await tx.demandeRemboursement.update({
     where: { demandeId },
-    data: { statut: "REMBOURSEE", stripeRefundId, traiteLe: demande.traiteLe ?? maintenant },
+    data: {
+      statut: "REMBOURSEE",
+      ...(stripeRefundId !== null && { stripeRefundId }),
+      traiteLe: demande.traiteLe ?? maintenant,
+    },
   })
-  await tx.inscriptionEleve.update({
-    where: { inscriptionId: demande.inscriptionId },
-    data: { statut: "REMBOURSEE" },
-  })
-  const encoreActives = await tx.inscriptionEleve.count({
-    where: { commandeId: demande.commandeId, statut: { notIn: ["REMBOURSEE", "ANNULEE"] } },
-  })
-  if (encoreActives === 0) {
-    await tx.commande.update({
-      where: { commandeId: demande.commandeId },
-      data: { statut: "REMBOURSEE" },
-    })
-  }
+  await libererInscriptionRemboursee(tx, demande.commandeId, demande.inscriptionId)
   return true
+}
+
+// --- #148 : remboursement fait à la main dans le tableau de bord Stripe ---
+// Le webhook charge.refunded ignore un remboursement sans metadata.demandeId :
+// il ne peut pas savoir quelle inscription il vise. L'admin l'enregistre ici.
+
+const STATUTS_COMMANDE_REMBOURSABLE = ["PAYEE", "EN_COURS_VERSEMENTS", "EN_RETARD"] as const
+
+const schemaReferenceStripe = z
+  .string()
+  .trim()
+  .transform((s) => (s === "" ? null : s))
+  .pipe(z.string().regex(/^re_[A-Za-z0-9]+$/, "La référence Stripe doit commencer par « re_ ».").nullable())
+
+export const schemaRemboursementManuel = z.object({
+  inscriptionId: z.coerce.number({ error: "Inscription invalide." }).int("Inscription invalide.").positive("Inscription invalide."),
+  montant: z
+    .string({ error: "Le montant est obligatoire." })
+    .transform((s, ctx) => {
+      const cents = dollarsEnCents(s)
+      if (cents === null || cents <= 0) {
+        ctx.addIssue({ code: "custom", message: "Montant invalide (ex. 125,50)." })
+        return z.NEVER
+      }
+      return cents
+    }),
+  motif: schemaMotif,
+  referenceStripe: schemaReferenceStripe.optional().transform((r) => r ?? null),
+})
+
+export const schemaReferenceManuelle = z.object({
+  referenceStripe: schemaReferenceStripe.optional().transform((r) => r ?? null),
+})
+
+function estReferenceDejaUtilisee(erreur: unknown): boolean {
+  return erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === "P2002"
+}
+
+const MESSAGE_REFERENCE_UTILISEE = "Cette référence Stripe est déjà enregistrée pour un autre remboursement."
+const MESSAGE_ECHEC_BASE = "Le remboursement n'a pas pu être enregistré. Rien n'a été modifié : réessayez."
+
+// Commande trouvée par son numéro, avec ses inscriptions encore confirmées et
+// le montant payé de chacune (snapshot RM-08, jamais le prix actuel du cours).
+export async function lireCommandePourRemboursementManuel(numero: string) {
+  const commande = await prisma.commande.findUnique({
+    where: { numero },
+    select: {
+      commandeId: true,
+      numero: true,
+      statut: true,
+      modePaiement: true,
+      compte: { select: { prenom: true, nom: true, email: true } },
+      inscriptions: {
+        where: { statut: "CONFIRMEE" },
+        orderBy: { inscriptionId: "asc" },
+        select: {
+          inscriptionId: true,
+          nomCoursSnapshot: true,
+          prixInscriptionCents: true,
+          rabaisCents: true,
+          tpsCents: true,
+          tvqCents: true,
+          eleve: { select: { prenom: true, nom: true } },
+          demandesRemboursement: {
+            where: { statut: { in: ["DEMANDEE", "APPROUVEE"] } },
+            select: { demandeId: true },
+          },
+        },
+      },
+    },
+  })
+  if (!commande) return null
+  return {
+    ...commande,
+    remboursable: (STATUTS_COMMANDE_REMBOURSABLE as readonly string[]).includes(commande.statut),
+    inscriptions: commande.inscriptions.map(({ demandesRemboursement, ...i }) => ({
+      inscriptionId: i.inscriptionId,
+      nomCoursSnapshot: i.nomCoursSnapshot,
+      eleve: i.eleve,
+      montantPayeCents: montantPayeInscription(i),
+      demandeEnCours: demandesRemboursement.length > 0,
+    })),
+  }
+}
+
+// Enregistre un remboursement fait dans Stripe pour une inscription sans
+// demande : une DemandeRemboursement REMBOURSEE garde la trace (montant, motif
+// de l'admin, référence re_…), puis la place est libérée. Tout est revérifié
+// sous verrou. Les appelants vérifient le rôle ADMIN.
+export async function enregistrerRemboursementManuel(entree: {
+  inscriptionId: unknown
+  montant: unknown
+  motif: unknown
+  referenceStripe?: unknown
+}): Promise<ResultatTraitement> {
+  const donnees = schemaRemboursementManuel.safeParse(entree)
+  if (!donnees.success) {
+    return { ok: false, message: donnees.error.issues[0]?.message ?? "Remboursement invalide." }
+  }
+  const { inscriptionId, montant: montantCents, motif, referenceStripe } = donnees.data
+
+  try {
+    return await prisma.$transaction(async (tx): Promise<ResultatTraitement> => {
+      const lue = await tx.inscriptionEleve.findUnique({
+        where: { inscriptionId },
+        select: { commandeId: true },
+      })
+      if (!lue) return { ok: false, message: "Cette inscription est introuvable." }
+      await verrouillerCommandeEtInscription(tx, lue.commandeId, inscriptionId)
+
+      const inscription = await tx.inscriptionEleve.findUniqueOrThrow({
+        where: { inscriptionId },
+        select: {
+          statut: true,
+          commandeId: true,
+          prixInscriptionCents: true,
+          rabaisCents: true,
+          tpsCents: true,
+          tvqCents: true,
+          commande: { select: { statut: true } },
+          demandesRemboursement: {
+            where: { statut: { in: ["DEMANDEE", "APPROUVEE"] } },
+            select: { demandeId: true },
+          },
+        },
+      })
+      if (
+        inscription.statut !== "CONFIRMEE" ||
+        !(STATUTS_COMMANDE_REMBOURSABLE as readonly string[]).includes(inscription.commande.statut)
+      ) {
+        return { ok: false, message: "Cette inscription n'est plus active : rien à enregistrer." }
+      }
+      if (inscription.demandesRemboursement.length > 0) {
+        return {
+          ok: false,
+          message:
+            "Une demande du parent est déjà en cours pour cette inscription : traitez-la dans la liste des demandes.",
+        }
+      }
+      const payeCents = montantPayeInscription(inscription)
+      if (montantCents > payeCents) {
+        return { ok: false, message: "Le montant dépasse le montant payé pour cette inscription." }
+      }
+
+      await tx.demandeRemboursement.create({
+        data: {
+          commandeId: inscription.commandeId,
+          inscriptionId,
+          motif,
+          montantCents,
+          statut: "REMBOURSEE",
+          traiteLe: new Date(),
+          stripeRefundId: referenceStripe,
+        },
+      })
+      await libererInscriptionRemboursee(tx, inscription.commandeId, inscriptionId)
+      return { ok: true, message: "Remboursement enregistré : la place est libérée." }
+    })
+  } catch (erreur) {
+    if (estReferenceDejaUtilisee(erreur)) return { ok: false, message: MESSAGE_REFERENCE_UTILISEE }
+    console.error(`Remboursement manuel de l'inscription ${inscriptionId} : transaction annulée`, erreur)
+    return { ok: false, message: MESSAGE_ECHEC_BASE }
+  }
+}
+
+// Demande DEMANDEE remboursée à la main dans Stripe (ex. commande sans
+// PaymentIntent, que approuverDemande ne peut pas rembourser).
+export async function marquerDemandeRembourseeManuellement(
+  demandeId: number,
+  entree: { referenceStripe?: unknown },
+): Promise<ResultatTraitement> {
+  const donnees = schemaReferenceManuelle.safeParse(entree)
+  if (!donnees.success) {
+    return { ok: false, message: donnees.error.issues[0]?.message ?? "Référence invalide." }
+  }
+  try {
+    return await prisma.$transaction(async (tx): Promise<ResultatTraitement> => {
+      const lue = await tx.demandeRemboursement.findUnique({
+        where: { demandeId },
+        select: { commandeId: true, inscriptionId: true },
+      })
+      if (!lue) return { ok: false, message: MESSAGE_DEJA_TRAITEE }
+      await verrouillerCommandeEtInscription(tx, lue.commandeId, lue.inscriptionId)
+
+      const demande = await tx.demandeRemboursement.findUniqueOrThrow({
+        where: { demandeId },
+        select: { statut: true, inscription: { select: { statut: true } } },
+      })
+      if (demande.statut !== "DEMANDEE" || demande.inscription.statut !== "CONFIRMEE") {
+        return { ok: false, message: MESSAGE_DEJA_TRAITEE }
+      }
+      await marquerDemandeRemboursee(tx, demandeId, donnees.data.referenceStripe)
+      return { ok: true, message: "Remboursement enregistré : la place est libérée." }
+    })
+  } catch (erreur) {
+    if (estReferenceDejaUtilisee(erreur)) return { ok: false, message: MESSAGE_REFERENCE_UTILISEE }
+    console.error(`Remboursement manuel de la demande ${demandeId} : transaction annulée`, erreur)
+    return { ok: false, message: MESSAGE_ECHEC_BASE }
+  }
 }
 
 // Identifiant de demande lu dans les métadonnées d'un remboursement Stripe.
