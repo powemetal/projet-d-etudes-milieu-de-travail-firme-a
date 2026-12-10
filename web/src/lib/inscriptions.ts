@@ -1,4 +1,4 @@
-import type { Prisma, StatutInscription } from "@/generated/prisma/client"
+import type { Prisma } from "@/generated/prisma/client"
 
 // Une inscription occupe une place si elle est confirmée, ou en attente de
 // paiement dans une commande passée à la caisse et pas encore expirée (RM-02),
@@ -15,9 +15,3 @@ export function filtreOccupeUnePlace(maintenant: Date): Prisma.InscriptionEleveW
     ],
   }
 }
-
-// Une inscription « active » occupe une place : ni annulée ni remboursée.
-export const STATUTS_INSCRIPTION_ACTIVE: StatutInscription[] = [
-  "EN_ATTENTE_PAIEMENT",
-  "CONFIRMEE",
-]
