@@ -90,7 +90,8 @@ Le site compte trois types d'utilisateurs. Une même personne peut en avoir plus
   - 85 % de 6 jours avant jusqu'à 14 jours après le début ;
   - aucun remboursement après ce délai.
 
-  La demande est traitée par l'administration (section 2.3). Pour une commande en versements, le parent s'adresse au secrétariat.
+  La demande est traitée par l'administration (section 2.3).
+- **Demander l'annulation de mes versements** (commandes en versements mensuels), avec un motif : le parent ne peut pas arrêter lui-même ses versements. Le montant affiché est le remboursement prévu sur les versements **déjà payés**, selon la même politique (100 %, 85 % ou rien). Une seule demande par commande. Les versements continuent tant que l'administration n'a pas approuvé la demande ; une fois approuvée, les versements suivants sont annulés et toutes les inscriptions de la commande sont libérées.
 
 <p align="center">
   <img src="images/livraison/parent-05-commandes.png" alt="« Mes commandes » : échéancier des versements et lien vers le reçu" width="600"><br>
@@ -146,7 +147,9 @@ Le menu **Administration** donne accès à ces pages :
 
 - Liste des demandes des parents, avec l'élève, le cours, le parent, le motif et le montant calculé.
 - **Approuver** rembourse le montant par Stripe. La place est libérée dès que Stripe confirme le remboursement. **Refuser** ne change rien à l'inscription.
-- **Déjà remboursée dans le tableau de bord Stripe ?** Pour un remboursement fait directement dans Stripe (par exemple pour une commande en versements), retrouver la commande par son numéro et cliquer sur **Enregistrer un remboursement pour cette inscription**. L'inscription est alors marquée remboursée et la place est libérée.
+- **Annulation de versements** : **Approuver** arrête les versements suivants, puis rembourse la part déjà payée, répartie sur les versements encaissés. Les places sont libérées quand le dernier remboursement est confirmé. **Refuser** laisse les versements continuer normalement.
+- Si Stripe échoue au milieu d'une annulation de versements, la demande reste approuvée et affiche **Reprendre le remboursement** : ce bouton termine le remboursement sans rembourser deux fois ce qui l'a déjà été. **Refuser** n'est plus possible à ce stade, car les versements sont déjà arrêtés.
+- **Déjà remboursée dans le tableau de bord Stripe ?** Pour un remboursement fait directement dans Stripe, retrouver la commande par son numéro et cliquer sur **Enregistrer un remboursement pour cette inscription**. L'inscription est alors marquée remboursée et la place est libérée.
 
 <p align="center">
   <img src="images/livraison/admin-02-remboursements.png" alt="Une demande de remboursement à traiter" width="560"><br>
