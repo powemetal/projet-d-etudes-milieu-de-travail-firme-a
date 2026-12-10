@@ -73,7 +73,7 @@ export default async function TableauDeBord() {
           Commandes en retard depuis plus de {DELAI_GRACE_JOURS} jours
         </h2>
         <p className="mt-1">
-          Période de grâce terminée (RM-05) : à suivre avec le parent. Aucune suspension
+          Période de grâce terminée : à suivre avec le parent. Aucune suspension
           n&apos;est automatique.
         </p>
         <TableauRetards retards={horsGrace} vide="Aucune commande en retard depuis plus de 7 jours." />
