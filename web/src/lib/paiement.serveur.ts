@@ -11,19 +11,30 @@ import type Stripe from "stripe"
 // Client Stripe du compte (stripeCustomerId), créé au premier paiement. Seul le
 // courriel est transmis (Loi 25). Si deux paiements se croisent, le premier
 // identifiant enregistré est conservé.
-async function obtenirClientStripe(compte: { compteId: number; email: string }): Promise<string> {
+// #150 : un identifiant enregistré peut ne plus être utilisable : client créé en
+// mode test alors que la clé est maintenant sk_live_ (#143), ou client supprimé
+// dans le tableau de bord Stripe. Il est alors remplacé par un nouveau client du
+// mode courant, sinon Checkout échouerait (« No such customer »).
+export async function obtenirClientStripe(compte: {
+  compteId: number
+  email: string
+}): Promise<string> {
   const existant = await prisma.compteUtilisateur.findUniqueOrThrow({
     where: { compteId: compte.compteId },
     select: { stripeCustomerId: true },
   })
-  if (existant.stripeCustomerId) return existant.stripeCustomerId
+  if (existant.stripeCustomerId && (await clientStripeUtilisable(existant.stripeCustomerId))) {
+    return existant.stripeCustomerId
+  }
 
   const client = await stripe().customers.create({
     email: compte.email,
     metadata: { compteId: String(compte.compteId) },
   })
+  // Remplace seulement la valeur lue (null, ou l'identifiant inutilisable) : si
+  // un autre paiement a déjà enregistré un client entre-temps, il est gardé.
   await prisma.compteUtilisateur.updateMany({
-    where: { compteId: compte.compteId, stripeCustomerId: null },
+    where: { compteId: compte.compteId, stripeCustomerId: existant.stripeCustomerId },
     data: { stripeCustomerId: client.id },
   })
   const enregistre = await prisma.compteUtilisateur.findUniqueOrThrow({
@@ -31,6 +42,19 @@ async function obtenirClientStripe(compte: { compteId: number; email: string }):
     select: { stripeCustomerId: true },
   })
   return enregistre.stripeCustomerId ?? client.id
+}
+
+// #150 : le client existe-t-il dans le mode de la clé courante ? Introuvable
+// (resource_missing, p. ex. client du mode test lu avec sk_live_) ou supprimé :
+// non. Toute autre erreur (panne, clé invalide) remonte sans rien modifier.
+async function clientStripeUtilisable(customerId: string): Promise<boolean> {
+  try {
+    const client = await stripe().customers.retrieve(customerId)
+    return !client.deleted
+  } catch (e) {
+    if ((e as { code?: string }).code === "resource_missing") return false
+    throw e
+  }
 }
 
 // #66, #70 : crée la session Stripe Checkout d'une commande que
