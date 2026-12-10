@@ -215,21 +215,33 @@ async function approuverAnnulationVersements(demandeId: number): Promise<Resulta
         if ((erreur as { statusCode?: number } | null)?.statusCode !== 404) throw erreur
       }
     }
-    let premierRemboursementId: string | null = null
-    for (const part of repartirSurVersements(approbation.montantCents, approbation.versements)) {
+    // Le webhook charge.refunded ne réagit qu'à metadata.demandeId : seul le
+    // DERNIER remboursement la porte. Les places ne sont donc libérées qu'une
+    // fois tous les remboursements créés; si l'un échoue, la demande revient à
+    // DEMANDEE et la relance (mêmes clés d'idempotence) reprend sans doublon.
+    const parts = repartirSurVersements(approbation.montantCents, approbation.versements)
+    let dernierRemboursementId: string | null = null
+    for (const [i, part] of parts.entries()) {
       const versement = approbation.versements.find((v) => v.paiementId === part.paiementId)
       const paymentIntentId = versement ? await paymentIntentDuVersement(versement) : null
       if (!paymentIntentId) throw new Error(`Versement ${part.paiementId} sans PaymentIntent.`)
+      const derniere = i === parts.length - 1
       const remboursement = await stripe().refunds.create(
-        { payment_intent: paymentIntentId, amount: part.montantCents, metadata: { demandeId: String(demandeId) } },
+        {
+          payment_intent: paymentIntentId,
+          amount: part.montantCents,
+          metadata: derniere
+            ? { demandeId: String(demandeId) }
+            : { annulationVersementsDemandeId: String(demandeId) },
+        },
         { idempotencyKey: `remboursement-demande-${demandeId}-${part.paiementId}` },
       )
-      premierRemboursementId ??= remboursement.id
+      dernierRemboursementId = remboursement.id
     }
-    if (premierRemboursementId) {
+    if (dernierRemboursementId) {
       await prisma.demandeRemboursement.updateMany({
         where: { demandeId, stripeRefundId: null },
-        data: { stripeRefundId: premierRemboursementId },
+        data: { stripeRefundId: dernierRemboursementId },
       })
     }
   } catch (erreur) {

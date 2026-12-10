@@ -156,7 +156,7 @@ describe("approuverDemande : annulation de versements (#146, RM-06)", () => {
     expect(subscriptions.cancel).toHaveBeenCalledWith("sub_1", {}, { idempotencyKey: "annulation-demande-7" })
     expect(refunds.create).toHaveBeenNthCalledWith(
       1,
-      { payment_intent: "pi_facture", amount: 3833, metadata: { demandeId: "7" } },
+      { payment_intent: "pi_facture", amount: 3833, metadata: { annulationVersementsDemandeId: "7" } },
       { idempotencyKey: "remboursement-demande-7-2" },
     )
     expect(refunds.create).toHaveBeenNthCalledWith(
@@ -177,12 +177,46 @@ describe("approuverDemande : annulation de versements (#146, RM-06)", () => {
     expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null })
   })
 
+  it("2e remboursement en échec après le 1er : aucun remboursement ne porte demandeId (places non libérées), relance sans doublon", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    refunds.create
+      .mockResolvedValueOnce({ id: "re_a" })
+      .mockRejectedValueOnce(Object.assign(new Error("panne"), { statusCode: 500 }))
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null, stripeRefundId: null })
+    // Le 1er remboursement n'a pas de metadata.demandeId : le webhook l'ignore.
+    expect(refunds.create.mock.calls[0][0].metadata).toEqual({ annulationVersementsDemandeId: "7" })
+
+    // Relance : mêmes clés d'idempotence, donc Stripe renvoie le 1er remboursement.
+    const r2 = await approuverDemande(7)
+    expect(r2.ok).toBe(true)
+    const cles = refunds.create.mock.calls.map((c) => c[1].idempotencyKey)
+    expect(cles).toEqual([
+      "remboursement-demande-7-2",
+      "remboursement-demande-7-1",
+      "remboursement-demande-7-2",
+      "remboursement-demande-7-1",
+    ])
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", stripeRefundId: "re_1" })
+  })
+
   it("n'annule rien si la demande n'est plus approuvable", async () => {
     etat.remboursable = false
     const r = await approuverDemande(7)
     expect(r.ok).toBe(false)
     expect(subscriptions.cancel).not.toHaveBeenCalled()
     expect(refunds.create).not.toHaveBeenCalled()
+  })
+
+  it("refus : la demande passe REFUSEE sans toucher à l'abonnement ni aux versements", async () => {
+    const r = await refuserDemande(7)
+    expect(r.ok).toBe(true)
+    expect(etat.demande!.statut).toBe("REFUSEE")
+    expect(subscriptions.cancel).not.toHaveBeenCalled()
+    expect(refunds.create).not.toHaveBeenCalled()
+    expect(tx.inscriptionEleve.update).not.toHaveBeenCalled()
+    expect(tx.commande.update).not.toHaveBeenCalled()
   })
 
   it("le webhook libère toutes les inscriptions de la commande", async () => {

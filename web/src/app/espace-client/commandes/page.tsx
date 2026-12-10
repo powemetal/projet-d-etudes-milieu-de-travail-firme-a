@@ -151,7 +151,9 @@ function CarteCommande({
         {versements ? "Versements mensuels" : "Paiement"}
       </h3>
       <ul className="mt-2 flex flex-col gap-2 texte-corps-taille">
-        {c.paiements.map((p, index) => (
+        {c.paiements
+          .filter((p) => !(versements && c.statut === "REMBOURSEE" && p.statut === "EN_ATTENTE"))
+          .map((p, index) => (
           <li key={p.paiementId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span>
               {versements ? `Versement ${index + 1} — ` : ""}
