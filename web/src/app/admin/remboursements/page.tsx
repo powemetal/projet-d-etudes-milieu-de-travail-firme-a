@@ -1,11 +1,16 @@
 import type { Metadata } from "next"
-import { classeCarte } from "@/components/styles-cartes"
+import { z } from "zod"
+import { classeBoutonClair, classeCarte, classeChamp, classeLibelleChamp } from "@/components/styles-cartes"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { formaterMontant } from "@/lib/catalogue"
 import { libelleStatutDemande } from "@/lib/remboursement"
-import { listerDemandesRemboursement } from "@/lib/remboursement-admin.serveur"
-import { approuver, refuser } from "./actions"
+import {
+  lireCommandePourRemboursementManuel,
+  listerDemandesRemboursement,
+} from "@/lib/remboursement-admin.serveur"
+import { approuver, enregistrerManuel, marquerRemboursee, refuser } from "./actions"
 import BoutonTraitement from "./BoutonTraitement"
+import FormulaireRemboursementManuel from "./FormulaireRemboursementManuel"
 
 export const metadata: Metadata = { title: "Remboursements" }
 export const dynamic = "force-dynamic"
@@ -14,11 +19,18 @@ const formatDate = new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeZ
 // dateDebutSession est une colonne @db.Date : la lire en UTC pour garder le bon jour.
 const formatJour = new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeZone: "UTC" })
 
+// #148 : numéro de commande recherché (?commande=...), tel qu'affiché au parent.
+const schemaNumero = z.string().trim().min(1).max(50)
+
 // US-12 (#77). Rôle ADMIN vérifié dans la page même : le layout /admin ne
 // suffit pas, il n'est pas réexécuté à chaque navigation (#133, Loi 25).
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<"/admin/remboursements">) {
   await exigerAdmin()
-  const demandes = await listerDemandesRemboursement()
+  const numero = schemaNumero.safeParse((await searchParams).commande)
+  const [demandes, commande] = await Promise.all([
+    listerDemandesRemboursement(),
+    numero.success ? lireCommandePourRemboursementManuel(numero.data) : null,
+  ])
 
   return (
     <div className="flex flex-col gap-10">
@@ -74,11 +86,87 @@ export default async function Page() {
                     />
                   </div>
                 )}
+                {d.statut === "DEMANDEE" && (
+                  <FormulaireRemboursementManuel
+                    libelle="Déjà remboursée dans le tableau de bord Stripe ?"
+                    action={marquerRemboursee.bind(null, d.demandeId)}
+                    confirmation="Confirmer que ce remboursement a déjà été fait dans Stripe ? La place sera libérée, sans nouveau remboursement."
+                  />
+                )}
               </article>
             </li>
           ))}
         </ul>
       )}
+
+      <section aria-labelledby="titre-manuel" className="flex flex-col gap-6">
+        <h2 id="titre-manuel" className="texte-titre-1 text-SP1">
+          Remboursement fait dans Stripe
+        </h2>
+        <p className="texte-corps-italique text-SP1">
+          Un remboursement fait directement dans le tableau de bord Stripe (commande en versements, par
+          exemple) ne libère pas la place : enregistrez-le ici avec le numéro de commande.
+        </p>
+        <form method="get" className={`${classeCarte} flex flex-wrap items-end gap-4`}>
+          <label className={`${classeLibelleChamp} grow`}>
+            Numéro de commande
+            <input
+              name="commande"
+              required
+              defaultValue={numero.success ? numero.data : ""}
+              autoComplete="off"
+              className={classeChamp}
+            />
+          </label>
+          <button type="submit" className={classeBoutonClair}>
+            Rechercher
+          </button>
+        </form>
+
+        {numero.success && !commande && (
+          <p role="alert" className="text-center texte-corps-italique text-SP1">
+            Aucune commande ne porte le numéro {numero.data}.
+          </p>
+        )}
+        {commande && (
+          <article className={classeCarte}>
+            <h3 className="texte-titre-2">
+              Commande {commande.numero} • {commande.compte.prenom} {commande.compte.nom} ({commande.compte.email})
+            </h3>
+            {commande.modePaiement === "VERSEMENTS_MENSUELS" && commande.remboursable && (
+              <p className="mt-2 font-bold">
+                Commande en versements : arrêtez aussi l&apos;abonnement dans Stripe, sinon les prochains
+                versements seront prélevés.
+              </p>
+            )}
+            {!commande.remboursable || commande.inscriptions.length === 0 ? (
+              <p className="mt-4">Aucune inscription active dans cette commande.</p>
+            ) : (
+              <ul className="mt-4 flex flex-col gap-6">
+                {commande.inscriptions.map((i) => (
+                  <li key={i.inscriptionId}>
+                    <p className="font-bold">
+                      {i.eleve.prenom} {i.eleve.nom} • {i.nomCoursSnapshot} • payé{" "}
+                      {formaterMontant(i.montantPayeCents)}
+                    </p>
+                    {i.demandeEnCours ? (
+                      <p>Une demande du parent est en cours : traitez-la dans la liste ci-dessus.</p>
+                    ) : (
+                      <FormulaireRemboursementManuel
+                        libelle="Enregistrer un remboursement pour cette inscription"
+                        action={enregistrerManuel}
+                        inscriptionId={i.inscriptionId}
+                        montantMaxCents={i.montantPayeCents}
+                        confirmation={`Enregistrer le remboursement de ${i.eleve.prenom} ${i.eleve.nom} pour ${i.nomCoursSnapshot} ? L'inscription sera marquée remboursée et la place libérée.`}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        )}
+      </section>
     </div>
   )
 }
