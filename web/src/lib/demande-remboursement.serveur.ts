@@ -13,18 +13,20 @@ const STATUTS_DEMANDE_ACTIVE: StatutRemboursement[] = ["DEMANDEE", "APPROUVEE"]
 export const MESSAGE_INTROUVABLE = "Cette inscription est introuvable."
 
 // #50 : motif en texte libre, nettoyé (caractères de contrôle retirés, sauf les
-// sauts de ligne), de 5 à 500 caractères.
+// sauts de ligne), de 5 à 500 caractères. Réutilisé par l'admin (#148).
+export const schemaMotif = z
+  .string({ error: "Le motif est obligatoire." })
+  .transform((s) => s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim())
+  .pipe(
+    z
+      .string()
+      .min(5, "Le motif doit contenir au moins 5 caractères.")
+      .max(500, "Le motif doit contenir au plus 500 caractères."),
+  )
+
 export const schemaDemande = z.object({
   inscriptionId: z.coerce.number({ error: "Inscription invalide." }).int("Inscription invalide.").positive("Inscription invalide."),
-  motif: z
-    .string({ error: "Le motif est obligatoire." })
-    .transform((s) => s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim())
-    .pipe(
-      z
-        .string()
-        .min(5, "Le motif doit contenir au moins 5 caractères.")
-        .max(500, "Le motif doit contenir au plus 500 caractères."),
-    ),
+  motif: schemaMotif,
 })
 
 export type DemandeAffichee = {

@@ -378,8 +378,10 @@ async function annulerSessionExpiree(
 
 // #78 : charge.refunded. L'objet Charge ne contient plus ses remboursements
 // (API Stripe récente) : on les lit, puis on traite ceux qui portent une
-// demande (metadata.demandeId, ajoutée à l'approbation #77). Les autres (paiement
-// tardif remboursé d'office) sont ignorés : leur commande est déjà REMBOURSEE.
+// demande (metadata.demandeId, ajoutée à l'approbation #77). Les autres sont
+// ignorés : paiement tardif remboursé d'office (commande déjà REMBOURSEE), ou
+// remboursement fait à la main dans Stripe, que l'admin enregistre dans
+// /admin/remboursements (#148) faute de savoir quelle inscription il vise.
 async function enregistrerRemboursement(tx: Tx, charge: Stripe.Charge): Promise<ResultatWebhook> {
   const remboursements = await stripe().refunds.list({ charge: charge.id, limit: 100 })
   let traite = false
