@@ -116,6 +116,81 @@ export function evaluerDemande(i: InscriptionPourDemande, maintenant: Date): Eta
   return { possible: true, taux: r.taux, montantCents: r.montantCents }
 }
 
+// --- #146, RM-06 : demande d'annulation d'une commande en versements ---
+// Une seule demande par commande (elle arrête l'abonnement Stripe, donc toutes
+// les inscriptions). RM-07 est appliqué à chaque inscription sur sa part des
+// versements déjà payés (au prorata du total de la commande).
+
+export const MESSAGE_ANNULATION_NON_POSSIBLE =
+  "Cette commande ne peut pas faire l'objet d'une demande d'annulation en ligne."
+
+export type CommandePourAnnulation = {
+  statut: string
+  modePaiement: string
+  totalCents: number
+  // Somme des versements déjà payés (statut PAYE).
+  verseCents: number
+  inscriptions: {
+    statut: string
+    prixInscriptionCents: number
+    rabaisCents: number
+    tpsCents: number
+    tvqCents: number
+    cours: { dateDebutSession: Date }
+  }[]
+  // Demandes DEMANDEE ou APPROUVEE sur cette commande.
+  demandesActives: number
+}
+
+export type EtatAnnulation =
+  | { possible: true; montantCents: number; nbInscriptions: number }
+  | { possible: false; raison: "NON_REMBOURSABLE" | "DEJA_DEMANDEE" | "DELAI"; message: string }
+
+export function evaluerAnnulationVersements(c: CommandePourAnnulation, maintenant: Date): EtatAnnulation {
+  const actives = c.inscriptions.filter((i) => i.statut === "CONFIRMEE")
+  if (
+    c.modePaiement !== "VERSEMENTS_MENSUELS" ||
+    !["EN_COURS_VERSEMENTS", "EN_RETARD"].includes(c.statut) ||
+    actives.length === 0 ||
+    c.totalCents <= 0
+  ) {
+    return { possible: false, raison: "NON_REMBOURSABLE", message: MESSAGE_ANNULATION_NON_POSSIBLE }
+  }
+  if (c.demandesActives > 0) {
+    return { possible: false, raison: "DEJA_DEMANDEE", message: MESSAGE_DEJA_DEMANDEE }
+  }
+  let montantCents = 0
+  for (const i of actives) {
+    const partVerseeCents = Math.round((montantPayeInscription(i) * c.verseCents) / c.totalCents)
+    const r = calculerRemboursement(partVerseeCents, i.cours.dateDebutSession, maintenant)
+    if (r.admissible) montantCents += r.montantCents
+  }
+  // Les arrondis par inscription peuvent dépasser d'un cent ce qui a été versé.
+  montantCents = Math.min(montantCents, c.verseCents)
+  if (montantCents <= 0) {
+    return { possible: false, raison: "DELAI", message: MESSAGE_DELAI_DEPASSE }
+  }
+  return { possible: true, montantCents, nbInscriptions: actives.length }
+}
+
+// Répartit un remboursement sur les versements payés, du plus récent au plus
+// ancien, sans jamais dépasser le montant de chacun.
+export function repartirSurVersements(
+  montantCents: number,
+  versements: { paiementId: number; montantCents: number; dateEcheance: Date }[],
+): { paiementId: number; montantCents: number }[] {
+  let reste = montantCents
+  const parts: { paiementId: number; montantCents: number }[] = []
+  const recents = [...versements].sort((a, b) => b.dateEcheance.getTime() - a.dateEcheance.getTime())
+  for (const v of recents) {
+    if (reste <= 0) break
+    const part = Math.min(reste, v.montantCents)
+    if (part > 0) parts.push({ paiementId: v.paiementId, montantCents: part })
+    reste -= part
+  }
+  return parts
+}
+
 export function libelleStatutDemande(statut: string): string {
   switch (statut) {
     case "DEMANDEE":

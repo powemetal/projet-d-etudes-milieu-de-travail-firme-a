@@ -73,7 +73,7 @@ vi.mock("@/lib/db", () => {
       }),
       findUnique: vi.fn(async ({ where }: { where: { demandeId: number } }) => {
         const d = etat.demandes.find((x) => x.demandeId === where.demandeId)
-        return d && { ...d }
+        return d && { ...d, commande: { modePaiement: "UNIQUE" } }
       }),
       findUniqueOrThrow: vi.fn(async ({ where }: { where: { demandeId: number } }) => {
         const d = etat.demandes.find((x) => x.demandeId === where.demandeId)!
