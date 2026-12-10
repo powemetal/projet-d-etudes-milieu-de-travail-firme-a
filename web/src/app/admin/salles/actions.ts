@@ -9,6 +9,15 @@ import { schemaSalle } from "@/lib/validation/salle"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
 
+// Les places libres (catalogue, cours, tableau de bord) dépendent de
+// min(Cours.capacite, Salle.capacite) : toute modification de salle les touche.
+function rafraichirSalles() {
+  revalidatePath("/admin/salles")
+  revalidatePath("/cours")
+  revalidatePath("/admin/cours")
+  revalidatePath("/admin")
+}
+
 export async function creerSalle(
   _etat: EtatFormulaire,
   formData: FormData,
@@ -18,7 +27,7 @@ export async function creerSalle(
   if (!r.success) return erreursDe(r.error)
 
   await prisma.salle.create({ data: r.data })
-  revalidatePath("/admin/salles")
+  rafraichirSalles()
   redirect("/admin/salles")
 }
 
@@ -39,12 +48,7 @@ export async function modifierSalle(
   const resultat = await modifierSalleVerifiee(salleId, r.data)
   if (!resultat.ok) return resultat.etat
 
-  revalidatePath("/admin/salles")
-  // Les places libres (catalogue, cours, tableau de bord) dépendent de
-  // min(Cours.capacite, Salle.capacite) : les deux viennent de changer.
-  revalidatePath("/cours")
-  revalidatePath("/admin/cours")
-  revalidatePath("/admin")
+  rafraichirSalles()
   redirect(
     resultat.coursAjustes > 0
       ? `/admin/salles?coursAjustes=${resultat.coursAjustes}`
@@ -66,6 +70,6 @@ export async function supprimerSalle(
   }
 
   await prisma.salle.deleteMany({ where: { salleId } })
-  revalidatePath("/admin/salles")
+  rafraichirSalles()
   return {}
 }
