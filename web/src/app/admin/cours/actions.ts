@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { exigerAdmin } from "@/lib/acces-admin"
 import { prisma } from "@/lib/db"
-import { STATUTS_INSCRIPTION_ACTIVE } from "@/lib/inscriptions"
+import { filtreOccupeUnePlace } from "@/lib/inscriptions"
 import { schemaCours, verifierCapacite } from "@/lib/validation/cours"
 import { erreursDe, type EtatFormulaire } from "@/lib/validation/etat-formulaire"
 import { lireIdentifiant, MESSAGE_IDENTIFIANT_INVALIDE } from "@/lib/validation/identifiant"
@@ -33,7 +33,7 @@ async function valider(formData: FormData, coursId?: number) {
     coursId === undefined
       ? 0
       : await prisma.inscriptionEleve.count({
-          where: { coursId, statut: { in: STATUTS_INSCRIPTION_ACTIVE } },
+          where: { coursId, ...filtreOccupeUnePlace(new Date()) },
         })
   const erreurCapacite = verifierCapacite(reste.capacite, salle.capacite, actives)
   if (erreurCapacite) return { etat: { erreurs: { capacite: [erreurCapacite] } } }

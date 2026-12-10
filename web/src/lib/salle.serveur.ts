@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db"
 import type { Prisma } from "@/generated/prisma/client"
 import { DUREE_SESSION_JOURS } from "@/lib/anonymisation"
 import { formaterHeureCourte, formaterJour } from "@/lib/catalogue"
+import { filtreOccupeUnePlace } from "@/lib/inscriptions"
 import type { CoursLePlusRempli, DonneesSalle } from "@/lib/validation/salle"
 import { verifierCapaciteSalle } from "@/lib/validation/salle"
 import type { EtatFormulaire } from "@/lib/validation/etat-formulaire"
@@ -24,22 +25,6 @@ const MS_PAR_JOUR = 24 * 60 * 60 * 1000
 export function filtreCoursNonTermine(maintenant: Date): Prisma.CoursWhereInput {
   return {
     dateDebutSession: { gt: new Date(maintenant.getTime() - DUREE_SESSION_JOURS * MS_PAR_JOUR) },
-  }
-}
-
-// Une inscription occupe une place si elle est confirmée, ou en attente de
-// paiement dans une commande passée à la caisse et pas encore expirée (RM-02),
-// comme `occupeUnePlace` (lib/places.ts). Un article encore dans le panier ne
-// compte pas.
-function filtreOccupeUnePlace(maintenant: Date): Prisma.InscriptionEleveWhereInput {
-  return {
-    OR: [
-      { statut: "CONFIRMEE" },
-      {
-        statut: "EN_ATTENTE_PAIEMENT",
-        commande: { statut: "EN_ATTENTE_PAIEMENT", expireLe: { gt: maintenant } },
-      },
-    ],
   }
 }
 
