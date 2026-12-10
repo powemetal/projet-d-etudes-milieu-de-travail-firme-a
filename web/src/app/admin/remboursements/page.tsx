@@ -69,6 +69,15 @@ export default async function Page({ searchParams }: PageProps<"/admin/rembourse
                   <dd>{formatJour.format(d.inscription.cours.dateDebutSession)}</dd>
                   <dt className="font-extrabold italic">Motif</dt>
                   <dd className="whitespace-pre-line break-words">{d.motif}</dd>
+                  {d.commande.modePaiement === "VERSEMENTS_MENSUELS" && (
+                    <>
+                      <dt className="font-extrabold italic">Versements</dt>
+                      <dd>
+                        Annulation de la commande en versements : approuver arrête l&apos;abonnement Stripe et
+                        libère toutes les inscriptions de la commande.
+                      </dd>
+                    </>
+                  )}
                 </dl>
 
                 {d.statut === "DEMANDEE" && (
@@ -82,7 +91,23 @@ export default async function Page({ searchParams }: PageProps<"/admin/rembourse
                     <BoutonTraitement
                       libelle="Approuver"
                       action={approuver.bind(null, d.demandeId)}
-                      confirmation={`Rembourser ${formaterMontant(d.montantCents)} à ${d.commande.compte.prenom} ${d.commande.compte.nom} par Stripe ?`}
+                      confirmation={
+                        d.commande.modePaiement === "VERSEMENTS_MENSUELS"
+                          ? `Annuler l'abonnement Stripe (plus de versements futurs) et rembourser ${formaterMontant(d.montantCents)} à ${d.commande.compte.prenom} ${d.commande.compte.nom} ?`
+                          : `Rembourser ${formaterMontant(d.montantCents)} à ${d.commande.compte.prenom} ${d.commande.compte.nom} par Stripe ?`
+                      }
+                    />
+                  </div>
+                )}
+                {d.statut === "APPROUVEE" && d.commande.modePaiement === "VERSEMENTS_MENSUELS" && d.stripeRefundId === null && (
+                  <div className="mt-6 flex flex-wrap justify-end gap-4 sm:gap-8">
+                    <p className="grow texte-corps-taille">
+                      Abonnement annulé, remboursement à reprendre : seul le montant manquant sera remboursé.
+                    </p>
+                    <BoutonTraitement
+                      libelle="Reprendre le remboursement"
+                      action={approuver.bind(null, d.demandeId)}
+                      confirmation={`Reprendre le remboursement de ${formaterMontant(d.montantCents)} à ${d.commande.compte.prenom} ${d.commande.compte.nom} ? Seul le montant manquant sera remboursé.`}
                     />
                   </div>
                 )}

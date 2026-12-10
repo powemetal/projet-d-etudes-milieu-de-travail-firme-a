@@ -17,7 +17,23 @@ const etat = vi.hoisted(() => ({
   remboursable: true,
   paymentIntentId: "pi_1" as string | null,
   inscriptionsActivesRestantes: 0,
+  modePaiement: "UNIQUE" as string,
+  versements: [] as {
+    paiementId: number
+    montantCents: number
+    dateEcheance: Date
+    stripePaymentIntentId: string | null
+    stripeInvoiceId: string | null
+  }[],
+  autresInscriptions: [] as { inscriptionId: number }[],
   journal: [] as string[],
+  remboursementsExistants: [] as {
+    id: string
+    amount: number
+    status: string
+    paymentIntent: string
+    metadata: Record<string, string>
+  }[],
 }))
 
 vi.mock("@/lib/stripe", () => {
@@ -26,8 +42,18 @@ vi.mock("@/lib/stripe", () => {
       etat.journal.push("stripe.refunds.create")
       return { id: "re_1" }
     }),
+    list: vi.fn(async ({ payment_intent }: { payment_intent: string }) => ({
+      data: etat.remboursementsExistants.filter((r) => r.paymentIntent === payment_intent),
+    })),
   }
-  return { stripe: () => ({ refunds }), __refunds: refunds }
+  const subscriptions = {
+    cancel: vi.fn(async () => {
+      etat.journal.push("stripe.subscriptions.cancel")
+      return {}
+    }),
+  }
+  const invoicePayments = { list: vi.fn(async () => ({ data: [{ payment: { payment_intent: "pi_facture" } }] })) }
+  return { stripe: () => ({ refunds, subscriptions, invoicePayments }), __refunds: refunds, __subscriptions: subscriptions }
 })
 
 // updateMany conditionnel simulé : applique `data` seulement si `where` correspond.
@@ -42,8 +68,11 @@ function correspond(where: Record<string, unknown>): boolean {
 
 vi.mock("@/lib/db", () => {
   const demandeRemboursement = {
-    findUnique: vi.fn(async () => etat.demande && { ...etat.demande }),
-    findUniqueOrThrow: vi.fn(async () => ({ ...etat.demande! })),
+    findUnique: vi.fn(async () => etat.demande && { ...etat.demande, commande: { modePaiement: etat.modePaiement } }),
+    findUniqueOrThrow: vi.fn(async () => ({
+      ...etat.demande!,
+      commande: { stripeSubscriptionId: "sub_1", paiements: etat.versements },
+    })),
     updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: Partial<Demande> }) => {
       if (!correspond(where)) return { count: 0 }
       Object.assign(etat.demande!, data)
@@ -65,6 +94,7 @@ vi.mock("@/lib/db", () => {
     inscriptionEleve: {
       update: vi.fn(async () => ({})),
       count: vi.fn(async () => etat.inscriptionsActivesRestantes),
+      findMany: vi.fn(async () => etat.autresInscriptions),
     },
     commande: { update: vi.fn(async () => ({})) },
   }
@@ -88,9 +118,11 @@ const {
   marquerDemandeRemboursee,
   demandeIdDeMetadonnees,
 } = await import("./remboursement-admin.serveur")
-const { __refunds: refunds } = (await import("@/lib/stripe")) as unknown as {
+const { __refunds: refunds, __subscriptions: subscriptions } = (await import("@/lib/stripe")) as unknown as {
   __refunds: { create: ReturnType<typeof vi.fn> }
+  __subscriptions: { cancel: ReturnType<typeof vi.fn> }
 }
+const { prisma } = await import("@/lib/db")
 const { __tx: tx } = (await import("@/lib/db")) as unknown as {
   __tx: {
     inscriptionEleve: { update: ReturnType<typeof vi.fn> }
@@ -112,7 +144,124 @@ beforeEach(() => {
   etat.remboursable = true
   etat.paymentIntentId = "pi_1"
   etat.inscriptionsActivesRestantes = 0
+  etat.modePaiement = "UNIQUE"
+  etat.versements = []
+  etat.autresInscriptions = []
   etat.journal = []
+  etat.remboursementsExistants = []
+})
+
+describe("approuverDemande : annulation de versements (#146, RM-06)", () => {
+  beforeEach(() => {
+    etat.modePaiement = "VERSEMENTS_MENSUELS"
+    etat.demande!.montantCents = 5000
+    etat.versements = [
+      { paiementId: 1, montantCents: 3833, dateEcheance: new Date("2027-01-01"), stripePaymentIntentId: "pi_1", stripeInvoiceId: null },
+      { paiementId: 2, montantCents: 3833, dateEcheance: new Date("2027-02-01"), stripePaymentIntentId: null, stripeInvoiceId: "in_2" },
+    ]
+  })
+
+  it("annule l'abonnement puis rembourse le montant réparti sur les versements payés", async () => {
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(true)
+    expect(subscriptions.cancel).toHaveBeenCalledWith("sub_1", {}, { idempotencyKey: "annulation-demande-7" })
+    expect(refunds.create).toHaveBeenNthCalledWith(
+      1,
+      { payment_intent: "pi_facture", amount: 3833, metadata: { annulationVersementsDemandeId: "7" } },
+      { idempotencyKey: "remboursement-demande-7-2" },
+    )
+    expect(refunds.create).toHaveBeenNthCalledWith(
+      2,
+      { payment_intent: "pi_1", amount: 1167, metadata: { demandeId: "7" } },
+      { idempotencyKey: "remboursement-demande-7-1" },
+    )
+    expect(etat.journal.indexOf("stripe.subscriptions.cancel")).toBeLessThan(
+      etat.journal.indexOf("stripe.refunds.create"),
+    )
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", stripeRefundId: "re_1" })
+  })
+
+  it("si Stripe échoue avant l'annulation de l'abonnement, la demande revient à DEMANDEE", async () => {
+    subscriptions.cancel.mockRejectedValueOnce(Object.assign(new Error("panne"), { statusCode: 500 }))
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(refunds.create).not.toHaveBeenCalled()
+    expect(etat.demande).toMatchObject({ statut: "DEMANDEE", traiteLe: null })
+  })
+
+  it("remboursement en échec après l'annulation de l'abonnement : la demande reste APPROUVEE (à reprendre)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    refunds.create.mockRejectedValueOnce(Object.assign(new Error("panne"), { statusCode: 500 }))
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", stripeRefundId: null })
+    expect((await refuserDemande(7)).ok).toBe(false)
+  })
+
+  it("2e remboursement en échec après le 1er : demande APPROUVEE, reprise sans doublon grâce à refunds.list", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    refunds.create
+      .mockResolvedValueOnce({ id: "re_a" })
+      .mockRejectedValueOnce(Object.assign(new Error("panne"), { statusCode: 500 }))
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", traiteLe: expect.any(Date), stripeRefundId: null })
+    // Le 1er remboursement n'a pas de metadata.demandeId : le webhook l'ignore.
+    expect(refunds.create.mock.calls[0][0].metadata).toEqual({ annulationVersementsDemandeId: "7" })
+
+    // Reprise le lendemain : Stripe a oublié les clés d'idempotence, mais le 1er remboursement existe.
+    etat.remboursementsExistants = [
+      { id: "re_a", amount: 3833, status: "succeeded", paymentIntent: "pi_facture", metadata: { annulationVersementsDemandeId: "7" } },
+    ]
+    refunds.create.mockClear()
+    subscriptions.cancel.mockClear()
+    const r2 = await approuverDemande(7)
+    expect(r2.ok).toBe(true)
+    expect(subscriptions.cancel).not.toHaveBeenCalled()
+    expect(refunds.create).toHaveBeenCalledTimes(1)
+    expect(refunds.create).toHaveBeenCalledWith(
+      { payment_intent: "pi_1", amount: 1167, metadata: { demandeId: "7" } },
+      { idempotencyKey: "remboursement-demande-7-1" },
+    )
+    expect(etat.demande).toMatchObject({ statut: "APPROUVEE", stripeRefundId: "re_1" })
+  })
+
+  it("reprise avec un remboursement partiel existant : seul le reste est remboursé (clé suffixée)", async () => {
+    etat.demande!.statut = "APPROUVEE"
+    etat.remboursementsExistants = [
+      { id: "re_p", amount: 1000, status: "succeeded", paymentIntent: "pi_facture", metadata: { annulationVersementsDemandeId: "7" } },
+      { id: "re_x", amount: 500, status: "failed", paymentIntent: "pi_facture", metadata: { annulationVersementsDemandeId: "7" } },
+    ]
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(true)
+    expect(refunds.create.mock.calls[0][0].amount).toBe(2833)
+    expect(refunds.create.mock.calls[0][1].idempotencyKey).toBe("remboursement-demande-7-2-reste-2833")
+  })
+
+  it("n'annule rien si la demande n'est plus approuvable", async () => {
+    etat.remboursable = false
+    const r = await approuverDemande(7)
+    expect(r.ok).toBe(false)
+    expect(subscriptions.cancel).not.toHaveBeenCalled()
+    expect(refunds.create).not.toHaveBeenCalled()
+  })
+
+  it("refus : la demande passe REFUSEE sans toucher à l'abonnement ni aux versements", async () => {
+    const r = await refuserDemande(7)
+    expect(r.ok).toBe(true)
+    expect(etat.demande!.statut).toBe("REFUSEE")
+    expect(subscriptions.cancel).not.toHaveBeenCalled()
+    expect(refunds.create).not.toHaveBeenCalled()
+    expect(tx.inscriptionEleve.update).not.toHaveBeenCalled()
+    expect(tx.commande.update).not.toHaveBeenCalled()
+  })
+
+  it("le webhook libère toutes les inscriptions de la commande", async () => {
+    etat.demande!.statut = "APPROUVEE"
+    etat.autresInscriptions = [{ inscriptionId: 12 }, { inscriptionId: 13 }]
+    await prisma.$transaction((t) => marquerDemandeRemboursee(t as never, 7, "re_1"))
+    expect(tx.inscriptionEleve.update).toHaveBeenCalledTimes(3)
+  })
 })
 
 describe("approuverDemande (#77)", () => {
