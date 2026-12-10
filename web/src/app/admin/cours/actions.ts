@@ -22,11 +22,25 @@ async function valider(formData: FormData, coursId?: number) {
 
   const [salle, professeur] = await Promise.all([
     prisma.salle.findUnique({ where: { salleId: reste.salleId } }),
-    prisma.professeur.findUnique({ where: { professeurId: reste.professeurId } }),
+    prisma.professeur.findUnique({
+      where: { professeurId: reste.professeurId },
+      include: { compte: { select: { roles: { where: { role: { nom: "PROFESSEUR" } } } } } },
+    }),
   ])
   if (!salle) return { etat: { erreurs: { salleId: ["Cette salle n'existe pas."] } } }
   if (!professeur) {
     return { etat: { erreurs: { professeurId: ["Ce professeur n'existe pas."] } } }
+  }
+  // #149 : un professeur retiré (sans le rôle) n'est plus assignable. Un cours
+  // existant peut garder son ancien professeur (historique).
+  if (professeur.compte.roles.length === 0) {
+    const actuel =
+      coursId === undefined
+        ? null
+        : await prisma.cours.findUnique({ where: { coursId }, select: { professeurId: true } })
+    if (actuel?.professeurId !== professeur.professeurId) {
+      return { etat: { erreurs: { professeurId: ["Ce professeur a été retiré."] } } }
+    }
   }
 
   const actives =

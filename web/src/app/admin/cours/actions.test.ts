@@ -4,8 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 // (CONFIRMEE + réservation non expirée), pas les paniers ni les réservations expirées.
 const base = vi.hoisted(() => ({
   actives: 0,
+  // Rôles PROFESSEUR du compte du professeur choisi; vide = professeur retiré.
+  rolesProf: [{ roleId: 2 }] as unknown[],
+  professeurActuel: 1,
   dernierCount: null as { where: Record<string, unknown> } | null,
   update: vi.fn(),
+  create: vi.fn(),
 }))
 
 vi.mock("@/lib/acces-admin", () => ({ exigerAdmin: vi.fn(async () => ({ compteId: 1 })) }))
@@ -13,9 +17,15 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 vi.mock("@/lib/db", () => ({
   prisma: {
-    cours: { findUnique: vi.fn(async () => ({ coursId: 5 })), update: base.update },
+    cours: {
+      findUnique: vi.fn(async () => ({ coursId: 5, professeurId: base.professeurActuel })),
+      update: base.update,
+      create: base.create,
+    },
     salle: { findUnique: vi.fn(async () => ({ salleId: 1, capacite: 20 })) },
-    professeur: { findUnique: vi.fn(async () => ({ professeurId: 1 })) },
+    professeur: {
+      findUnique: vi.fn(async () => ({ professeurId: 1, compte: { roles: base.rolesProf } })),
+    },
     inscriptionEleve: {
       count: vi.fn(async (args: { where: Record<string, unknown> }) => {
         base.dernierCount = args
@@ -25,7 +35,7 @@ vi.mock("@/lib/db", () => ({
   },
 }))
 
-import { modifierCours } from "./actions"
+import { creerCours, modifierCours } from "./actions"
 
 function formulaire(capacite: number) {
   const f = new FormData()
@@ -55,6 +65,32 @@ beforeEach(() => {
   base.actives = 3
   base.dernierCount = null
   base.update.mockClear()
+  base.create.mockClear()
+  base.rolesProf = [{ roleId: 2 }]
+  base.professeurActuel = 1
+})
+
+describe("assignation d'un professeur retiré (#149)", () => {
+  it("création : professeur retiré refusé", async () => {
+    base.rolesProf = []
+    const etat = await creerCours({}, formulaire(5))
+    expect(etat.erreurs?.professeurId).toBeDefined()
+    expect(base.create).not.toHaveBeenCalled()
+  })
+
+  it("modification vers un professeur retiré : refusée", async () => {
+    base.rolesProf = []
+    base.professeurActuel = 2
+    const etat = await modifierCours(5, {}, formulaire(5))
+    expect(etat.erreurs?.professeurId).toBeDefined()
+    expect(base.update).not.toHaveBeenCalled()
+  })
+
+  it("cours passé qui garde son professeur retiré : modification acceptée", async () => {
+    base.rolesProf = []
+    expect(await modifierCours(5, {}, formulaire(5))).toBeUndefined()
+    expect(base.update).toHaveBeenCalledOnce()
+  })
 })
 
 describe("modifierCours : capacité (RM-01, #147)", () => {
