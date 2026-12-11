@@ -57,10 +57,6 @@ Cochez une seule case.
 
 ## 6. Les signatures (dans Teams)
 
-Le client copie cette phrase dans le canal firme-client :
-
 > « Je confirme le procès-verbal de recette du contrat F16-11-2026-01, daté du 11 décembre 2026. Décision : [Acceptée]. — [Isabelle Charron], [Propriétaire et directrice artistique Studio Pirouette] »
-
-Le chargé de compte de la firme répond :
 
 > « Reçu et confirmé pour Phoenix Reboot. Aucune anomalie n'a été relevée. — Francis Boisvert, chargé de compte »
