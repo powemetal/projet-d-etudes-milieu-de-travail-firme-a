@@ -59,7 +59,7 @@ Cochez une seule case.
 
 Le client copie cette phrase dans le canal firme-client :
 
-> « Je confirme le procès-verbal de recette du contrat F16-11-2026-01, daté du 11 décembre 2026. Décision : [Acceptée / Acceptée avec réserves / Refusée]. — [Nom], [fonction] »
+> « Je confirme le procès-verbal de recette du contrat F16-11-2026-01, daté du 11 décembre 2026. Décision : [Acceptée]. — [Isabelle Charron], [Propriétaire et directrice artistique Studio Pirouette] »
 
 Le chargé de compte de la firme répond :
 
