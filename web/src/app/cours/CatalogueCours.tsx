@@ -16,6 +16,9 @@ export type CoursCatalogue = {
 
 export type EleveCatalogue = { eleveId: number; nomComplet: string }
 
+// Paire (élève, cours) déjà dans le panier (#153).
+export type ArticlePanierCatalogue = { eleveId: number; coursId: number }
+
 // anonyme : non connecté; sansEleve : connecté sans élève.
 export type EtatCompte = "anonyme" | "sansEleve" | "pret"
 
@@ -30,11 +33,14 @@ export default function CatalogueCours({
   cours,
   eleves,
   etat,
+  dansPanier,
   eleveInitialId,
 }: {
   cours: CoursCatalogue[]
   eleves: EleveCatalogue[]
   etat: EtatCompte
+  // Rafraîchi par revalidatePath("/cours") après un ajout ou un retrait.
+  dansPanier: ArticlePanierCatalogue[]
   // Enfant présélectionné (?eleve=), déjà validé côté serveur contre le compte.
   eleveInitialId: number | null
 }) {
@@ -43,9 +49,14 @@ export default function CatalogueCours({
   const [enCours, demarrer] = useTransition()
   const pret = etat === "pret" && eleveId !== null
 
+  // Le cours est déjà dans le panier pour la personne sélectionnée.
+  function estDejaAjoute(coursId: number): boolean {
+    return eleveId !== null && dansPanier.some((a) => a.eleveId === eleveId && a.coursId === coursId)
+  }
+
   function ajouter(c: CoursCatalogue) {
     const id = eleveId
-    if (!pret || id === null || c.complet) return
+    if (!pret || id === null || c.complet || estDejaAjoute(c.coursId)) return
     setMessage(null)
     demarrer(async () => {
       const r = await ajouterAuPanier(id, c.coursId)
@@ -91,7 +102,8 @@ export default function CatalogueCours({
       ) : (
         <ul className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-16">
           {cours.map((c) => {
-            const desactive = !pret || c.complet || enCours
+            const dejaAjoute = estDejaAjoute(c.coursId)
+            const desactive = !pret || dejaAjoute || c.complet || enCours
             return (
               <li
                 key={c.coursId}
@@ -115,10 +127,16 @@ export default function CatalogueCours({
                     type="button"
                     onClick={() => ajouter(c)}
                     disabled={desactive}
-                    aria-label={c.complet ? `${c.nom} : complet` : `Ajouter ${c.nom} au panier`}
+                    aria-label={
+                      dejaAjoute
+                        ? `${c.nom} : déjà dans le panier`
+                        : c.complet
+                          ? `${c.nom} : complet`
+                          : `Ajouter ${c.nom} au panier`
+                    }
                     className="mt-4 rounded-[var(--rayon-bouton)] bg-SP3 px-12 py-3 text-xl font-extrabold italic text-SP1 transition-colors hover:text-SP2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-SP1"
                   >
-                    {c.complet ? "Complet" : "Ajouter"}
+                    {dejaAjoute ? "Déjà ajouté" : c.complet ? "Complet" : "Ajouter"}
                   </button>
                 </div>
               </li>

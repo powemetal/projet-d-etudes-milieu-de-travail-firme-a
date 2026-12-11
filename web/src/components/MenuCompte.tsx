@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@clerk/nextjs";
 
-export default function MenuCompte() {
+type Proprietes = {
+  // Prénom et nom du compte connecté; null si le compte n'a pas pu être lu.
+  nomUsager: string | null;
+};
+
+export default function MenuCompte({ nomUsager }: Proprietes) {
   const [ouvert, setOuvert] = useState(false);
   const conteneur = useRef<HTMLDivElement>(null);
 
@@ -57,6 +62,11 @@ export default function MenuCompte() {
           role="menu"
           className="absolute right-0 top-full z-20 mt-3 min-w-48 overflow-hidden rounded-[var(--rayon-bouton)] bg-SP1 py-2 shadow-[var(--ombre-entete)] ring-2 ring-SP3"
         >
+          {nomUsager && (
+            <p className="mb-1 max-w-64 truncate border-b-2 border-SP3/20 px-5 pb-2 font-extrabold text-SP3">
+              {nomUsager}
+            </p>
+          )}
           <SignOutButton redirectUrl="/">
             <button
               type="button"

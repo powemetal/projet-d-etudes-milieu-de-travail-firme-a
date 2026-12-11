@@ -180,10 +180,29 @@ export async function retirerInscriptionDuPanier(
   if (count === 0) throw new ErreurPanier(MESSAGE_ARTICLE_INTROUVABLE)
 }
 
+// Retire tous les articles du panier du compte (#153). Ne touche jamais une
+// commande déjà passée à la caisse. Sans effet si le panier est déjà vide.
+export async function viderPanierDuCompte(compteId: number): Promise<void> {
+  await prisma.inscriptionEleve.deleteMany({
+    where: { commande: { compteId, statut: "PANIER" } },
+  })
+}
+
 // Nombre d'articles dans le panier du compte (compteur de l'entête, #64).
 export async function compterArticlesPanier(compteId: number): Promise<number> {
   return prisma.inscriptionEleve.count({
     where: { commande: { compteId, statut: "PANIER" } },
+  })
+}
+
+// Paires (élève, cours) du panier du compte, pour le bouton « Déjà ajouté »
+// du catalogue (#153).
+export async function listerArticlesPanierCompte(
+  compteId: number,
+): Promise<{ eleveId: number; coursId: number }[]> {
+  return prisma.inscriptionEleve.findMany({
+    where: { commande: { compteId, statut: "PANIER" } },
+    select: { eleveId: true, coursId: true },
   })
 }
 

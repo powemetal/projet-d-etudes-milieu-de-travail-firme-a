@@ -114,7 +114,9 @@ export default async function Entete() {
             </span>
           </Link>
           <Show when="signed-in">
-            <MenuCompte />
+            <MenuCompte
+              nomUsager={compte ? `${compte.prenom} ${compte.nom}` : null}
+            />
           </Show>
         </div>
       </nav>
