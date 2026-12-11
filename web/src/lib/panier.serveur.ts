@@ -187,6 +187,17 @@ export async function compterArticlesPanier(compteId: number): Promise<number> {
   })
 }
 
+// Paires (élève, cours) du panier du compte, pour le bouton « Déjà ajouté »
+// du catalogue (#153).
+export async function listerArticlesPanierCompte(
+  compteId: number,
+): Promise<{ eleveId: number; coursId: number }[]> {
+  return prisma.inscriptionEleve.findMany({
+    where: { commande: { compteId, statut: "PANIER" } },
+    select: { eleveId: true, coursId: true },
+  })
+}
+
 export type ArticlePanier = {
   inscriptionId: number
   eleveId: number
