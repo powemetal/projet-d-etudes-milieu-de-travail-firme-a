@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { formaterMontant } from "@/lib/catalogue"
 import type { ModePaiement } from "@/generated/prisma/enums"
-import { passerALaCaisse, retirerDuPanier } from "./actions"
+import { passerALaCaisse, retirerDuPanier, viderPanier } from "./actions"
 
 export type ArticleAffiche = {
   inscriptionId: number
@@ -46,6 +46,16 @@ export default function PanneauPanier({
     setErreur(null)
     demarrer(async () => {
       const r = await retirerDuPanier(a.inscriptionId)
+      if (!r.ok) setErreur(r.message)
+    })
+  }
+
+  // Retire tous les articles d'un coup, après confirmation (#153).
+  function vider() {
+    if (!window.confirm("Retirer tous les cours du panier ?")) return
+    setErreur(null)
+    demarrer(async () => {
+      const r = await viderPanier()
       if (!r.ok) setErreur(r.message)
     })
   }
@@ -215,6 +225,14 @@ export default function PanneauPanier({
         >
           Annuler
         </Link>
+        <button
+          type="button"
+          onClick={vider}
+          disabled={enCours}
+          className="texte-titre-1 rounded-[var(--rayon-bouton)] bg-SP3 px-12 py-4 text-SP1 transition-colors hover:text-SP2 disabled:cursor-wait disabled:opacity-70 sm:min-w-[16rem]"
+        >
+          Vider le panier
+        </button>
         <button
           type="button"
           onClick={payer}

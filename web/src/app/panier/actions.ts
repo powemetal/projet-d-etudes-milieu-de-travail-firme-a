@@ -9,6 +9,7 @@ import {
   ajouterInscriptionAuPanier,
   reserverCommande,
   retirerInscriptionDuPanier,
+  viderPanierDuCompte,
 } from "@/lib/panier.serveur"
 import {
   adresseReprisePaiement,
@@ -74,6 +75,15 @@ export async function retirerDuPanier(inscriptionId: number): Promise<ResultatPa
   } catch (erreur) {
     return versEchec(erreur)
   }
+  rafraichir()
+  return { ok: true }
+}
+
+// Vide le panier du compte connecté (#153). Aucune donnée du navigateur :
+// le compte vient de la session.
+export async function viderPanier(): Promise<ResultatPanier> {
+  const compte = await exigerClient()
+  await viderPanierDuCompte(compte.compteId)
   rafraichir()
   return { ok: true }
 }
