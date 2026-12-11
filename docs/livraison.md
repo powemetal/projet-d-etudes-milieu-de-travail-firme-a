@@ -300,7 +300,7 @@ Ces licences n'imposent rien sur le code de Studio Pirouette tant que ces compos
   - la gestion avancée des horaires et des disponibilités des professeurs ;
   - la communication automatique avec la clientèle (les seuls courriels sont ceux de Stripe : reçus et paiements échoués) ;
   - le panneau latéral du panier (US4, avenant non signé) ;
-  - les rapports de ventes : l'onglet **Rapports** de l'administration est prévu, mais sa page n'est pas développée ;
+  - les rapports de ventes;
   - l'annulation en ligne des versements mensuels : le parent passe par le secrétariat, qui fait le remboursement dans Stripe puis l'enregistre dans l'application (section 2.3) ;
   - l'attribution du rôle Administrateur depuis l'interface (section 3.4).
 - **Bugs connus non corrigés :**
@@ -309,13 +309,13 @@ Ces licences n'imposent rien sur le code de Studio Pirouette tant que ces compos
 - **Nos recommandations pour une phase 2 :**
   1. Faire l'ÉFVP et passer aux vrais paiements (sections 3.5 et 4.3).
   2. Annuler les versements mensuels en ligne, sur demande approuvée par l'administration.
-  3. Développer la page **Rapports** (ventes par cours et par session).
+  3. Développer la page rapports.
   4. Gérer les administrateurs depuis l'interface.
   5. Ajouter des tests automatisés de bout en bout dans un navigateur. Aujourd'hui, la logique est couverte par des tests automatiques, et les parcours complets sont vérifiés à la main.
 
 ### 6.1 Règles de gestion à connaître (administration)
 
-**Modifier la capacité d'une salle** (Administration → Salles → Modifier, #140, RM-01) :
+**Modifier la capacité d'une salle** (Administration → Salles → Modifier) :
 
 - La nouvelle capacité ne peut pas être inférieure aux inscriptions actives d'un cours **en cours ou à venir** de la salle. Les inscriptions actives sont les inscriptions payées et les réservations en attente de paiement (30 minutes, RM-02). Le message de refus nomme le cours le plus rempli.
 - Les cours des **sessions terminées** ne comptent pas et ne sont pas modifiés : leurs inscriptions restent dans l'historique. Le schéma n'a pas de date de fin de session : une session est considérée comme terminée 120 jours après sa date de début (`DUREE_SESSION_JOURS`, la même règle que pour l'anonymisation).
