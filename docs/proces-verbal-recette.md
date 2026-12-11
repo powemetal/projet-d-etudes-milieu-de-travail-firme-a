@@ -1,107 +1,66 @@
-# Procès-verbal de recette — Studio Pirouette
+# Procès-verbal de recette — Phoenix Reboot pour Studio Pirouette
 
-|                                   |                                                                      |
-| --------------------------------- | -------------------------------------------------------------------- |
-| **Contrat visé**                  | F16-11-2026-01, version 1.0, du lundi 16 novembre 2026 (clause 9)    |
-| **Firme**                         | Phoenix Reboot, représentée par Francis Boisvert, chargé de compte   |
-| **Client**                        | Studio Pirouette, représenté par Isabelle Charron, directrice        |
-| **Date de la recette**            | Lundi 7 décembre 2026 (démonstration n° 2)                           |
-| **URL de l'application déployée** | https://studio-pirouette.vercel.app/                                 |
-| **Portée**                        | US1 Inscription, US2 Paiement, US3 Gestion des cours                 |
+> Rempli **pendant la recette du vendredi 11 décembre 2026**, par le client, avec la firme.
+> La firme dépose la version finale dans `docs/proces-verbal-recette.md`. Le client la signe dans Teams d'ici **ce soir, 23 h 59** (clause 9 du contrat).
 
-L'avenant n° 1 (US4, panneau latéral du panier) n'a pas été signé dans le délai prévu. Selon sa section 5, la fonctionnalité n'est pas développée et le contrat initial s'applique tel quel. US4 ne fait donc pas partie de cette recette.
+| **Contrat**                              | F16-11-2026-01, version 1.0 (avenant n° 1 abandonné, non signé)                                                                                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL testée**                           | [https://studio-pirouette.vercel.app/](https://studio-pirouette.vercel.app/ "https://studio-pirouette.vercel.app/")                                                                                                                                             |
+| **Version testée** (commit ou étiquette) | [9b22593](https://github.com/powemetal/projet-d-etudes-milieu-de-travail-firme-a/commit/9b225932201a232d820feae5563b3a964547ddd0) |
+| **Présents (client)**                    | Tout le monde                                                                                                                                                                                                                                                   |
+| **Présents (firme)**                     | Tout le monde                                                                                                                                                                                                                                                   |
 
----
+## 1. Les règles
 
-## 1. Comment remplir ce procès-verbal
+- Le **client** tient la souris. La firme ne touche pas au clavier, sauf si le client le lui demande.
+- Chaque critère d'acceptation du contrat est testé, **un à la fois**, et reçoit un résultat :
+  - **Respecté** : le critère est accepté ;
+  - **Anomalie** : le critère n'est pas respecté. La firme le corrige avant la livraison finale du 11 décembre.
+- Une remarque qui ne correspond à **aucun critère** n'est pas une anomalie : c'est une demande de changement (clause 8). Elle va dans la section 3.
 
-- Le client teste chaque critère d'acceptation de la fiche de validation, recopié mot pour mot ci-dessous, sur l'application déployée.
-- Pour chaque critère, il coche **Accepté** ou **Anomalie** et peut ajouter un commentaire.
-- Un critère respecté est accepté. Un critère non respecté est une **anomalie**, que la firme corrige avant la livraison finale du vendredi 11 décembre 2026 (clause 9).
-- Une demande qui ne correspond à aucun critère d'acceptation n'est pas une anomalie : c'est une demande de changement (clause 8). Elle est notée à la section 4, sans effet sur la recette.
+## 2. Les critères d'acceptation
 
----
+| #   | User story                    | Critère d'acceptation (copié du contrat)                                                                                                                                                                                                                                              | Résultat            | Commentaire du client |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------- |
+| 1.1 | US1                           | Étant donné qu'il reste de la place dans le cours choisi, quand j'inscris un enfant associé à mon compte, alors le cours est ajouté au panier en attente de paiement.                                                                                                                 | Respecté            |                       |
+| 1.2 | US1                           | Étant donné que le cours choisi n'a plus de place disponible, quand j'essaie d'y inscrire mon enfant, alors un message m'indique que le cours est complet                                                                                                                             | Respecté            |                       |
+| 1.3 | US1                           | Étant donné que les profils de mes enfants sont déjà enregistrés dans mon compte parent, quand je sélectionne plusieurs enfants pour les inscrire à des cours (ex. ballet, jazz ou hip-hop), alors leurs informations sont appliquées automatiquement sans que j'aie à les ressaisir. | Respecté            |                       |
+| 2.1 | US2                           | Étant donné que les informations de facturation sont valides, quand je procède au paiement, alors une confirmation s'affiche à l'écran et je reçois un courriel contenant le reçu détaillé.                                                                                           | Respecté            |                       |
+| 2.2 | US2                           | Étant donné que la transaction est refusée par la passerelle de paiement, quand je tente de payer, alors un message d'erreur m'indique que le paiement a échoué et mon panier demeure accessible.                                                                                     | Respecté            |                       |
+| 2.3 | US2                           | Étant donné que j'inscris plus d'un enfant à un ou plusieurs cours, quand j'accède au paiement, alors un rabais multi-enfants de 10 % est appliqué automatiquement sur la facture.                                                                                                    | Respecté            |                       |
+| 2.4 | US2                           | Étant donné que le montant total de la facture dépasse le seuil défini (ex. : 500 $), quand je passe à la caisse, alors l'option de fractionner le solde en plusieurs versements mensuels m'est offerte et sélectionnable.                                                            | Respecté            |                       |
+| 3.1 | US3                           | Étant donné que je suis connecté en tant qu'administrateur, quand je crée un nouveau cours en y indiquant son nom, sa capacité maximale, le professeur assigné, la plage horaire et la salle choisie, alors le cours est enregistré et disponible dans le catalogue.                  | Respecté            |                       |
+| 3.2 | US3                           | Étant donné qu'un cours existe déjà dans le système, quand je modifie le cours, alors les changements sont mis à jour et pris en compte en temps réel.                                                                                                                                | Respecté            |                       |
+| A.1 | Avenant n° 1 (s'il y en a un) | Sans objet : avenant abandonné, non signé                                                                                                                                                                                                                                                                                   | Sans objet          |                       |
 
-## 2. Résultats par critère
+## 3. Les demandes hors critères
 
-### US1 — Inscription
+*À ne pas corriger gratuitement. Chacune devient un ticket `demande-client`, puis un avenant ou une phase 2.*
 
-En tant que parent, je veux inscrire un ou plusieurs enfants à leurs cours en ligne, afin d'éviter une file d'attente au secrétariat.
+| #   | Demande du client (mot pour mot) | Ticket | Suite proposée par la firme |
+| --- | -------------------------------- | ------ | --------------------------- |
+| —   | Aucune                           | —      | —                           |
 
-| #     | Critère d'acceptation | Accepté | Anomalie | Commentaire |
-| ----- | --------------------- | :-----: | :------: | ----------- |
-| 1.1 | Étant donné qu'il reste de la place dans le cours choisi, quand j'inscris un enfant associé à mon compte, alors le cours est ajouté au panier en attente de paiement. | ☐ | ☐ | |
-| 1.2 | Étant donné que le cours choisi n'a plus de place disponible, quand j'essaie d'y inscrire mon enfant, alors un message m'indique que le cours est complet | ☐ | ☐ | |
-| 1.3 | Étant donné que les profils de mes enfants sont déjà enregistrés dans mon compte parent, quand je sélectionne plusieurs enfants pour les inscrire à des cours (ex. ballet, jazz ou hip-hop), alors leurs informations sont appliquées automatiquement sans que j'aie à les ressaisir. | ☐ | ☐ | |
+## 4. Les anomalies à corriger
 
-### US2 — Paiement
+| #   | Critère | Ticket GitHub (`anomalie`) | Responsable (firme) | Corrigée le |
+| --- | ------- | -------------------------- | ------------------- | ----------- |
+| —   | Aucune  | —                          | —                   | —           |
 
-En tant que parent, je veux payer en ligne les inscriptions aux cours choisis, afin de confirmer la participation de mes enfants.
+## 5. La décision du client
 
-| #     | Critère d'acceptation | Accepté | Anomalie | Commentaire |
-| ----- | --------------------- | :-----: | :------: | ----------- |
-| 2.1 | Étant donné que les informations de facturation sont valides, quand je procède au paiement, alors une confirmation s'affiche à l'écran et je reçois un courriel contenant le reçu détaillé. | ☐ | ☐ | |
-| 2.2 | Étant donné que la transaction est refusée par la passerelle de paiement, quand je tente de payer, alors un message d'erreur m'indique que le paiement a échoué et mon panier demeure accessible. | ☐ | ☐ | |
-| 2.3 | Étant donné que j'inscris plus d'un enfant à un ou plusieurs cours, quand j'accède au paiement, alors un rabais multi-enfants de 10 % est appliqué automatiquement sur la facture. | ☐ | ☐ | |
-| 2.4 | Étant donné que le montant total de la facture dépasse le seuil défini (ex. : 500 $), quand je passe à la caisse, alors l'option de fractionner le solde en plusieurs versements mensuels m'est offerte et sélectionnable. | ☐ | ☐ | |
+Cochez une seule case.
 
-Note sur le critère 2.1 : l'application fonctionne avec le mode test de Stripe, qui n'envoie pas les reçus automatiquement. Pendant la recette, le reçu Stripe est envoyé depuis le tableau de bord Stripe à l'adresse du parent de démonstration (voir `docs/scenario-demo-2.md`). En mode réel, Stripe l'envoie de lui-même.
+- [ ] **Acceptée** : tous les critères sont respectés.
+- [ ] **Acceptée avec réserves** : le MVP est accepté, à condition que les anomalies de la section 4 soient corrigées d'ici le **vendredi 11 décembre**.
+- [ ] **Refusée** : une ou plusieurs user stories ne fonctionnent pas. Motif : …
 
-### US3 — Gestion des cours
+## 6. Les signatures (dans Teams)
 
-En tant qu'administrateur au Studio Pirouette, je veux créer et gérer les cours donnés afin de définir la capacité d'un cours et attribuer un professeur.
+Le client copie cette phrase dans le canal firme-client :
 
-| #     | Critère d'acceptation | Accepté | Anomalie | Commentaire |
-| ----- | --------------------- | :-----: | :------: | ----------- |
-| 3.1 | Étant donné que je suis connecté en tant qu'administrateur, quand je crée un nouveau cours en y indiquant son nom, sa capacité maximale, le professeur assigné, la plage horaire et la salle choisie, alors le cours est enregistré et disponible dans le catalogue. | ☐ | ☐ | |
-| 3.2 | Étant donné qu'un cours existe déjà dans le système, quand je modifie le cours, alors les changements sont mis à jour et pris en compte en temps réel. | ☐ | ☐ | |
+> « Je confirme le procès-verbal de recette du contrat F16-11-2026-01, daté du 11 décembre 2026. Décision : [Acceptée / Acceptée avec réserves / Refusée]. — [Nom], [fonction] »
 
----
+Le chargé de compte de la firme répond :
 
-## 3. Bilan
-
-| User story            | Critères acceptés | Anomalies |
-| --------------------- | :---------------: | :-------: |
-| US1 Inscription       |       / 3         |           |
-| US2 Paiement          |       / 4         |           |
-| US3 Gestion des cours |       / 2         |           |
-| **Total**             |     **/ 9**       |           |
-
-**Anomalies à corriger avant la livraison finale (vendredi 11 décembre 2026) :**
-
-| Critère | Description de l'anomalie | Ticket GitHub |
-| ------- | ------------------------- | ------------- |
-|         |                           |               |
-
----
-
-## 4. Demandes de changement notées pendant la recette
-
-Ces demandes ne correspondent à aucun critère d'acceptation. Elles ne sont pas des anomalies et ne changent pas le résultat de la recette. Si le client souhaite y donner suite, elles suivent la clause 8 du contrat.
-
-| # | Demande du client | Suite proposée |
-| - | ----------------- | -------------- |
-|   |                   |                |
-
----
-
-## 5. Signatures
-
-Les parties signent **par écrit dans Teams**, comme pour le contrat (clause 17). Le chargé de compte publie le procès-verbal rempli (lien vers la version dans `main`) dans le canal client. La décideuse du client répond, puis le chargé de compte :
-
-> « J'accepte le procès-verbal de recette du contrat F16-11-2026-01, du 7 décembre 2026. — [Nom], [fonction] »
-
-La signature du procès-verbal par le client déclenche le paiement « À la recette » de 1 530 $ (clause 5). Les anomalies notées à la section 3 sont corrigées sans frais avant la livraison finale.
-
-|                                | Firme | Client |
-| ------------------------------ | ----- | ------ |
-| **Signé par**                  |       |        |
-| **Fonction**                   |       |        |
-| **Date et heure**              |       |        |
-| **Lien vers le message Teams** |       |        |
-
-- [ ] Procès-verbal relu par un coéquipier et mergé dans `main` avant la démo
-- [ ] Résultats notés pendant la recette et version remplie mergée dans `main`
-- [ ] Signature du client reçue dans Teams
-- [ ] Signature de la firme publiée dans Teams
-- [ ] Un ticket ouvert pour chaque anomalie
+> « Reçu et confirmé pour Phoenix Reboot. Aucune anomalie n'a été relevée. — Francis Boisvert, chargé de compte »
