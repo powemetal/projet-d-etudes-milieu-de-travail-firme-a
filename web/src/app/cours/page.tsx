@@ -72,13 +72,18 @@ export default async function Page({
   try {
     const [lus, compte] = await Promise.all([chargerCours(), chargerEleves()])
     const places = await placesRestantesPourCours(lus.map((c) => c.coursId))
-    cours = lus.map((c) => ({
-      coursId: c.coursId,
-      nom: c.nom,
-      image: imageCours(c.image),
-      ligneHoraire: `${formaterJour(c.jourSemaine)} ${formaterHeureCourte(c.heureDebut)} • ${formaterPrixCourt(c.prixSessionCents)}`,
-      complet: (places.get(c.coursId) ?? 0) <= 0,
-    }))
+    cours = lus.map((c) => {
+      // Même règle que l'ajout au panier (ajouterInscriptionAuPanier) : les
+      // articles déjà dans le panier du compte comptent pour ce cours (#153).
+      const dansMonPanier = compte.dansPanier.filter((a) => a.coursId === c.coursId).length
+      return {
+        coursId: c.coursId,
+        nom: c.nom,
+        image: imageCours(c.image),
+        ligneHoraire: `${formaterJour(c.jourSemaine)} ${formaterHeureCourte(c.heureDebut)} • ${formaterPrixCourt(c.prixSessionCents)}`,
+        complet: (places.get(c.coursId) ?? 0) - dansMonPanier <= 0,
+      }
+    })
     etat = compte.etat
     eleves = compte.eleves
     dansPanier = compte.dansPanier
