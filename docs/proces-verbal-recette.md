@@ -7,8 +7,8 @@
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **URL testée**                           | [https://studio-pirouette.vercel.app/](https://studio-pirouette.vercel.app/ "https://studio-pirouette.vercel.app/")                                                                                                                                             |
 | **Version testée** (commit ou étiquette) | [9b22593](https://github.com/powemetal/projet-d-etudes-milieu-de-travail-firme-a/commit/9b225932201a232d820feae5563b3a964547ddd0) |
-| **Présents (client)**                    | Tout le monde                                                                                                                                                                                                                                                   |
-| **Présents (firme)**                     | Tout le monde                                                                                                                                                                                                                                                   |
+| **Présents (client)**                    | Isabelle Charron, directrice |
+| **Présents (firme)**                     | Francis Boisvert (chargé de compte), Clément Laflamme (chef de projet), Mathieu Gosselin (analyste / UX), Jean-Simon Cyr (responsable technique), Émile Valade (responsable conformité) |
 
 ## 1. Les règles
 
