@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { IconeCourriel, IconeLien, IconePersonne, IconeTelephone } from "@/components/Icones"
-import { classeBlocCours, classeBoutonClair, classeCarte } from "@/components/styles-cartes"
+import { classeBoutonClair, classeCarte } from "@/components/styles-cartes"
 
 const NON_RENSEIGNE = "Non renseigné"
 
@@ -63,10 +63,9 @@ export default function CarteTitulaire({ prenom, nom, email, telephone, contactU
         />
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        {/* Le titulaire n'est pas un élève : il n'a jamais de cours. */}
-        <p className={`${classeBlocCours} font-extrabold italic`}>Aucun cours</p>
-        <Link href="/espace-client/coordonnees" className={`${classeBoutonClair} self-end text-center`}>
+      {/* Les cours du titulaire s'affichent sur son propre profil d'élève (US-17). */}
+      <div className="mt-6 flex justify-end">
+        <Link href="/espace-client/coordonnees" className={`${classeBoutonClair} text-center`}>
           Mettre à jour<span className="sr-only"> mes coordonnées</span>
         </Link>
       </div>
